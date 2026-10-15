@@ -80,3 +80,7 @@ Gjelder ALL synlig copy, ikke bare én skjerm:
 2. Dark-først eller begge fra start?
 3. `flutter_animate` inn som dependency, eller håndrullet motion?
 4. Seed-farge / palett — trenger en smaksrunde på simulator.
+
+## eps_cagr_3y kan være null (notert 2026-10-15)
+
+`Growth.eps_cagr_3y` er `float | None` i API-et (negativ/fortegnsskiftende EPS gir ingen CAGR, 04 §5.2). Flutter-modellen `game_card.dart` har `required double epsCagr3y` og må bli `double?` før ekte batcher serveres; vis «–» i kortet.

@@ -37,7 +37,7 @@ class Fundamentals(BaseModel):
 
 class Growth(BaseModel):
     rev_cagr_3y: float
-    eps_cagr_3y: float
+    eps_cagr_3y: float | None = None  # None when EPS changed sign over the window (04 §5.2)
 
 
 class CardPayload(BaseModel):
