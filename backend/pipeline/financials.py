@@ -31,7 +31,7 @@ def merge_period_row(
     filing = inc.get("filingDate") or bal.get("filingDate")
     return {
         "period_date": _date(inc["date"]),
-        "period_type": "quarter",
+        "period_type": "annual" if inc.get("period") == "FY" else "quarter",
         "filing_date": _date(filing),
         "revenue": inc.get("revenue"),
         "net_income": inc.get("netIncome"),
@@ -53,30 +53,35 @@ def index_by_period(rows: list[dict]) -> dict[tuple[str, str], dict]:
     return {(str(r.get("fiscalYear")), r.get("period")): r for r in rows}
 
 
-def fetch_financials(client, symbol: str, limit: int = 40) -> list[dict]:
-    """Fetch + merge the four statement endpoints (quarterly). Rows missing
-    the point-in-time anchor (filing_date/period_date) are dropped."""
-    inc = client.get(
-        "income-statement", symbol=symbol, period="quarter", limit=limit
-    )
+def _fetch_period(client, symbol: str, period: str, limit: int) -> list[dict]:
+    inc = client.get("income-statement", symbol=symbol, period=period, limit=limit)
     bal = client.get(
-        "balance-sheet-statement", symbol=symbol, period="quarter", limit=limit
+        "balance-sheet-statement", symbol=symbol, period=period, limit=limit
     )
-    km = client.get("key-metrics", symbol=symbol, period="quarter", limit=limit)
-    rat = client.get("ratios", symbol=symbol, period="quarter", limit=limit)
+    km = client.get("key-metrics", symbol=symbol, period=period, limit=limit)
+    rat = client.get("ratios", symbol=symbol, period=period, limit=limit)
     bal_i, km_i, rat_i = (
         index_by_period(bal),
         index_by_period(km),
         index_by_period(rat),
     )
     out: list[dict] = []
-    for r in inc:
+    for r in inc if isinstance(inc, list) else []:
         key = (str(r.get("fiscalYear")), r.get("period"))
         merged = merge_period_row(r, bal_i.get(key), km_i.get(key), rat_i.get(key))
         if merged["filing_date"] is None or merged["period_date"] is None:
             continue  # unusable without the point-in-time anchor
         out.append(merged)
     return out
+
+
+def fetch_financials(client, symbol: str, limit: int = 40) -> list[dict]:
+    """Annual + quarterly statements merged across the four endpoints
+    (8 FMP calls per symbol). Rows missing the point-in-time anchor
+    (filing_date/period_date) are dropped."""
+    return _fetch_period(client, symbol, "annual", limit) + _fetch_period(
+        client, symbol, "quarter", limit
+    )
 
 
 def store_financials(conn, company_id: int, rows: list[dict]) -> int:
@@ -124,3 +129,61 @@ def financials_asof(conn, company_id: int, decision_date) -> list[dict]:
         "revenue", "eps", "roic", "net_margin",
     ]
     return [dict(zip(cols, r)) for r in rows]
+
+
+def pick_fy_asof(rows: list[dict], decision_date) -> dict | None:
+    """FY-anchored point-in-time pick (04 §2.1 / 02 §6.2).
+
+    Among rows with filing_date <= D: the newest annual row is `fy` (newest
+    filing wins when a period was restated), the next three older annual
+    rows are `prior_fy` (for 3-year CAGR), and `is_fy_latest` is False when
+    a quarterly row with period_date > fy.period_date was already filed by D
+    (an interim exists -> the FY numbers are stale -> not eligible in MVP).
+    """
+    visible = [r for r in rows if r["filing_date"] <= decision_date]
+    annual = sorted(
+        (r for r in visible if r["period_type"] == "annual"),
+        key=lambda r: (r["period_date"], r["filing_date"]),
+        reverse=True,
+    )
+    if not annual:
+        return None
+    seen: set = set()
+    uniq: list[dict] = []
+    for r in annual:
+        if r["period_date"] in seen:
+            continue
+        seen.add(r["period_date"])
+        uniq.append(r)
+    fy, prior = uniq[0], uniq[1:4]
+    interim = any(
+        r["period_type"] == "quarter" and r["period_date"] > fy["period_date"]
+        for r in visible
+    )
+    return {"fy": fy, "prior_fy": prior, "is_fy_latest": not interim}
+
+
+_COLS = [
+    "period_type", "period_date", "filing_date", "revenue", "net_income", "eps",
+    "debt_to_equity", "gross_margin", "operating_margin", "net_margin", "roic",
+    "extra",
+]
+
+
+def fundamentals_asof(conn, company_id: int, decision_date) -> dict | None:
+    """DB-backed `pick_fy_asof`; lifts extra.shares_out_dil onto each row and
+    converts numerics to float."""
+    rows = conn.execute(
+        f"select {', '.join(_COLS)} from financials where company_id=%s "
+        "and filing_date <= %s",
+        (company_id, decision_date),
+    ).fetchall()
+    dicts = []
+    for r in rows:
+        d = dict(zip(_COLS, r))
+        for k in ("revenue", "net_income", "eps", "debt_to_equity", "gross_margin",
+                  "operating_margin", "net_margin", "roic"):
+            d[k] = float(d[k]) if d[k] is not None else None
+        d["shares_out_dil"] = (d.get("extra") or {}).get("shares_out_dil")
+        dicts.append(d)
+    return pick_fy_asof(dicts, decision_date)

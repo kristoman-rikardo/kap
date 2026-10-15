@@ -24,7 +24,7 @@ from backend.pipeline.financials import (
     financials_asof,
     store_financials,
 )
-from backend.pipeline.prices import coverage_ok, fetch_prices, store_prices
+from backend.pipeline.prices import coverage, fetch_prices, monthly, store_prices, to_series
 
 
 def _cid(conn, ticker, name):
@@ -70,17 +70,15 @@ def test_point_in_time_and_coverage_checkpoint():
             px = fetch_prices(
                 client, "AAPL", dt.date(2019, 1, 1), dt.date(2020, 12, 31)
             )
-            store_prices(conn, aapl, px)
-            ok, _ = coverage_ok(
-                conn, aapl, dt.date(2019, 2, 1), dt.date(2020, 11, 1)
+            series = to_series(px)
+            store_prices(conn, aapl, monthly(series))
+            ok, _ = coverage(
+                [d for d, _ in series], dt.date(2019, 2, 1), dt.date(2020, 11, 1)
             )
             assert ok is True
 
-            # A never-ingested delisted ticker has no series -> excluded.
-            sndk = _cid(conn, "SNDK", "SanDisk Corp")
-            no_ok, detail = coverage_ok(
-                conn, sndk, dt.date(2016, 1, 4), dt.date(2016, 6, 30)
-            )
+            # A never-fetched delisted ticker has no series -> excluded.
+            no_ok, detail = coverage([], dt.date(2016, 1, 4), dt.date(2016, 6, 30))
             assert no_ok is False and detail["reason"] == "no_series"
         finally:
             conn.execute("delete from prices where company_id=%s", (aapl,))
