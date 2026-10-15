@@ -22,5 +22,14 @@ def pool() -> ConnectionPool:
     url = os.environ.get("SUPABASE_DB_URL")
     if not url:
         raise RuntimeError("SUPABASE_DB_URL mangler (sett den i .env)")
-    # Liten pool: dev + hobby-trafikk; session-pooleren har egne tak.
-    return ConnectionPool(url, min_size=0, max_size=4, open=True)
+    kwargs: dict = {}
+    port = os.environ.get("KAP_DB_PORT")
+    if port:
+        # KAP_DB_PORT=6543 selects the transaction pooler (PgBouncer
+        # transaction mode) when the session pooler on 5432 is unreachable;
+        # it does not support server-side prepared statements.
+        url = url.replace(":5432/", f":{port}/")
+        if port == "6543":
+            kwargs["prepare_threshold"] = None
+    # Liten pool: dev + hobby-trafikk; pooleren har egne tak.
+    return ConnectionPool(url, min_size=0, max_size=4, open=True, kwargs=kwargs)
