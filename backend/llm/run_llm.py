@@ -46,6 +46,8 @@ def status(conn, llm: LLMClient) -> None:
 def main() -> None:
     load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    for noisy in ("httpx", "httpx2", "httpcore", "anthropic"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     ap = argparse.ArgumentParser()
     for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run"):
         ap.add_argument(f"--{flag}", action="store_true")
