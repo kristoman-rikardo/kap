@@ -170,3 +170,17 @@ def test_crosscheck_membership_on_matches_intervals():
     today_syms = {r["symbol"] for r in today}
     for D in [dt.date(2012, 1, 1), dt.date(2016, 1, 1)]:
         assert universe_from_intervals(D) == membership_on(today_syms, log, D)
+
+
+# --- Plan 1: change-log reason -> event hint ---------------------------------
+
+from backend.pipeline.sp500 import classify_reason  # noqa: E402
+
+
+def test_classify_reason_keywords():
+    assert classify_reason("The FDIC placed SVB's main subsidiary into receivership.") == "bankruptcy"
+    assert classify_reason("Filed for Chapter 11 bankruptcy") == "bankruptcy"
+    assert classify_reason("SNDK acquired by WDC") == "acquired"
+    assert classify_reason("Merger with X") == "acquired"
+    assert classify_reason("Market capitalization change.") == "other"
+    assert classify_reason(None) == "other"

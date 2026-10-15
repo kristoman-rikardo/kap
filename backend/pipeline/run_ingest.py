@@ -52,10 +52,15 @@ def member_targets(conn) -> dict[int, list[Target]]:
 
 def company_meta(conn, ids: list[int]) -> dict[int, dict]:
     rows = conn.execute(
-        "select id, ticker, delisted_date, iconic from companies where id = any(%s)",
+        """select id, ticker, delisted_date, iconic, delisting_reason,
+                  (select count(*) from companies c2 where c2.ticker = c.ticker) > 1
+           from companies c where id = any(%s)""",
         (ids,),
     ).fetchall()
-    return {i: {"ticker": t, "delisted_date": d, "iconic": ic} for i, t, d, ic in rows}
+    return {
+        i: {"ticker": t, "delisted_date": d, "iconic": ic, "reason": r, "reused": ru}
+        for i, t, d, ic, r, ru in rows
+    }
 
 
 def ingest_financials(client, conn, only: set[int] | None = None) -> dict:
@@ -140,21 +145,27 @@ def ingest_prices_and_alpha(client, conn, only: set[int] | None = None) -> dict:
         if cid in skip or (only is not None and cid not in only):
             continue
         m, targets = meta[cid], members[cid]
-        win = windows_for(targets, m["delisted_date"])
+        # Index exit is not delisting: a company dropped for market-cap
+        # reasons keeps trading, and its real return is the truth. Only a
+        # reused ticker is capped at exit so another security's prints never
+        # leak into this company's series (03 S1.6).
+        cap = m["delisted_date"] if m["reused"] else None
+        win = windows_for(targets, cap)
         if win is None:
             log(conn, cid, "prices", "skipped", {"reason": "window_before_delisting"})
             conn.commit()
             continue
         try:
             series = to_series(fetch_prices(client, m["ticker"], win[0], win[1]))
-            if m["delisted_date"]:
-                series = [x for x in series if x[0] <= m["delisted_date"]]
+            if cap:
+                series = [x for x in series if x[0] <= cap]
             if not series:
                 counts["no_series"] += 1
             pinned: set[dt.date] = set()
             for t in targets:
                 out = horizon_outcome(
-                    series, spy, t.decision_date, t.t1_nominal, m["delisted_date"]
+                    series, spy, t.decision_date, t.t1_nominal, m["delisted_date"],
+                    hint=m["reason"],
                 )
                 f = fundamentals_asof(conn, cid, t.decision_date)
                 shares = f["fy"].get("shares_out_dil") if f else None

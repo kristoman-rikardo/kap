@@ -71,3 +71,11 @@ def test_outcome_series_starting_after_decision_date_is_not_covered():
     out = horizon_outcome(s, SPY, D, T1)
     assert out["coverage_ok"] is False
     assert out["coverage"]["reason"] == "starts_late"
+
+
+def test_bankruptcy_hint_overrides_last_print():
+    s = _series("2008-12-01", 300, step=0.2)  # ends early 2010 at ~160, not near zero
+    out = horizon_outcome(s, SPY, D, T1, delisted_date=s[-1][0], hint="bankruptcy")
+    assert out["event"] == "bankruptcy" and out["ret_cum"] == -1.0
+    out2 = horizon_outcome(s, SPY, D, T1, delisted_date=s[-1][0], hint="other")
+    assert out2["event"] == "acquired"

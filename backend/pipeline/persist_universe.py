@@ -76,19 +76,21 @@ def persist_universe(conn, build: UniverseBuild, index_code: str = INDEX) -> dic
         ]
         matched, to_insert = resolve(existing, build.companies)
         cur.executemany(
-            """update companies set name=%s, is_delisted=%s, delisted_date=%s
-               where id=%s""",
+            """update companies set name=%s, is_delisted=%s, delisted_date=%s,
+               delisting_reason=%s where id=%s""",
             [
-                (c.name, c.is_delisted, c.delisted_date, matched[(c.ticker, c.name)])
+                (c.name, c.is_delisted, c.delisted_date, c.delisting_reason,
+                 matched[(c.ticker, c.name)])
                 for c in build.companies
                 if (c.ticker, c.name) in matched
             ],
         )
         if to_insert:
             cur.executemany(
-                """insert into companies (ticker, name, is_delisted, delisted_date)
-                   values (%s, %s, %s, %s)""",
-                [(c.ticker, c.name, c.is_delisted, c.delisted_date) for c in to_insert],
+                """insert into companies (ticker, name, is_delisted, delisted_date,
+                   delisting_reason) values (%s, %s, %s, %s, %s)""",
+                [(c.ticker, c.name, c.is_delisted, c.delisted_date, c.delisting_reason)
+                 for c in to_insert],
             )
         # Reload ids (covers freshly inserted + renamed rows) and rebuild constituents.
         ids = {

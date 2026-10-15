@@ -62,6 +62,20 @@ class Company:
     name: str
     is_delisted: bool
     delisted_date: dt.date | None
+    delisting_reason: str | None = None  # 'bankruptcy' | 'acquired' | 'other'
+    ticker_reused: bool = False  # several securities traded under this ticker
+
+
+def classify_reason(text: str | None) -> str:
+    """Change-log `reason` -> event hint (03 S1.5 / 04 §5.3). Receivership
+    and bankruptcy are wipe-outs even when the last print was not near zero
+    (SIVB traded at $106 the day before the FDIC seized it)."""
+    low = (text or "").lower()
+    if any(w in low for w in ("receivership", "bankrupt", "chapter 11", "liquidat")):
+        return "bankruptcy"
+    if any(w in low for w in ("acqui", "merg", "taken private", "bought", "purchas")):
+        return "acquired"
+    return "other"
 
 
 @dataclass(frozen=True)
@@ -95,6 +109,7 @@ def build_intervals(today: list[dict], change_log: list[dict]) -> UniverseBuild:
 
     # Changes grouped by date, carrying the added-security name per add.
     changes_by_date: dict[dt.date, list[tuple[str, str, str]]] = {}
+    last_reason: dict[str, tuple[dt.date, str | None]] = {}
     add_name_at: dict[tuple[str, dt.date], str] = {}
     fallback_name: dict[str, str] = {}
     for row in change_log:
@@ -104,6 +119,10 @@ def build_intervals(today: list[dict], change_log: list[dict]) -> UniverseBuild:
             row.get("removedSecurity")
         )
         changes_by_date.setdefault(d, []).append((added, removed, added_name))
+        if removed:
+            last_reason.setdefault(removed, (d, row.get("reason")))
+            if d >= last_reason[removed][0]:
+                last_reason[removed] = (d, row.get("reason"))
         if added and added_name:
             add_name_at[(added, d)] = added_name
             fallback_name[added] = added_name
@@ -155,6 +174,10 @@ def build_intervals(today: list[dict], change_log: list[dict]) -> UniverseBuild:
                 name=name_of(ticker),
                 is_delisted=not in_today,
                 delisted_date=None if in_today else (max(ends) if ends else None),
+                delisting_reason=None if in_today else classify_reason(
+                    last_reason.get(ticker, (None, None))[1]
+                ),
+                ticker_reused=len(entry_names.get(ticker, ())) > 1,
             )
         )
         if len(entry_names.get(ticker, ())) > 1:

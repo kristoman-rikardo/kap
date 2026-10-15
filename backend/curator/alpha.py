@@ -61,6 +61,7 @@ def horizon_outcome(
     decision_date: dt.date,
     t1_nominal: dt.date,
     delisted_date: dt.date | None = None,
+    hint: str | None = None,
 ) -> dict:
     """Total return over the horizon with event handling.
 
@@ -69,8 +70,10 @@ def horizon_outcome(
     If the stock's series ends >= GAP_TRADING_DAYS before t1 it is an event:
     bankruptcy when the last price is < 5 % of price_t0 (ret = -100 %),
     otherwise acquisition with proceeds reinvested in SPY from the last
-    stock date to t1 (01 §6-2). `delisted_date` is informational (the series
-    itself is the evidence) and recorded in `coverage`.
+    stock date to t1 (01 §6-2). `hint` is the change-log classification
+    ('bankruptcy' | 'acquired' | 'other' | None): a 'bankruptcy' hint makes
+    an early-ending series a wipe-out even when the last print was not near
+    zero. `delisted_date` is informational and recorded in `coverage`.
     """
     if not series:
         return _empty("no_series")
@@ -96,10 +99,11 @@ def horizon_outcome(
         "rows": len(window), "max_gap": gap, "tail_gap": tail_gap,
         "first": t0.isoformat(), "last": last_date.isoformat(),
         "delisted_date": delisted_date.isoformat() if delisted_date else None,
+        "hint": hint,
     }
 
     if tail_gap >= GAP_TRADING_DAYS:
-        if last_px < BANKRUPTCY_FRACTION * p0:
+        if hint == "bankruptcy" or last_px < BANKRUPTCY_FRACTION * p0:
             event, ret_cum, price_t1 = "bankruptcy", -1.0, 0.0
         else:
             spy_then = first_on_or_after(spy, last_date) or last_on_or_before(spy, last_date)
