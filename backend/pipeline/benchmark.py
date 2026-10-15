@@ -13,6 +13,7 @@ import bisect
 import datetime as dt
 
 from backend.curator.alpha import Series, first_on_or_after, last_on_or_before
+from backend.pipeline.ranges import MACRO_CHUNK_DAYS, PRICE_CHUNK_DAYS, fetch_chunked
 from backend.scoring import annualize
 
 INDEX_CODE = "SP500TR_SPY"
@@ -22,7 +23,7 @@ def _d(v: str) -> dt.date:
     return dt.date.fromisoformat(v)
 
 
-def fetch_spy(client, start: dt.date, end: dt.date) -> Series:
+def _fetch_spy_chunk(client, start: dt.date, end: dt.date) -> Series:
     rows = client.get(
         "historical-price-eod/dividend-adjusted",
         symbol="SPY",
@@ -35,6 +36,11 @@ def fetch_spy(client, start: dt.date, end: dt.date) -> Series:
     ]
     out.sort()
     return out
+
+
+def fetch_spy(client, start: dt.date, end: dt.date) -> Series:
+    """Chunked: the EOD endpoint caps a call at 5 000 rows."""
+    return fetch_chunked(lambda a, b: _fetch_spy_chunk(client, a, b), start, end, PRICE_CHUNK_DAYS)
 
 
 def store_index_prices(conn, series: Series, index_code: str = INDEX_CODE) -> int:
@@ -56,7 +62,7 @@ def load_spy(conn, index_code: str = INDEX_CODE) -> Series:
     return [(d, float(p)) for d, p in rows]
 
 
-def fetch_risk_free(client, start: dt.date, end: dt.date) -> list[tuple[dt.date, float]]:
+def _fetch_rf_chunk(client, start: dt.date, end: dt.date) -> list[tuple[dt.date, float]]:
     rows = client.get(
         "treasury-rates", **{"from": start.isoformat(), "to": end.isoformat()}
     )
@@ -67,6 +73,11 @@ def fetch_risk_free(client, start: dt.date, end: dt.date) -> list[tuple[dt.date,
     ]
     out.sort()
     return out
+
+
+def fetch_risk_free(client, start: dt.date, end: dt.date) -> list[tuple[dt.date, float]]:
+    """Chunked: treasury-rates returns only the last ~90 days of a range."""
+    return fetch_chunked(lambda a, b: _fetch_rf_chunk(client, a, b), start, end, MACRO_CHUNK_DAYS)
 
 
 def store_risk_free(conn, rows: list[tuple[dt.date, float]]) -> int:

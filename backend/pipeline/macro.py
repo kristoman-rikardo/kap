@@ -13,6 +13,7 @@ import bisect
 import datetime as dt
 
 from backend.config.bands import UNKNOWN, rate_direction_band, rate_level_band
+from backend.pipeline.ranges import MACRO_CHUNK_DAYS, fetch_chunked
 
 _LEVEL = {"lav": "low", "nøytral": "neutral", "høy": "high"}
 _DIR = {"stigende": "rising", "flat": "flat", "fallende": "falling"}
@@ -53,7 +54,10 @@ def monthly_macro(treasury, inflation, gdp, cpi, months: list[dt.date]) -> list[
                 "date": m,
                 "rate_level": _LEVEL.get(level) if level != UNKNOWN else None,
                 "rate_direction": _DIR.get(direction) if direction != UNKNOWN else None,
-                "inflation": _latest(inflation, probe),
+                # CPI YoY is point-in-time and consistent back to 1997; FMP's
+            # inflationRate series starts ~2002 and disagreed with CPI
+            # (2.8 % for March 2022 vs 8.5 % actual), so CPI is primary.
+            "inflation": _yoy(cpi, probe) if _yoy(cpi, probe) is not None else _latest(inflation, probe),
                 "gdp_growth": _yoy(gdp, probe),
                 "cpi": _latest(cpi, probe),
             }
@@ -81,7 +85,7 @@ def store_macro(conn, rows: list[dict]) -> int:
     return len(rows)
 
 
-def _indicator(client, name: str, start: dt.date, end: dt.date):
+def _indicator_chunk(client, name: str, start: dt.date, end: dt.date):
     rows = client.get(
         "economic-indicators", name=name,
         **{"from": start.isoformat(), "to": end.isoformat()},
@@ -93,6 +97,11 @@ def _indicator(client, name: str, start: dt.date, end: dt.date):
     ]
     out.sort()
     return out
+
+
+def _indicator(client, name: str, start: dt.date, end: dt.date):
+    """Chunked: economic-indicators returns only the last ~90 days of a range."""
+    return fetch_chunked(lambda a, b: _indicator_chunk(client, name, a, b), start, end, MACRO_CHUNK_DAYS)
 
 
 def month_starts(start: dt.date, end: dt.date) -> list[dt.date]:
@@ -111,7 +120,7 @@ def ingest_macro(
     from backend.pipeline.benchmark import fetch_risk_free
 
     treasury = fetch_risk_free(client, start, end)
-    inflation = _indicator(client, "inflationRate", start, end)
+    inflation: list = []  # derived from CPI; see monthly_macro
     gdp = _indicator(client, "realGDP", start, end)
     cpi = _indicator(client, "CPI", start, end)
     months = month_starts(start.replace(year=start.year + 1), end)

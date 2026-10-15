@@ -13,20 +13,30 @@ from __future__ import annotations
 import datetime as dt
 
 from backend.curator.alpha import max_gap as _max_gap
+from backend.pipeline.ranges import PRICE_CHUNK_DAYS, fetch_chunked
 
 
 def _date(v) -> dt.date:
     return dt.date.fromisoformat(v)
 
 
-def fetch_prices(client, symbol: str, start: dt.date, end: dt.date) -> list[dict]:
-    """dividend-adjusted EOD (requires from/to). Empty list if no coverage."""
+def _fetch_prices_chunk(client, symbol: str, start: dt.date, end: dt.date) -> list[dict]:
     rows = client.get(
         "historical-price-eod/dividend-adjusted",
         symbol=symbol,
         **{"from": start.isoformat(), "to": end.isoformat()},
     )
     return rows if isinstance(rows, list) else []
+
+
+def fetch_prices(client, symbol: str, start: dt.date, end: dt.date) -> list[dict]:
+    """dividend-adjusted EOD (requires from/to), chunked because a call caps
+    at 5 000 rows. Empty list if no coverage."""
+    merged = fetch_chunked(
+        lambda a, b: [(r["date"], r) for r in _fetch_prices_chunk(client, symbol, a, b)],
+        start, end, PRICE_CHUNK_DAYS,
+    )
+    return [r for _, r in merged]
 
 
 def truncate_at(rows: list[dict], delisted_date: dt.date | None) -> list[dict]:

@@ -66,7 +66,7 @@ def resolve(existing: list[ExistingRow], companies: list[Company]) -> tuple[dict
     return matched, to_insert
 
 
-def persist_universe(conn, build: UniverseBuild) -> dict:
+def persist_universe(conn, build: UniverseBuild, index_code: str = INDEX) -> dict:
     with conn.cursor() as cur:
         existing = [
             ExistingRow(i, t, n, d, dd)
@@ -97,12 +97,12 @@ def persist_universe(conn, build: UniverseBuild) -> dict:
                 "select ticker, name, id from companies"
             ).fetchall()
         }
-        cur.execute("delete from index_constituents where index_code=%s", (INDEX,))
+        cur.execute("delete from index_constituents where index_code=%s", (index_code,))
         cur.executemany(
             """insert into index_constituents (index_code, company_id, membership)
                values (%s, %s, %s)""",
             [
-                (INDEX, ids[(c.ticker, c.name)], Range(c.start, c.end, bounds="[)"))
+                (index_code, ids[(c.ticker, c.name)], Range(c.start, c.end, bounds="[)"))
                 for c in build.constituents
             ],
         )
@@ -115,11 +115,11 @@ def persist_universe(conn, build: UniverseBuild) -> dict:
     }
 
 
-def universe(conn, on: dt.date) -> set[int]:
+def universe(conn, on: dt.date, index_code: str = INDEX) -> set[int]:
     """company_ids in the index on `on` — the survivorship-correct universe."""
     rows = conn.execute(
         """select company_id from index_constituents
            where index_code=%s and membership @> %s""",
-        (INDEX, on),
+        (index_code, on),
     ).fetchall()
     return {r[0] for r in rows}

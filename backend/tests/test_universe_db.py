@@ -40,10 +40,11 @@ def test_persist_and_query_roundtrip():
     build = build_intervals(today, log)
     with pool().connection() as conn:
         try:
-            counts = persist_universe(conn, build)
+            # Own index code: never touch the live SP500 membership.
+            counts = persist_universe(conn, build, index_code="SP500_TEST")
             assert counts["constituents"] == 2
-            u2012 = universe(conn, dt.date(2012, 1, 1))
-            u2016 = universe(conn, dt.date(2016, 1, 1))
+            u2012 = universe(conn, dt.date(2012, 1, 1), index_code="SP500_TEST")
+            u2016 = universe(conn, dt.date(2016, 1, 1), index_code="SP500_TEST")
             ids = dict(
                 conn.execute(
                     "select ticker, id from companies where ticker in ('AAA','BBB')"
@@ -53,7 +54,7 @@ def test_persist_and_query_roundtrip():
             assert ids["AAA"] in u2016 and ids["BBB"] not in u2016
         finally:
             conn.execute(
-                "delete from index_constituents where index_code='SP500'"
+                "delete from index_constituents where index_code='SP500_TEST'"
             )
             conn.execute("delete from companies where ticker in ('AAA','BBB')")
             conn.commit()
@@ -102,7 +103,6 @@ def test_survivorship_checkpoint_against_real_data():
             # (the 21 known anomalies are all 2022+, so none affect 2016).
             assert db_tickers == oracle
         finally:
-            conn.execute(
-                "delete from index_constituents where index_code='SP500'"
-            )
+            # The persisted data IS the live universe (same build the
+            # pipeline uses) — never delete it here.
             conn.commit()
