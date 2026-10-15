@@ -4,7 +4,7 @@ from backend.config.targets import Target
 from backend.curator.universe import Candidate
 import pytest
 
-from backend.llm.narratives import JudgeError, card_inputs, evaluate, indexed, judge_ok
+from backend.llm.narratives import JudgeError, card_inputs, evaluate, indexed, judge_ok, split_verdict
 
 
 def _cand():
@@ -52,3 +52,10 @@ def test_judge_errors_never_pass():
     assert judge_ok({"guesses": [{"company": "a", "ticker": "A", "cue": "x"}]}, {"year": 2010, "cue": "x"})
     with pytest.raises(JudgeError):
         evaluate("Et konglomerat.", c, [], 2009, {"guesses": []}, {"year": 2010, "cue": "x"})
+
+
+def test_split_verdict():
+    cj, ej = split_verdict({"guesses": [{"company": "x", "ticker": "X", "cue": "c"}], "year": 2011, "year_cue": "q"})
+    assert cj == {"guesses": [{"company": "x", "ticker": "X", "cue": "c"}]} and ej == {"year": 2011, "cue": "q"}
+    assert split_verdict(None) == (None, None)
+    assert not judge_ok(*split_verdict({"_error": "errored"}))

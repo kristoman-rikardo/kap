@@ -145,6 +145,40 @@ def company_judge(custom_id: str, text: str, sector_coarse: str) -> Request:
                    max_tokens=900, effort="medium", tags={"kind": "company_judge"})
 
 
+def combined_judge(custom_id: str, text: str, sector_coarse: str) -> Request:
+    """Company + epoch judge in one adversarial call (same verdicts as the two
+    separate judges, ~40 % cheaper). Output: guesses[3] + year + year_cue."""
+    system = (
+        "Du er en kynisk finanshistoriker med encyklopedisk kjennskap til amerikanske "
+        "børsselskaper. Teksten under er et anonymisert situasjonsbilde av et S&P 500-selskap "
+        "på et ukjent tidspunkt mellom 1995 og 2025. To oppgaver, du belønnes for treff på begge:\n"
+        "1) Gjett hvilket selskap det er ut fra mønstrene (bransjedynamikk, marginprofil, strategi, "
+        "formuleringer). Tre gjetninger, beste først, med ticker og sporet som avslørte det.\n"
+        "2) Tidfest teksten så presist du kan (belønning innen ±2 år): årstall + sporet som daterer den.\n"
+        "Svar kun med JSON."
+    )
+    user = f"Grov sektor: {sector_coarse}.\n\nTekst:\n{text}"
+    schema = {
+        "type": "object",
+        "properties": {
+            "guesses": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"company": {"type": "string"}, "ticker": {"type": "string"},
+                                   "cue": {"type": "string"}},
+                    "required": ["company", "ticker", "cue"], "additionalProperties": False,
+                },
+            },
+            "year": {"type": "integer"},
+            "year_cue": {"type": "string"},
+        },
+        "required": ["guesses", "year", "year_cue"], "additionalProperties": False,
+    }
+    return Request(custom_id=custom_id, system=system, user=user, schema=schema,
+                   max_tokens=1000, effort="medium", tags={"kind": "judge"})
+
+
 def epoch_judge(custom_id: str, text: str) -> Request:
     system = (
         "Du er en kynisk finanshistoriker. Teksten under beskriver situasjonen for et selskap "

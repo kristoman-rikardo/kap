@@ -78,7 +78,15 @@ def main() -> None:
             print("macro/intro:", generate_macro_text(conn, llm, targets))
         if args.reveal and not args.dry_run:
             for t, cands in per_date.items():
-                print(t.decision_date, "reveal:", generate_reveal(conn, llm, t, cands, macro_for(conn, t.decision_date)), flush=True)
+                drawn = {
+                    int(c["company_id"])
+                    for (params,) in conn.execute(
+                        "select curator_params from game_batches where decision_date=%s and curator_version is not null",
+                        (t.decision_date,),
+                    )
+                    for c in (params or {}).get("cards", [])
+                }
+                print(t.decision_date, "reveal:", generate_reveal(conn, llm, t, cands, macro_for(conn, t.decision_date), drawn), flush=True)
     pool().close()
 
 

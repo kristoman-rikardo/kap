@@ -21,7 +21,7 @@ from backend.curator.universe import Candidate
 from backend.llm.aliases import aliases_for
 from backend.llm.client import MODEL, LLMClient
 from backend.llm.judge import company_hit, epoch_hit, regex_hits
-from backend.llm.prompts import company_judge, epoch_judge, writer_a, writer_b
+from backend.llm.prompts import combined_judge, writer_a, writer_b
 
 logger = logging.getLogger("kap.narratives")
 MAX_ATTEMPTS = 3
@@ -53,6 +53,13 @@ def card_inputs(cand: Candidate, target: Target, macro_row: dict, custom_id: str
 class JudgeError(Exception):
     """A judge did not deliver a usable verdict; the attempt is neither
     passed nor failed and must be re-judged (writer text is cached)."""
+
+
+def split_verdict(v: dict | None) -> tuple[dict | None, dict | None]:
+    """Combined judge output -> (company_out, epoch_out) as evaluate expects."""
+    if not v or "_error" in v:
+        return (v, v) if v else (None, None)
+    return {"guesses": v.get("guesses", [])}, {"year": v.get("year"), "cue": v.get("year_cue")}
 
 
 def judge_ok(company_out: dict | None, epoch_out: dict | None) -> bool:
@@ -185,13 +192,11 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
             jreqs = []
             for cid, out in clean.items():
                 text = f"{out['narrative']} Sektorsentiment: {out['sector_sentiment']}."
-                jreqs.append(company_judge(f"cj:{cid}:{tag}:{attempt}", text, by_id[cid].sector_coarse))
-                jreqs.append(epoch_judge(f"ej:{cid}:{tag}:{attempt}", text))
+                jreqs.append(combined_judge(f"jd:{cid}:{tag}:{attempt}", text, by_id[cid].sector_coarse))
             verdicts = llm.run(jreqs, label=f"judges {tag} attempt {attempt}")
             for cid, out in clean.items():
                 nid = pending[cid][0]
-                cj = verdicts.get(f"cj:{cid}:{tag}:{attempt}")
-                ej = verdicts.get(f"ej:{cid}:{tag}:{attempt}")
+                cj, ej = split_verdict(verdicts.get(f"jd:{cid}:{tag}:{attempt}"))
                 try:
                     passed, _, checks = evaluate(out["narrative"], by_id[cid], aliases.get(cid, []), year, cj, ej)
                 except JudgeError:
@@ -223,9 +228,14 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
     return counts
 
 
-def generate_reveal(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict) -> int:
-    """Writer B for passed narratives without a clue yet."""
-    by_id = {c.company_id: c for c in cands}
+def generate_reveal(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict,
+                    only_ids: set[int] | None = None) -> int:
+    """Writer B for passed narratives without a clue yet; `only_ids` limits
+    it to cards actually drawn into batches (reveal text is only ever shown
+    for sealed cards, 04 §5.5)."""
+    by_id = {c.company_id: c for c in cands if only_ids is None or c.company_id in only_ids}
+    if not by_id:
+        return 0
     rows = conn.execute(
         """select id, company_id from narratives where decision_date=%s and horizon_years=%s
            and status='passed' and clue is null and company_id = any(%s)""",
