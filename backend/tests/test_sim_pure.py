@@ -26,7 +26,7 @@ def test_schema_and_request():
     assert schema_for("kvant")["required"] == ["choices"]
     assert schema_for("historiker")["required"] == ["choices", "guesses"]
     r = player_request("kvant", "tekst", "sp:1:kvant:2", 2)
-    assert "Spilløkt 2" in r.user and r.schema["properties"]["choices"]["minItems"] == 5
+    assert "Spilløkt 2" in r.user and r.schema["properties"]["choices"]["type"] == "array"
 
 
 def test_score_play_matches_scoring_engine():

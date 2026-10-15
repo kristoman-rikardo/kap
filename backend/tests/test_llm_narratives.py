@@ -2,7 +2,9 @@ import datetime as dt
 
 from backend.config.targets import Target
 from backend.curator.universe import Candidate
-from backend.llm.narratives import card_inputs, evaluate, indexed
+import pytest
+
+from backend.llm.narratives import JudgeError, card_inputs, evaluate, indexed, judge_ok
 
 
 def _cand():
@@ -41,3 +43,12 @@ def test_evaluate_regex_short_circuits_and_judges_decide():
                               {"guesses": [{"company": "Honeywell International", "ticker": "HON", "cue": "luftfart"}]},
                               {"year": 2010, "cue": "kredittkrise"})
     assert not ok and len(fb) == 2 and [x["passed"] for x in checks] == [True, False, False]
+
+
+def test_judge_errors_never_pass():
+    c = _cand()
+    assert not judge_ok({"_error": "errored"}, {"year": 2010, "cue": "x"})
+    assert not judge_ok({"guesses": [{"company": "a", "ticker": "A", "cue": "x"}]}, {"year": None, "cue": None})
+    assert judge_ok({"guesses": [{"company": "a", "ticker": "A", "cue": "x"}]}, {"year": 2010, "cue": "x"})
+    with pytest.raises(JudgeError):
+        evaluate("Et konglomerat.", c, [], 2009, {"guesses": []}, {"year": 2010, "cue": "x"})

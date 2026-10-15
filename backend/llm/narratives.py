@@ -50,10 +50,26 @@ def card_inputs(cand: Candidate, target: Target, macro_row: dict, custom_id: str
     }
 
 
+class JudgeError(Exception):
+    """A judge did not deliver a usable verdict; the attempt is neither
+    passed nor failed and must be re-judged (writer text is cached)."""
+
+
+def judge_ok(company_out: dict | None, epoch_out: dict | None) -> bool:
+    if company_out is None or epoch_out is None:
+        return False
+    if "_error" in company_out or "_error" in epoch_out:
+        return False
+    if not company_out.get("guesses") or not isinstance(epoch_out.get("year"), int):
+        return False
+    return True
+
+
 def evaluate(text: str, cand: Candidate, aliases: list[str], decision_year: int,
              company_out: dict | None, epoch_out: dict | None) -> tuple[bool, list[str], list[dict]]:
     """(passed, feedback cues, checks) for one attempt. `company_out` and
-    `epoch_out` are None when the judges were not run (regex failed)."""
+    `epoch_out` are None when the judges were not run (regex failed); a
+    text can only pass when both judges delivered a verdict."""
     checks: list[dict] = []
     feedback: list[str] = []
     hits = regex_hits(text, cand.name, cand.ticker, aliases)
@@ -61,6 +77,8 @@ def evaluate(text: str, cand: Candidate, aliases: list[str], decision_year: int,
     if hits:
         feedback.extend(f"ordet «{h.split(':', 1)[1]}»" for h in hits)
         return False, feedback, checks
+    if not judge_ok(company_out, epoch_out):
+        raise JudgeError("dommer uten gyldig dom")
     passed = True
     if company_out is not None:
         g = company_hit(company_out.get("guesses", []), cand.name, cand.ticker)
@@ -172,9 +190,16 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
             verdicts = llm.run(jreqs, label=f"judges {tag} attempt {attempt}")
             for cid, out in clean.items():
                 nid = pending[cid][0]
-                cj = verdicts.get(f"cj:{cid}:{tag}:{attempt}") or {"guesses": []}
-                ej = verdicts.get(f"ej:{cid}:{tag}:{attempt}") or {"year": None, "cue": "ingen dom"}
-                passed, _, checks = evaluate(out["narrative"], by_id[cid], aliases.get(cid, []), year, cj, ej)
+                cj = verdicts.get(f"cj:{cid}:{tag}:{attempt}")
+                ej = verdicts.get(f"ej:{cid}:{tag}:{attempt}")
+                try:
+                    passed, _, checks = evaluate(out["narrative"], by_id[cid], aliases.get(cid, []), year, cj, ej)
+                except JudgeError:
+                    # Not a verdict: leave attempts unchanged so a re-run re-judges
+                    # the cached text instead of regenerating it.
+                    logger.warning("judge error for %s (%s): cj=%s ej=%s", by_id[cid].ticker, tag, cj, ej)
+                    counts["judge_errors"] = counts.get("judge_errors", 0) + 1
+                    continue
                 _record(conn, nid, attempt, checks)
                 if passed:
                     conn.execute(

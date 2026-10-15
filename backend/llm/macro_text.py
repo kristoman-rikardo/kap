@@ -40,7 +40,10 @@ def _gate(conn, llm: LLMClient, kind: str, key: str, attempt: int, text: str, ye
         _record(conn, kind, key, attempt, checks)
         return False, [f"ordet «{h.split(':', 1)[1]}»" for h in hits]
     ej = llm.run([epoch_judge(f"ej:{kind}:{key}:{attempt}", text)], label=f"epoch {kind} {key}")
-    out = ej.get(f"ej:{kind}:{key}:{attempt}") or {"year": None, "cue": "ingen dom"}
+    out = ej.get(f"ej:{kind}:{key}:{attempt}") or {}
+    if "_error" in out or not isinstance(out.get("year"), int):
+        logger.warning("epoch judge error for %s %s: %s", kind, key, out)
+        return False, ["dommeren ga ingen dom (prøv igjen)"]
     hit = epoch_hit(out.get("year"), year)
     checks.append({"check": "epoch", "passed": not hit, "verdict": {**out, "text": text}})
     _record(conn, kind, key, attempt, checks)

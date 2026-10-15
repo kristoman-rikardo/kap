@@ -61,10 +61,11 @@ _GUESS = {
 
 
 def schema_for(persona: str) -> dict:
-    props = {"choices": {"type": "array", "minItems": 5, "maxItems": 5, "items": _CHOICE}}
+    # The API rejects minItems > 1; exactly-five is enforced by parse_choices.
+    props = {"choices": {"type": "array", "items": _CHOICE}}
     req = ["choices"]
     if persona == "historiker":
-        props["guesses"] = {"type": "array", "minItems": 5, "maxItems": 5, "items": _GUESS}
+        props["guesses"] = {"type": "array", "items": _GUESS}
         req.append("guesses")
     return {"type": "object", "properties": props, "required": req, "additionalProperties": False}
 

@@ -130,7 +130,7 @@ def company_judge(custom_id: str, text: str, sector_coarse: str) -> Request:
         "type": "object",
         "properties": {
             "guesses": {
-                "type": "array", "minItems": 3, "maxItems": 3,
+                "type": "array",  # the API supports no minItems > 1; count is checked in code
                 "items": {
                     "type": "object",
                     "properties": {"company": {"type": "string"}, "ticker": {"type": "string"},
@@ -142,7 +142,7 @@ def company_judge(custom_id: str, text: str, sector_coarse: str) -> Request:
         "required": ["guesses"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=user, schema=schema,
-                   max_tokens=500, effort="medium", tags={"kind": "company_judge"})
+                   max_tokens=900, effort="medium", tags={"kind": "company_judge"})
 
 
 def epoch_judge(custom_id: str, text: str) -> Request:
@@ -158,7 +158,7 @@ def epoch_judge(custom_id: str, text: str) -> Request:
         "required": ["year", "cue"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=f"Tekst:\n{text}", schema=schema,
-                   max_tokens=300, effort="medium", tags={"kind": "epoch_judge"})
+                   max_tokens=600, effort="medium", tags={"kind": "epoch_judge"})
 
 
 def alias_writer(custom_id: str, name: str, ticker: str, year: int) -> Request:
@@ -171,7 +171,7 @@ def alias_writer(custom_id: str, name: str, ticker: str, year: int) -> Request:
     )
     schema = {
         "type": "object",
-        "properties": {"aliases": {"type": "array", "maxItems": 15, "items": {"type": "string"}}},
+        "properties": {"aliases": {"type": "array", "items": {"type": "string"}}},
         "required": ["aliases"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=user, schema=schema,
