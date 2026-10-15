@@ -35,7 +35,7 @@ from backend.pipeline.prices import (
     to_series,
     windows_for,
 )
-from backend.pipeline.profiles import done, ingest_profiles, log
+from backend.pipeline.profiles import done, ingest_profiles, log, mismatched
 from backend.scoring import annualize
 
 logger = logging.getLogger("kap.ingest")
@@ -66,7 +66,7 @@ def company_meta(conn, ids: list[int]) -> dict[int, dict]:
 def ingest_financials(client, conn, only: set[int] | None = None) -> dict:
     members = member_targets(conn)
     meta = company_meta(conn, list(members))
-    skip = done(conn, "financials")
+    skip = done(conn, "financials") | mismatched(conn)
     counts = {"ok": 0, "error": 0, "skipped": len(skip)}
     for cid in sorted(members):
         if cid in skip or (only is not None and cid not in only):
@@ -138,7 +138,7 @@ def ingest_prices_and_alpha(client, conn, only: set[int] | None = None) -> dict:
     r_m = period_r_m(conn)
     members = member_targets(conn)
     meta = company_meta(conn, list(members))
-    skip = done(conn, "prices")
+    skip = done(conn, "prices") | mismatched(conn)
     counts = {"ok": 0, "error": 0, "skipped": len(skip), "no_series": 0,
               "outcomes": 0, "covered": 0}
     for cid in sorted(members):

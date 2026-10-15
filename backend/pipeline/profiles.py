@@ -15,6 +15,7 @@ from psycopg.types.json import Jsonb
 from backend.config.iconic import ICONIC_TICKERS
 from backend.config.sectors import coarse_sector
 from backend.config.targets import TARGETS
+from backend.pipeline.names import names_match
 from backend.pipeline.persist_universe import universe
 
 logger = logging.getLogger("kap.profiles")
@@ -72,10 +73,25 @@ def done(conn, stage: str) -> set[int]:
     }
 
 
+def mismatched(conn) -> set[int]:
+    """Companies whose FMP ticker now points at a different security
+    (profile companyName does not match ours). Skipped by later stages."""
+    return {
+        r[0]
+        for r in conn.execute(
+            "select company_id from ingest_log where stage='profile' "
+            "and status='error' and detail->>'reason'='name_mismatch'"
+        )
+    }
+
+
 def ingest_profiles(client, conn, only: set[int] | None = None) -> dict:
     targets = union_universe(conn)
+    names = dict(
+        conn.execute("select id, name from companies where id = any(%s)", (list(targets),)).fetchall()
+    ) if targets else {}
     skip = done(conn, "profile")
-    counts = {"ok": 0, "error": 0, "skipped": len(skip), "empty": 0}
+    counts = {"ok": 0, "error": 0, "skipped": len(skip), "empty": 0, "name_mismatch": 0}
     for cid, ticker in sorted(targets.items()):
         if cid in skip or (only is not None and cid not in only):
             continue
@@ -84,6 +100,13 @@ def ingest_profiles(client, conn, only: set[int] | None = None) -> dict:
             if not resp:
                 counts["empty"] += 1
                 log(conn, cid, "profile", "error", {"reason": "empty_profile"})
+                conn.commit()
+                continue
+            fmp_name = resp[0].get("companyName")
+            if not names_match(names.get(cid), fmp_name):
+                counts["name_mismatch"] += 1
+                log(conn, cid, "profile", "error",
+                    {"reason": "name_mismatch", "fmp_name": fmp_name, "our_name": names.get(cid)})
                 conn.commit()
                 continue
             row = apply_profile(ticker, profile_row(resp[0]))
@@ -95,7 +118,7 @@ def ingest_profiles(client, conn, only: set[int] | None = None) -> dict:
                     row["currency"], row["sector_coarse"], row["iconic"], cid,
                 ),
             )
-            log(conn, cid, "profile", "ok", {"is_active": row["is_active"]})
+            log(conn, cid, "profile", "ok", {"is_active": row["is_active"], "fmp_name": fmp_name})
             counts["ok"] += 1
         except Exception as e:  # noqa: BLE001 — logged, never silent
             logger.warning("profile %s failed: %s", ticker, e)
