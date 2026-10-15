@@ -24,6 +24,7 @@ from backend.llm.client import LLMClient, estimate_usd
 from backend.llm.macro_text import generate_macro_text
 from backend.llm.narratives import card_inputs, generate, generate_reveal
 from backend.llm.prompts import writer_a
+from backend.llm.sector_fill import fill_sectors
 from backend.pipeline.macro import macro_for
 
 
@@ -49,7 +50,7 @@ def main() -> None:
     for noisy in ("httpx", "httpx2", "httpcore", "anthropic"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     ap = argparse.ArgumentParser()
-    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run"):
+    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors"):
         ap.add_argument(f"--{flag}", action="store_true")
     ap.add_argument("--date", default=None)
     args = ap.parse_args()
@@ -58,6 +59,8 @@ def main() -> None:
     with pool().connection() as conn:
         if args.status:
             status(conn, llm)
+        if args.sectors and not args.dry_run:
+            print("sectors filled:", fill_sectors(conn, llm), flush=True)
         if args.aliases or args.narratives or args.reveal:
             per_date = {t: qualified(conn, t)[0] for t in targets}
         if args.aliases:

@@ -79,3 +79,9 @@ def test_bankruptcy_hint_overrides_last_print():
     assert out["event"] == "bankruptcy" and out["ret_cum"] == -1.0
     out2 = horizon_outcome(s, SPY, D, T1, delisted_date=s[-1][0], hint="other")
     assert out2["event"] == "acquired"
+
+
+def test_zero_price_at_t0_is_not_covered():
+    s = _series("2008-12-01", 1400, step=0.0, start_px=0.0)  # a bad series: zeros
+    out = horizon_outcome(s, SPY, D, T1)
+    assert out["coverage_ok"] is False and out["coverage"]["reason"] == "zero_price"

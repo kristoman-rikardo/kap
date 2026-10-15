@@ -89,6 +89,8 @@ def horizon_outcome(
         return out
 
     t0, p0 = start
+    if p0 <= 0:
+        return _empty("zero_price")
     t1 = spy_t1[0]
     window = [x for x in series if t0 <= x[0] <= t1]
     dates = [x[0] for x in window]
