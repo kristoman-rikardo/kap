@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import logging
+import pathlib
 
 from dotenv import load_dotenv
 
@@ -22,7 +23,7 @@ from backend.db import pool
 from backend.llm.aliases import ingest_aliases
 from backend.llm.client import LLMClient, estimate_usd
 from backend.llm.macro_text import generate_macro_text
-from backend.llm.narratives import card_inputs, generate, generate_reveal
+from backend.llm.narratives import MAX_ATTEMPTS, card_inputs, generate, generate_reveal
 from backend.llm.prompts import writer_a
 from backend.llm.sector_fill import fill_sectors
 from backend.pipeline.macro import macro_for
@@ -44,13 +45,45 @@ def status(conn, llm: LLMClient) -> None:
     print(f"ledger total: ${llm.ledger_total():.2f} (budget ${llm.budget_usd:.0f})")
 
 
+def export_review(conn) -> pathlib.Path:
+    """Narratives that failed three attempts, with the last verdicts, for the
+    human gate (04 §9 / 03 §7.2)."""
+    rows = conn.execute(
+        """select n.id, n.decision_date, c.ticker, c.name, n.attempts
+           from narratives n join companies c on c.id=n.company_id
+           where n.status='manual_review' order by n.decision_date, c.ticker"""
+    ).fetchall()
+    L = [f"# Manuell gjennomgang — narrativer ({dt.date.today().isoformat()})", "",
+         f"{len(rows)} narrativer underkjent etter {MAX_ATTEMPTS} forsøk.", ""]
+    for nid, d, ticker, name, attempts in rows:
+        L += [f"## {d} — {name} ({ticker}), narrativ {nid}", ""]
+        for attempt, check, passed, verdict in conn.execute(
+            """select attempt, "check", passed, verdict from leak_checks
+               where narrative_id=%s order by attempt, id""", (nid,)
+        ):
+            if check == "regex":
+                L.append(f"- Forsøk {attempt}: tekst: «{verdict.get('text', '')}»")
+                if not passed:
+                    L.append(f"  - regex-treff: {', '.join(verdict.get('hits', []))}")
+            elif check == "company" and not passed:
+                hit = verdict.get("hit") or {}
+                L.append(f"  - selskap gjenkjent ({hit.get('ticker')}): {hit.get('cue')}")
+            elif check == "epoch" and not passed:
+                L.append(f"  - tidfestet til {verdict.get('year')}: {verdict.get('cue')}")
+        L.append("")
+    out = pathlib.Path(__file__).resolve().parent.parent.parent / "docs" / "reports" / "manual_review.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(L))
+    return out
+
+
 def main() -> None:
     load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     for noisy in ("httpx", "httpx2", "httpcore", "anthropic"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     ap = argparse.ArgumentParser()
-    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors"):
+    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors", "export-review"):
         ap.add_argument(f"--{flag}", action="store_true")
     ap.add_argument("--date", default=None)
     args = ap.parse_args()
@@ -59,6 +92,8 @@ def main() -> None:
     with pool().connection() as conn:
         if args.status:
             status(conn, llm)
+        if args.export_review:
+            print("review:", export_review(conn))
         if args.sectors and not args.dry_run:
             print("sectors filled:", fill_sectors(conn, llm), flush=True)
         if args.aliases or args.narratives or args.reveal:
