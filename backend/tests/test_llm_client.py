@@ -94,3 +94,28 @@ def test_refusal_and_bad_json_are_errors_and_not_cached(tmp_path):
 def test_estimate_is_positive_and_scales():
     one, two = estimate_usd([_req()]), estimate_usd([_req("a"), _req("b")])
     assert 0 < one < two
+
+
+def test_interrupted_batch_is_recovered_on_next_run(tmp_path, monkeypatch):
+    """Run 1 submits and dies before fetching; run 2 recovers from pending."""
+    fake = _fake({"a": json.dumps({"x": "1"})})
+    c = LLMClient(cache_dir=tmp_path, budget_usd=10, client=fake, poll_seconds=0)
+    # Simulate the crash: submission recorded in pending, results never fetched.
+    from backend.llm.client import batch_params, safe_id
+    fake.messages.batches.create([batch_params(_req())])
+    c._write_pending({"b1": {safe_id("a"): _req().key()}})
+    out = c.run([_req()])
+    assert out == {"a": {"x": "1"}}
+    assert len(fake.messages.batches.created) == 1  # no second submission
+    assert c._pending() == {}
+
+
+def test_retry_survives_transient_errors(monkeypatch):
+    calls = {"n": 0}
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise ConnectionError("boom")
+        return "ok"
+    monkeypatch.setattr("backend.llm.client.time.sleep", lambda s: None)
+    assert LLMClient._retry(flaky, attempts=5, wait=0) == "ok" and calls["n"] == 3

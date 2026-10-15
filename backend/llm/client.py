@@ -130,6 +130,67 @@ class LLMClient:
             return json.loads(p.read_text())
         return None
 
+    # --- pending batches (crash recovery) -----------------------------------
+    @property
+    def _pending_path(self) -> pathlib.Path:
+        return self.cache_dir / "pending_batches.json"
+
+    def _pending(self) -> dict:
+        p = self._pending_path
+        return json.loads(p.read_text()) if p.exists() else {}
+
+    def _write_pending(self, data: dict) -> None:
+        self._pending_path.write_text(json.dumps(data))
+
+    def _recover(self, requests: list[Request]) -> int:
+        """A run that died while polling leaves a submitted batch behind. If
+        any of `requests` belongs to such a batch, fetch its results now and
+        fill the cache. Returns the number of results recovered."""
+        pending = self._pending()
+        if not pending:
+            return 0
+        by_key = {r.key(self.model): r for r in requests}
+        by_sid = {safe_id(r.custom_id): r for r in requests}
+        recovered = 0
+        for batch_id, mapping in list(pending.items()):
+            # An empty mapping (written by hand after a crash) matches on
+            # custom_id alone; custom_ids are deterministic in this project.
+            if mapping and not any(k in by_key for k in mapping.values()):
+                continue
+            api = self._api()
+            b = self._retry(lambda: api.messages.batches.retrieve(batch_id))
+            if b.processing_status != "ended":
+                continue
+            for res in self._retry(lambda: list(api.messages.batches.results(batch_id))):
+                key = mapping.get(res.custom_id)
+                req = (by_key.get(key) if key else None) or by_sid.get(res.custom_id)
+                if req is None or res.result.type != "succeeded":
+                    continue
+                msg = res.result.message
+                self._record(req.custom_id, msg.usage)
+                parsed = parse_json_text(msg)
+                if "_error" not in parsed:
+                    self._cache_path(req).write_text(json.dumps(parsed, ensure_ascii=False))
+                    recovered += 1
+            del pending[batch_id]
+            self._write_pending(pending)
+        if recovered:
+            logger.info("recovered %d results from an interrupted batch", recovered)
+        return recovered
+
+    @staticmethod
+    def _retry(fn, attempts: int = 12, wait: float = 30.0):
+        """Transient API/network errors must not kill an hours-long run."""
+        last = None
+        for i in range(attempts):
+            try:
+                return fn()
+            except Exception as e:  # noqa: BLE001
+                last = e
+                logger.warning("API-kall feilet (%s), forsøk %d/%d", e, i + 1, attempts)
+                time.sleep(wait)
+        raise last
+
     def ledger_total(self) -> float:
         if not self.ledger_path.exists():
             return 0.0
@@ -162,6 +223,7 @@ class LLMClient:
         out: dict[str, dict] = {}
         todo: list[Request] = []
         seen: set[str] = set()
+        self._recover(requests)
         for r in requests:
             if r.custom_id in seen:
                 raise ValueError(f"duplisert custom_id: {r.custom_id}")
@@ -185,17 +247,21 @@ class LLMClient:
         by_id = {safe_id(r.custom_id): r for r in todo}
         if len(by_id) != len(todo):
             raise ValueError("custom_id-kollisjon etter sanering")
-        batch = api.messages.batches.create(requests=[batch_params(r, self.model) for r in todo])
+        batch = self._retry(lambda: api.messages.batches.create(
+            requests=[batch_params(r, self.model) for r in todo]))
+        pending = self._pending()
+        pending[batch.id] = {sid: r.key(self.model) for sid, r in by_id.items()}
+        self._write_pending(pending)
         started = time.time()
         while True:
-            b = api.messages.batches.retrieve(batch.id)
+            b = self._retry(lambda: api.messages.batches.retrieve(batch.id))
             if b.processing_status == "ended":
                 break
             time.sleep(self.poll_seconds)
         logger.info("%s: batch %s ended after %.0fs: %s", label or "batch", batch.id,
                     time.time() - started, b.request_counts)
         spent = 0.0
-        for res in api.messages.batches.results(batch.id):
+        for res in self._retry(lambda: list(api.messages.batches.results(batch.id))):
             req = by_id.get(res.custom_id)
             if req is None:
                 continue
@@ -210,5 +276,8 @@ class LLMClient:
             if "_error" not in parsed:
                 self._cache_path(req).write_text(json.dumps(parsed, ensure_ascii=False))
             out[req.custom_id] = parsed
+        pending = self._pending()
+        pending.pop(batch.id, None)
+        self._write_pending(pending)
         logger.info("%s: spent $%.2f this batch, $%.2f total", label or "batch", spent, self.ledger_total())
         return out
