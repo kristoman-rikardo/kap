@@ -65,3 +65,6 @@ survivorship-skjevt (1999: 2 oppkjøp, 0 konkurser blant 399 utfall). Gulvet
 (≥ 1 vinner, ≥ 1 taper) holder likevel i alle 160 utkast. **Backlog:**
 sekundær kurskilde for delistede (allerede notert over) og en
 rimelighetstest av long-bias per dato i simuleringsrapporten.
+
+Utkastene: 160 (20 per dato), 346 ulike selskaper, 29 % av kortene er
+selskaper som senere forlot indeksen. Re-kjøring av `--draft` gir 0 nye.
