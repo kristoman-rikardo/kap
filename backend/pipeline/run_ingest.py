@@ -63,25 +63,32 @@ def company_meta(conn, ids: list[int]) -> dict[int, dict]:
     }
 
 
-def ingest_financials(client, conn, only: set[int] | None = None) -> dict:
-    members = member_targets(conn)
-    meta = company_meta(conn, list(members))
-    skip = done(conn, "financials") | mismatched(conn)
+def ingest_financials(client, connect, only: set[int] | None = None) -> dict:
+    """One fresh pooled connection per company (see profiles.ingest_profiles)."""
+    with connect() as conn:
+        members = member_targets(conn)
+        meta = company_meta(conn, list(members))
+        skip = done(conn, "financials") | mismatched(conn)
     counts = {"ok": 0, "error": 0, "skipped": len(skip)}
     for cid in sorted(members):
         if cid in skip or (only is not None and cid not in only):
             continue
         ticker = meta[cid]["ticker"]
+        rows, err = None, None
         try:
             rows = fetch_financials(client, ticker, limit=40)
-            n = store_financials(conn, cid, rows)
-            log(conn, cid, "financials", "ok", {"rows": len(rows), "inserted": n})
-            counts["ok"] += 1
         except Exception as e:  # noqa: BLE001 — logged, never silent
-            logger.warning("financials %s failed: %s", ticker, e)
-            log(conn, cid, "financials", "error", {"reason": str(e)[:300]})
-            counts["error"] += 1
-        conn.commit()
+            err = e
+        with connect() as conn:
+            if err is None:
+                n = store_financials(conn, cid, rows)
+                log(conn, cid, "financials", "ok", {"rows": len(rows), "inserted": n})
+                counts["ok"] += 1
+            else:
+                logger.warning("financials %s failed: %s", ticker, err)
+                log(conn, cid, "financials", "error", {"reason": str(err)[:300]})
+                counts["error"] += 1
+            conn.commit()
         if (counts["ok"] + counts["error"]) % 50 == 0:
             logger.info("financials progress: %s", counts)
     return counts
@@ -131,67 +138,74 @@ def period_r_m(conn) -> dict[tuple[dt.date, int], float]:
     return {(d, h): float(r) for d, h, r in rows}
 
 
-def ingest_prices_and_alpha(client, conn, only: set[int] | None = None) -> dict:
-    spy = load_spy(conn)
-    if not spy:
-        raise RuntimeError("index_prices er tom — kjør --stage benchmark først")
-    r_m = period_r_m(conn)
-    members = member_targets(conn)
-    meta = company_meta(conn, list(members))
-    skip = done(conn, "prices") | mismatched(conn)
+def ingest_prices_and_alpha(client, connect, only: set[int] | None = None) -> dict:
+    """One fresh pooled connection per company (see profiles.ingest_profiles)."""
+    with connect() as conn:
+        spy = load_spy(conn)
+        if not spy:
+            raise RuntimeError("index_prices er tom — kjør --stage benchmark først")
+        r_m = period_r_m(conn)
+        members = member_targets(conn)
+        meta = company_meta(conn, list(members))
+        skip = done(conn, "prices") | mismatched(conn)
     counts = {"ok": 0, "error": 0, "skipped": len(skip), "no_series": 0,
               "outcomes": 0, "covered": 0}
     for cid in sorted(members):
         if cid in skip or (only is not None and cid not in only):
             continue
-        m, targets = meta[cid], members[cid]
-        # Index exit is not delisting: a company dropped for market-cap
-        # reasons keeps trading, and its real return is the truth. Only a
-        # reused ticker is capped at exit so another security's prints never
-        # leak into this company's series (03 S1.6).
-        cap = m["delisted_date"] if m["reused"] else None
-        win = windows_for(targets, cap)
-        if win is None:
-            log(conn, cid, "prices", "skipped", {"reason": "window_before_delisting"})
-            conn.commit()
-            continue
-        try:
-            series = to_series(fetch_prices(client, m["ticker"], win[0], win[1]))
-            if cap:
-                series = [x for x in series if x[0] <= cap]
-            if not series:
-                counts["no_series"] += 1
-            pinned: set[dt.date] = set()
-            for t in targets:
-                out = horizon_outcome(
-                    series, spy, t.decision_date, t.t1_nominal, m["delisted_date"],
-                    hint=m["reason"],
-                )
-                f = fundamentals_asof(conn, cid, t.decision_date)
-                shares = f["fy"].get("shares_out_dil") if f else None
-                upsert_alpha(
-                    conn,
-                    alpha_row(cid, t, out, r_m.get((t.decision_date, t.horizon_years)), shares),
-                )
-                counts["outcomes"] += 1
-                counts["covered"] += int(out["coverage_ok"])
-                for k in ("t0", "t1"):
-                    if out[k]:
-                        pinned.add(out[k])
-            store_prices(conn, cid, monthly(series, keep=pinned))
-            log(conn, cid, "prices", "ok", {
-                "rows": len(series),
-                "window": [win[0].isoformat(), win[1].isoformat()],
-            })
-            counts["ok"] += 1
-        except Exception as e:  # noqa: BLE001
-            logger.warning("prices %s failed: %s", m["ticker"], e)
-            log(conn, cid, "prices", "error", {"reason": str(e)[:300]})
-            counts["error"] += 1
-        conn.commit()
+        with connect() as conn:
+            _prices_one(client, conn, cid, meta[cid], members[cid], spy, r_m, counts)
         if (counts["ok"] + counts["error"]) % 50 == 0:
             logger.info("prices progress: %s", counts)
     return counts
+
+
+def _prices_one(client, conn, cid, m, targets, spy, r_m, counts) -> None:
+    # Index exit is not delisting: a company dropped for market-cap
+    # reasons keeps trading, and its real return is the truth. Only a
+    # reused ticker is capped at exit so another security's prints never
+    # leak into this company's series (03 S1.6).
+    cap = m["delisted_date"] if m["reused"] else None
+    win = windows_for(targets, cap)
+    if win is None:
+        log(conn, cid, "prices", "skipped", {"reason": "window_before_delisting"})
+        conn.commit()
+        return
+    try:
+        series = to_series(fetch_prices(client, m["ticker"], win[0], win[1]))
+        if cap:
+            series = [x for x in series if x[0] <= cap]
+        if not series:
+            counts["no_series"] += 1
+        pinned: set[dt.date] = set()
+        for t in targets:
+            out = horizon_outcome(
+                series, spy, t.decision_date, t.t1_nominal, m["delisted_date"],
+                hint=m["reason"],
+            )
+            f = fundamentals_asof(conn, cid, t.decision_date)
+            shares = f["fy"].get("shares_out_dil") if f else None
+            upsert_alpha(
+                conn,
+                alpha_row(cid, t, out, r_m.get((t.decision_date, t.horizon_years)), shares),
+            )
+            counts["outcomes"] += 1
+            counts["covered"] += int(out["coverage_ok"])
+            for k in ("t0", "t1"):
+                if out[k]:
+                    pinned.add(out[k])
+        store_prices(conn, cid, monthly(series, keep=pinned))
+        log(conn, cid, "prices", "ok", {
+            "rows": len(series),
+            "window": [win[0].isoformat(), win[1].isoformat()],
+        })
+        counts["ok"] += 1
+    except Exception as e:  # noqa: BLE001
+        conn.rollback()  # a failed SQL statement would otherwise poison the log write
+        logger.warning("prices %s failed: %s", m["ticker"], e)
+        log(conn, cid, "prices", "error", {"reason": str(e)[:300]})
+        counts["error"] += 1
+    conn.commit()
 
 
 def _only_ids(conn, tickers: str | None) -> set[int] | None:
@@ -220,25 +234,29 @@ def main() -> None:
     args = ap.parse_args()
     client = FMPClient(key=os.environ["FMP_API_KEY"])
     stages = STAGES if args.stage == "all" else [args.stage]
-    with pool().connection() as conn:
+    connect = pool().connection
+    with connect() as conn:
         only = _only_ids(conn, args.only)
-        for stage in stages:
-            if stage == "universe":
+    for stage in stages:
+        if stage == "universe":
+            with connect() as conn:
                 print("universe:", build_and_persist(client, conn), flush=True)
-            elif stage == "profiles":
-                print("profiles:", ingest_profiles(client, conn, only), flush=True)
-            elif stage == "benchmark":
+        elif stage == "profiles":
+            print("profiles:", ingest_profiles(client, connect, only), flush=True)
+        elif stage == "benchmark":
+            with connect() as conn:
                 print("benchmark:", ingest_benchmark(client, conn), flush=True)
                 for t in TARGETS:
                     print("  frozen", t.decision_date, t.horizon_years,
                           {k: (round(v, 4) if isinstance(v, float) else v)
                            for k, v in freeze_period(conn, t).items()}, flush=True)
-            elif stage == "macro":
+        elif stage == "macro":
+            with connect() as conn:
                 print("macro rows:", ingest_macro(client, conn), flush=True)
-            elif stage == "financials":
-                print("financials:", ingest_financials(client, conn, only), flush=True)
-            elif stage == "prices":
-                print("prices:", ingest_prices_and_alpha(client, conn, only), flush=True)
+        elif stage == "financials":
+            print("financials:", ingest_financials(client, connect, only), flush=True)
+        elif stage == "prices":
+            print("prices:", ingest_prices_and_alpha(client, connect, only), flush=True)
     pool().close()
 
 

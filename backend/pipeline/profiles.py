@@ -85,30 +85,42 @@ def mismatched(conn) -> set[int]:
     }
 
 
-def ingest_profiles(client, conn, only: set[int] | None = None) -> dict:
-    targets = union_universe(conn)
-    names = dict(
-        conn.execute("select id, name from companies where id = any(%s)", (list(targets),)).fetchall()
-    ) if targets else {}
-    skip = done(conn, "profile")
+def ingest_profiles(client, connect, only: set[int] | None = None) -> dict:
+    """`connect` is a context-manager factory (pool().connection): one fresh
+    pooled connection per company so a dropped socket costs one company,
+    not the whole run."""
+    with connect() as conn:
+        targets = union_universe(conn)
+        names = dict(
+            conn.execute("select id, name from companies where id = any(%s)", (list(targets),)).fetchall()
+        ) if targets else {}
+        skip = done(conn, "profile")
     counts = {"ok": 0, "error": 0, "skipped": len(skip), "empty": 0, "name_mismatch": 0}
     for cid, ticker in sorted(targets.items()):
         if cid in skip or (only is not None and cid not in only):
             continue
+        with connect() as conn:
+            _profile_one(client, conn, cid, ticker, names.get(cid), counts)
+        if (counts["ok"] + counts["error"]) % 50 == 0:
+            logger.info("profiles progress: %s", counts)
+    return counts
+
+
+def _profile_one(client, conn, cid: int, ticker: str, our_name: str | None, counts: dict) -> None:
         try:
             resp = client.get("profile", symbol=ticker)
             if not resp:
                 counts["empty"] += 1
                 log(conn, cid, "profile", "error", {"reason": "empty_profile"})
                 conn.commit()
-                continue
+                return
             fmp_name = resp[0].get("companyName")
-            if not names_match(names.get(cid), fmp_name):
+            if not names_match(our_name, fmp_name):
                 counts["name_mismatch"] += 1
                 log(conn, cid, "profile", "error",
-                    {"reason": "name_mismatch", "fmp_name": fmp_name, "our_name": names.get(cid)})
+                    {"reason": "name_mismatch", "fmp_name": fmp_name, "our_name": our_name})
                 conn.commit()
-                continue
+                return
             row = apply_profile(ticker, profile_row(resp[0]))
             conn.execute(
                 """update companies set sector=%s, industry=%s, country=%s,
@@ -121,8 +133,8 @@ def ingest_profiles(client, conn, only: set[int] | None = None) -> dict:
             log(conn, cid, "profile", "ok", {"is_active": row["is_active"], "fmp_name": fmp_name})
             counts["ok"] += 1
         except Exception as e:  # noqa: BLE001 — logged, never silent
+            conn.rollback()  # a failed SQL statement would otherwise poison the log write
             logger.warning("profile %s failed: %s", ticker, e)
             log(conn, cid, "profile", "error", {"reason": str(e)[:300]})
             counts["error"] += 1
         conn.commit()
-    return counts

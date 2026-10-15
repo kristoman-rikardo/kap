@@ -22,7 +22,13 @@ def pool() -> ConnectionPool:
     url = os.environ.get("SUPABASE_DB_URL")
     if not url:
         raise RuntimeError("SUPABASE_DB_URL mangler (sett den i .env)")
-    kwargs: dict = {}
+    # TCP keepalives: a connection the pooler drops while we wait on FMP must
+    # fail fast instead of blocking forever in poll() (seen 2026-10-15).
+    kwargs: dict = {
+        "keepalives": 1, "keepalives_idle": 10,
+        "keepalives_interval": 5, "keepalives_count": 3,
+        "connect_timeout": 20,
+    }
     port = os.environ.get("KAP_DB_PORT")
     if port:
         # KAP_DB_PORT=6543 selects the transaction pooler (PgBouncer
@@ -32,4 +38,7 @@ def pool() -> ConnectionPool:
         if port == "6543":
             kwargs["prepare_threshold"] = None
     # Liten pool: dev + hobby-trafikk; pooleren har egne tak.
-    return ConnectionPool(url, min_size=0, max_size=4, open=True, kwargs=kwargs)
+    return ConnectionPool(
+        url, min_size=0, max_size=4, open=True, kwargs=kwargs,
+        check=ConnectionPool.check_connection,
+    )
