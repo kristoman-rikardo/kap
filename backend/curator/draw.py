@@ -64,3 +64,26 @@ def draw_batch(
                 rng.shuffle(cards)  # card order carries no information
                 return cards
     raise DrawError("constraints uoppnåelige etter re-trekk")
+
+
+def replacement_for(card: Candidate, cards: list[Candidate], pool: list[Candidate],
+                    seed: int, theta: float = THETA) -> Candidate | None:
+    """Seeded replacement for one card that cannot be sealed (04 §11-7): same
+    partition (winner / loser / rest) from `pool` (candidates that *can* be
+    sealed), not already in the batch, keeping the sector cap. None when the
+    partition has nothing left."""
+    def part(c: Candidate) -> str:
+        return "W" if c.alpha_ann >= theta else ("L" if c.alpha_ann <= -theta else "R")
+    others = [c for c in cards if c.company_id != card.company_id]
+    used = {c.company_id for c in others}
+    sectors = {}
+    for c in others:
+        sectors[c.sector] = sectors.get(c.sector, 0) + 1
+    options = sorted(
+        (c for c in pool if part(c) == part(card) and c.company_id not in used
+         and sectors.get(c.sector, 0) < MAX_PER_SECTOR),
+        key=lambda c: c.company_id,
+    )
+    if not options:
+        return None
+    return random.Random(seed ^ card.company_id).choice(options)

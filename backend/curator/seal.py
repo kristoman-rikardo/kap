@@ -22,7 +22,7 @@ from backend.curator.cards import (
     growth_for,
     macro_for_card,
 )
-from backend.curator.draw import DrawError, batch_seed, draw_batch
+from backend.curator.draw import DrawError, batch_seed, draw_batch, replacement_for
 from backend.curator.universe import THETA, Candidate, qualified
 from backend.pipeline.macro import macro_for
 from backend.schemas import CardPayload, Intro
@@ -152,10 +152,37 @@ def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
     if not macro:
         raise SealError("macro_context mangler for datoen")
     narr = load_narratives(conn, ids, target)
-    for i in ids:
-        n = narr.get(i)
-        if (n is None or n["status"] != "passed") and not allow_missing_narratives:
-            raise SealError(f"narrativ mangler/ikke passert for company {i}")
+    if not allow_missing_narratives:
+        # 04 §11-7: a card whose narrative never passed is replaced by a seeded
+        # re-draw from the same partition among candidates with a passed
+        # narrative. Recorded in curator_params.replacements.
+        sealable = {
+            r[0] for r in conn.execute(
+                """select company_id from narratives where decision_date=%s and horizon_years=%s
+                   and status='passed'""", (decision_date, H),
+            )
+        }
+        pool = [c for c in cands_by_id.values() if c.company_id in sealable]
+        cards = [cands_by_id[i] for i in ids]
+        replacements = list(params.get("replacements", []))
+        for pos, i in enumerate(list(ids)):
+            if i in sealable:
+                continue
+            new = replacement_for(cands_by_id[i], cards, pool, params.get("seed", batch_id))
+            if new is None:
+                raise SealError(f"narrativ mangler for company {i} og ingen erstatning i partisjonen")
+            replacements.append({"card_no": pos + 1, "from": i, "to": new.company_id,
+                                 "reason": "narrative_not_passed"})
+            cards[pos] = new
+            ids[pos] = new.company_id
+        if replacements != params.get("replacements", []):
+            params = {**params, "replacements": replacements,
+                      "cards": [{"company_id": c.company_id, "ticker": c.ticker, "alpha_ann": c.alpha_ann,
+                                 "cap_band": c.cap_band, "sector": c.sector} for c in cards]}
+            conn.execute("update game_batches set curator_params=%s where id=%s", (Jsonb(params), batch_id))
+            narr = load_narratives(conn, ids, target)
+        if any(narr.get(i, {}).get("status") != "passed" for i in ids):
+            raise SealError("erstatning uten passert narrativ")
 
     rows = []
     for no, cid in enumerate(ids, start=1):
