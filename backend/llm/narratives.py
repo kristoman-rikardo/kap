@@ -154,6 +154,18 @@ def _record(conn, narrative_id: int, attempt: int, checks: list[dict]) -> None:
         )
 
 
+def drawn_ids(conn, target: Target) -> set[int]:
+    """Companies drawn into any draft/sealed batch for the date."""
+    return {
+        int(c["company_id"])
+        for (params,) in conn.execute(
+            "select curator_params from game_batches where decision_date=%s and curator_version is not null",
+            (target.decision_date,),
+        )
+        for c in (params or {}).get("cards", [])
+    }
+
+
 def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict) -> dict:
     _ensure_rows(conn, cands, target)
     by_id = {c.company_id: c for c in cands}
@@ -175,9 +187,10 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
         for cid, (nid, _) in pending.items():
             out = texts.get(f"na:{cid}:{tag}:{attempt}") or {}
             if "_error" in out or not out.get("narrative"):
-                _record(conn, nid, attempt, [{"check": "regex", "passed": False,
-                                              "verdict": {"hits": [f"llm:{out.get('_error', 'empty')}"], "text": ""}}])
-                conn.execute("update narratives set attempts=%s where id=%s", (attempt, nid))
+                # Not an attempt: the writer failed (truncation/refusal). Left
+                # pending at the same attempt count; a re-run retries it.
+                logger.warning("writer error for %s (%s) attempt %s: %s", by_id[cid].ticker, tag, attempt, out.get("_error"))
+                counts["writer_errors"] = counts.get("writer_errors", 0) + 1
                 continue
             hits = regex_hits(out["narrative"], by_id[cid].name, by_id[cid].ticker, aliases.get(cid, []))
             if hits:

@@ -66,6 +66,9 @@ def writer_a(card: dict, feedback: list[str] | None = None) -> Request:
         f"{_numbers(card)}\n\n"
         "Skriv `narrative`: to setninger om selskapets situasjon slik en analytiker så den på datoen "
         "(etterspørsel, marginer, balanse, konkurranse, strategi), uten å røpe hvem det er. "
+        "Makrobildet vises separat på kortet — ikke gjenta rente-, vekst- eller stemningsbildet, "
+        "og ikke beskriv bransjetrender som er spesifikke for et bestemt tiår (teknologiskifter, "
+        "fusjonsbølger, reguleringer); hold deg til selskapets egen drift og posisjon. "
         f"Velg `sector_sentiment` fra {SENTIMENTS}: stemningen rundt sektoren akkurat da."
     )
     effort = "medium"
@@ -85,8 +88,9 @@ def writer_a(card: dict, feedback: list[str] | None = None) -> Request:
         "required": ["narrative", "sector_sentiment"],
         "additionalProperties": False,
     }
+    # max_tokens covers adaptive thinking too; 600 truncated ~28 % of effort=high outputs.
     return Request(custom_id=card["custom_id"], system=system, user=user, schema=schema,
-                   max_tokens=600, effort=effort, tags={"kind": "writer_a"})
+                   max_tokens=2500, effort=effort, tags={"kind": "writer_a"})
 
 
 def writer_b(card: dict, outcome: dict) -> Request:
@@ -114,7 +118,7 @@ def writer_b(card: dict, outcome: dict) -> Request:
         "additionalProperties": False,
     }
     return Request(custom_id=card["custom_id"], system=system, user=user, schema=schema,
-                   max_tokens=700, effort="medium", tags={"kind": "writer_b"})
+                   max_tokens=2500, effort="medium", tags={"kind": "writer_b"})
 
 
 def company_judge(custom_id: str, text: str, sector_coarse: str) -> Request:
@@ -176,7 +180,7 @@ def combined_judge(custom_id: str, text: str, sector_coarse: str) -> Request:
         "required": ["guesses", "year", "year_cue"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=user, schema=schema,
-                   max_tokens=1000, effort="medium", tags={"kind": "judge"})
+                   max_tokens=3000, effort="medium", tags={"kind": "judge"})
 
 
 def epoch_judge(custom_id: str, text: str) -> Request:
@@ -192,7 +196,7 @@ def epoch_judge(custom_id: str, text: str) -> Request:
         "required": ["year", "cue"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=f"Tekst:\n{text}", schema=schema,
-                   max_tokens=600, effort="medium", tags={"kind": "epoch_judge"})
+                   max_tokens=1500, effort="medium", tags={"kind": "epoch_judge"})
 
 
 def alias_writer(custom_id: str, name: str, ticker: str, year: int) -> Request:
@@ -209,7 +213,7 @@ def alias_writer(custom_id: str, name: str, ticker: str, year: int) -> Request:
         "required": ["aliases"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=user, schema=schema,
-                   max_tokens=400, effort="low", tags={"kind": "alias"})
+                   max_tokens=1200, effort="low", tags={"kind": "alias"})
 
 
 def macro_writer(custom_id: str, bands: dict, feedback: list[str] | None = None) -> Request:
@@ -222,7 +226,7 @@ def macro_writer(custom_id: str, bands: dict, feedback: list[str] | None = None)
     schema = {"type": "object", "properties": {"sentence": {"type": "string"}},
               "required": ["sentence"], "additionalProperties": False}
     return Request(custom_id=custom_id, system=system, user=user, schema=schema,
-                   max_tokens=300, effort="medium", tags={"kind": "macro"})
+                   max_tokens=1500, effort="medium", tags={"kind": "macro"})
 
 
 def intro_writer(custom_id: str, bands: dict, feedback: list[str] | None = None) -> Request:
@@ -243,7 +247,7 @@ def intro_writer(custom_id: str, bands: dict, feedback: list[str] | None = None)
         "required": ["market_sentiment", "rate_picture", "note"], "additionalProperties": False,
     }
     return Request(custom_id=custom_id, system=system, user=user, schema=schema,
-                   max_tokens=400, effort="medium", tags={"kind": "intro"})
+                   max_tokens=1500, effort="medium", tags={"kind": "intro"})
 
 
 def dumps(obj) -> str:

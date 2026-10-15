@@ -23,7 +23,7 @@ from backend.db import pool
 from backend.llm.aliases import ingest_aliases
 from backend.llm.client import LLMClient, estimate_usd
 from backend.llm.macro_text import generate_macro_text
-from backend.llm.narratives import MAX_ATTEMPTS, card_inputs, generate, generate_reveal
+from backend.llm.narratives import MAX_ATTEMPTS, card_inputs, drawn_ids, generate, generate_reveal
 from backend.llm.prompts import writer_a
 from backend.llm.sector_fill import fill_sectors
 from backend.pipeline.macro import macro_for
@@ -83,7 +83,7 @@ def main() -> None:
     for noisy in ("httpx", "httpx2", "httpcore", "anthropic"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     ap = argparse.ArgumentParser()
-    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors", "export-review"):
+    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors", "export-review", "all-pool"):
         ap.add_argument(f"--{flag}", action="store_true")
     ap.add_argument("--date", default=None)
     args = ap.parse_args()
@@ -98,6 +98,10 @@ def main() -> None:
             print("sectors filled:", fill_sectors(conn, llm), flush=True)
         if args.aliases or args.narratives or args.reveal:
             per_date = {t: qualified(conn, t)[0] for t in targets}
+            if not args.all_pool:
+                # Budget reality (2026-10-15): ~$0.09 per narrative incl. regeneration,
+                # so the drawn cards (800) come first; --all-pool extends to the rest.
+                per_date = {t: [c for c in cands if c.company_id in drawn_ids(conn, t)] for t, cands in per_date.items()}
         if args.aliases:
             companies: dict[int, tuple[str, str, int]] = {}
             for t, cands in per_date.items():
