@@ -65,3 +65,7 @@ build/
 # ───────── Tooling (machine-local) ─────────
 mise.local.toml
 .claude/settings.local.json
+
+# Ingest logs + LLM cache
+logs/
+backend/.llm_cache/
