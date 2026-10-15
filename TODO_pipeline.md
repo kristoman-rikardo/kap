@@ -36,3 +36,32 @@ tickere, ikke dette.
 indeksmedlem med implisert cap under terskelen betyr feil serie eller feil
 aksjeantall — aldri et ekte småselskap. Noen få ærlige 2009-tilfeller
 (banker/boligbyggere under 0,8 mrd) ryker også; akseptert og logget.
+
+## Ingest 2026-10 (Plan 1, sjekkpunkt b) og Curator-utkast (Plan 2, sjekkpunkt c)
+
+**Ingest:** 998 selskaper i unionen av de åtte universene. Profil: 655 ok,
+206 uten FMP-profil (gamle delistede), 137 `name_mismatch` (ticker
+omdisponert hos FMP — ekskludert). Finans: 857 ok. Kurser: 856 ok, 197 uten
+serie (eldre delistede, konsentrert 2000–2009), 2 nullpris-feil (rettet).
+24 profil-løse selskaper med full data fikk sektor fra LLM (`--sectors`).
+
+**Kvalifisert per dato (04 §3.1 + datakvalitetsport):**
+
+| Dato | Kvalifisert | W / L | Viktigste frafall |
+|---|---|---|---|
+| 1999 | 148 | 50 / 14 | no_sector 222 (ingen FMP-data for delistede), iconic 43 |
+| 2003 | 203 | 50 / 34 | no_sector 163 |
+| 2007 | 254 | 21 / 46 | no_sector 132 |
+| 2009 | 258 | 53 / 34 | no_sector 113 |
+| 2012 | 304 | 35 / 46 | no_sector 92 |
+| 2016 | 344 | 27 / 106 | iconic 59, no_sector 49 |
+| 2020 | 300 | 73 / 67 | interim_filed 82 (ikke-desember-regnskapsår) |
+| 2022 | 330 | 37 / 127 | interim_filed 87 |
+
+Målet på ≥ 300 nås ikke for 1999–2009. Årsaken er **FMP-dekning for
+delistede**, ikke pipelinen: selskaper som forlot indeksen før ~2010 mangler
+profil og ofte kurser. Konsekvens: universet i de tidlige periodene er
+survivorship-skjevt (1999: 2 oppkjøp, 0 konkurser blant 399 utfall). Gulvet
+(≥ 1 vinner, ≥ 1 taper) holder likevel i alle 160 utkast. **Backlog:**
+sekundær kurskilde for delistede (allerede notert over) og en
+rimelighetstest av long-bias per dato i simuleringsrapporten.
