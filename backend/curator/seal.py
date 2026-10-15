@@ -1,0 +1,214 @@
+"""Drafts and seal (04 §5–§6, 02 §8).
+
+A draft is a `game_batches` row with `status='draft'` whose drawn cards
+live in `curator_params` (no `batch_cards` yet). `seal_batch` computes the
+price-dependent fields, freezes benchmark/risk-free from `period_benchmark`,
+snapshots the anonymized payload + truth into `batch_cards` and sets
+`status='sealed'`. Nothing here ever sets `live` (04 §9 is manual).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+
+from psycopg.types.json import Jsonb
+
+from backend.config.bands import gdp_band, inflation_band
+from backend.config.targets import Target, target_for
+from backend.curator.cards import (
+    difficulty,
+    fundamentals_for,
+    growth_for,
+    macro_for_card,
+)
+from backend.curator.draw import DrawError, batch_seed, draw_batch
+from backend.curator.universe import THETA, Candidate, qualified
+from backend.pipeline.macro import macro_for
+from backend.schemas import CardPayload, Intro
+
+logger = logging.getLogger("kap.curator")
+
+CURATOR_VERSION = "v1"
+EVENT_API = {"none": "none", "acquired": "acquired", "bankruptcy": "delisted"}
+
+
+class SealError(Exception):
+    pass
+
+
+# --- drafts -----------------------------------------------------------------
+
+def existing_seeds(conn, decision_date: dt.date) -> set[int]:
+    return {
+        r[0] for r in conn.execute(
+            "select seed from game_batches where decision_date=%s and curator_version is not null",
+            (decision_date,),
+        )
+    }
+
+
+def draft_batches(conn, target: Target, n: int = 20,
+                  cands: list[Candidate] | None = None) -> list[int]:
+    if cands is None:
+        cands, _ = qualified(conn, target)
+    have = existing_seeds(conn, target.decision_date)
+    ids: list[int] = []
+    for k in range(n):
+        seed = batch_seed(target.decision_date, k)
+        if seed in have:
+            continue
+        try:
+            cards = draw_batch(cands, seed)
+        except DrawError as e:
+            logger.warning("draft %s seed %s: %s", target.decision_date, seed, e)
+            continue
+        params = {
+            "seed": seed, "theta": THETA, "n_qualified": len(cands),
+            "cards": [
+                {"company_id": c.company_id, "ticker": c.ticker, "alpha_ann": c.alpha_ann,
+                 "cap_band": c.cap_band, "sector": c.sector}
+                for c in cards
+            ],
+            "replacements": [],
+        }
+        bid = conn.execute(
+            """insert into game_batches (mode, decision_date, horizon_years, seed,
+                 is_daily, status, curator_version, curator_params)
+               values ('junior', %s, %s, %s, false, 'draft', %s, %s) returning id""",
+            (target.decision_date, target.horizon_years, seed, CURATOR_VERSION, Jsonb(params)),
+        ).fetchone()[0]
+        ids.append(bid)
+    conn.commit()
+    return ids
+
+
+# --- seal -------------------------------------------------------------------
+
+def build_intro(macro_row: dict, intro_row: dict | None) -> Intro:
+    """Plan 3 supplies LLM intro text (`intro_row`); until then the bands
+    carry the framing so seal is testable."""
+    if intro_row:
+        return Intro(**{k: intro_row[k] for k in ("market_sentiment", "rate_picture", "note")})
+    lvl = {"low": "lav", "neutral": "nøytral", "high": "høy"}.get(macro_row.get("rate_level"), "ukjent")
+    dr = {"rising": "stigende", "flat": "flat", "falling": "fallende"}.get(macro_row.get("rate_direction"), "ukjent")
+    return Intro(
+        market_sentiment=f"Vekst: {gdp_band(macro_row.get('gdp_growth'))}, inflasjon: {inflation_band(macro_row.get('inflation'))}",
+        rate_picture=f"Rentenivå {lvl}, retning {dr}",
+        note="Periodekontekst genereres",
+    )
+
+
+def load_narratives(conn, company_ids: list[int], target: Target) -> dict[int, dict]:
+    rows = conn.execute(
+        """select company_id, narrative, sector_sentiment, clue, result_explanation, status
+           from narratives where decision_date=%s and horizon_years=%s and company_id = any(%s)""",
+        (target.decision_date, target.horizon_years, company_ids),
+    ).fetchall()
+    keys = ["company_id", "narrative", "sector_sentiment", "clue", "result_explanation", "status"]
+    return {r[0]: dict(zip(keys, r)) for r in rows}
+
+
+def load_intro_row(conn, target: Target) -> dict | None:
+    exists = conn.execute(
+        "select 1 from information_schema.tables where table_name='period_intro'"
+    ).fetchone()
+    if not exists:
+        return None
+    row = conn.execute(
+        """select market_sentiment, rate_picture, note from period_intro
+           where decision_date=%s and status='passed'""",
+        (target.decision_date,),
+    ).fetchone()
+    return dict(zip(["market_sentiment", "rate_picture", "note"], row)) if row else None
+
+
+def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
+               cands_by_id: dict[int, Candidate] | None = None) -> None:
+    meta = conn.execute(
+        "select decision_date, horizon_years, status, curator_params from game_batches where id=%s",
+        (batch_id,),
+    ).fetchone()
+    if not meta:
+        raise SealError(f"batch {batch_id} finnes ikke")
+    decision_date, H, status, params = meta
+    if status != "draft":
+        raise SealError(f"batch {batch_id} er {status}, ikke draft")
+    target = target_for(decision_date)
+    if cands_by_id is None:
+        cands, _ = qualified(conn, target)
+        cands_by_id = {c.company_id: c for c in cands}
+    ids = [c["company_id"] for c in params["cards"]]
+    missing = [i for i in ids if i not in cands_by_id]
+    if missing:
+        raise SealError(f"kort ikke lenger kvalifisert: {missing}")
+    bench = conn.execute(
+        "select r_m_cum, r_m, r_f_cum, r_f, alpha_cash from period_benchmark where decision_date=%s and horizon_years=%s",
+        (decision_date, H),
+    ).fetchone()
+    if not bench:
+        raise SealError("period_benchmark mangler — kjør ingest --stage benchmark")
+    macro = macro_for(conn, decision_date)
+    if not macro:
+        raise SealError("macro_context mangler for datoen")
+    narr = load_narratives(conn, ids, target)
+    for i in ids:
+        n = narr.get(i)
+        if (n is None or n["status"] != "passed") and not allow_missing_narratives:
+            raise SealError(f"narrativ mangler/ikke passert for company {i}")
+
+    rows = []
+    for no, cid in enumerate(ids, start=1):
+        c = cands_by_id[cid]
+        n = narr.get(cid) or {}
+        payload = CardPayload(
+            macro=macro_for_card(macro, n.get("sector_sentiment") or "nøytral"),
+            fundamentals=fundamentals_for(c.fy, c.price_t0),
+            growth=growth_for(c.fy, c.prior_fy),
+            cap=c.cap_band,
+            sector_coarse=c.sector_coarse,
+            narrative=n.get("narrative") or "",
+        )
+        rows.append((
+            batch_id, no, cid, Jsonb(payload.model_dump()),
+            payload.fundamentals.pe, payload.fundamentals.debt_to_equity,
+            payload.growth.rev_cagr_3y, c.sector_coarse, c.cap_band,
+            c.name, c.alpha_ann, c.ret_cum, c.ret_ann, EVENT_API[c.event],
+            n.get("clue"), n.get("result_explanation"),
+        ))
+    intro = build_intro(macro, load_intro_row(conn, target))
+    with conn.transaction():
+        conn.execute("delete from batch_cards where batch_id=%s", (batch_id,))
+        with conn.cursor() as cur:
+            cur.executemany(
+                """insert into batch_cards (batch_id, card_no, company_id, public_payload,
+                     f_pe, f_debt_to_equity, f_rev_cagr, f_sector, f_cap,
+                     name, alpha, ret_cum, ret_ann, event, clue, result_explanation)
+                   values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                rows,
+            )
+        conn.execute(
+            """update game_batches set r_m_cum=%s, r_m=%s, r_f_cum=%s, r_f=%s, alpha_cash=%s,
+                 difficulty=%s, intro=%s, status='sealed', sealed_at=now()
+               where id=%s""",
+            (*bench, difficulty([cands_by_id[i].alpha_ann for i in ids]),
+             Jsonb(intro.model_dump()), batch_id),
+        )
+
+
+def seal_all(conn, target: Target, allow_missing_narratives: bool = False) -> dict:
+    cands, _ = qualified(conn, target)
+    by_id = {c.company_id: c for c in cands}
+    drafts = [r[0] for r in conn.execute(
+        "select id from game_batches where decision_date=%s and status='draft' and curator_version is not null order by seed",
+        (target.decision_date,),
+    )]
+    counts = {"sealed": 0, "failed": 0}
+    for bid in drafts:
+        try:
+            seal_batch(conn, bid, allow_missing_narratives, by_id)
+            counts["sealed"] += 1
+        except (SealError, ValueError) as e:
+            logger.warning("seal %s: %s", bid, e)
+            counts["failed"] += 1
+    return counts
