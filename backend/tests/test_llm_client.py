@@ -9,7 +9,7 @@ from types import SimpleNamespace as NS
 import pytest
 
 from backend.llm.client import (
-    BudgetExceeded, LLMClient, Request, batch_params, estimate_usd, parse_json_text,
+    BudgetExceeded, LLMClient, Request, batch_params, estimate_usd, parse_json_text, safe_id,
 )
 
 SCHEMA = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}
@@ -39,6 +39,19 @@ class FakeBatches:
 
 def _fake(replies, stop="end_turn"):
     return NS(messages=NS(batches=FakeBatches(replies, stop)))
+
+
+def test_safe_id_matches_api_pattern():
+    import re
+    sid = safe_id("na:123:2009-04-01:5:1")
+    assert re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", sid) and sid == "na_123_2009-04-01_5_1"
+    assert len(safe_id("x" * 100)) <= 64
+
+
+def test_run_maps_sanitized_ids_back(tmp_path):
+    fake = _fake({"na_1_x": json.dumps({"x": "ok"})})
+    c = LLMClient(cache_dir=tmp_path, budget_usd=10, client=fake, poll_seconds=0)
+    assert c.run([_req("na:1:x")]) == {"na:1:x": {"x": "ok"}}
 
 
 def test_batch_params_shape():

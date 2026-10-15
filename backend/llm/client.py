@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import pathlib
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -51,12 +52,25 @@ class Request:
         return hashlib.sha256(blob.encode()).hexdigest()
 
 
+_SAFE = re.compile(r"[^a-zA-Z0-9_-]")
+
+
+def safe_id(custom_id: str) -> str:
+    """Batch custom_id must match ^[a-zA-Z0-9_-]{1,64}$; our ids use ':'.
+    Collisions are impossible for our id grammar (':' only ever becomes '_')
+    and the caller keeps the original id."""
+    out = _SAFE.sub("_", custom_id)
+    if len(out) > 64:
+        out = out[:40] + "_" + hashlib.sha1(custom_id.encode()).hexdigest()[:20]
+    return out
+
+
 def batch_params(req: Request, model: str = MODEL) -> dict:
     """Exact Messages params shape (probed 2026-10-15): structured JSON via
     output_config.format, effort via output_config.effort, thinking omitted
     (always on for Fable 5.1)."""
     return {
-        "custom_id": req.custom_id,
+        "custom_id": safe_id(req.custom_id),
         "params": {
             "model": model,
             "max_tokens": req.max_tokens,
@@ -168,7 +182,9 @@ class LLMClient:
         logger.info("%s: %d cached, %d to submit (est. $%.2f, spent $%.2f)",
                     label or "batch", len(out), len(todo), est, total)
         api = self._api()
-        by_id = {r.custom_id: r for r in todo}
+        by_id = {safe_id(r.custom_id): r for r in todo}
+        if len(by_id) != len(todo):
+            raise ValueError("custom_id-kollisjon etter sanering")
         batch = api.messages.batches.create(requests=[batch_params(r, self.model) for r in todo])
         started = time.time()
         while True:
@@ -185,14 +201,14 @@ class LLMClient:
                 continue
             if res.result.type != "succeeded":
                 err = getattr(res.result, "error", None)
-                logger.warning("%s failed: %s %s", res.custom_id, res.result.type, err)
-                out[res.custom_id] = {"_error": res.result.type}
+                logger.warning("%s failed: %s %s", req.custom_id, res.result.type, err)
+                out[req.custom_id] = {"_error": res.result.type}
                 continue
             msg = res.result.message
-            spent += self._record(res.custom_id, msg.usage)
+            spent += self._record(req.custom_id, msg.usage)
             parsed = parse_json_text(msg)
             if "_error" not in parsed:
                 self._cache_path(req).write_text(json.dumps(parsed, ensure_ascii=False))
-            out[res.custom_id] = parsed
+            out[req.custom_id] = parsed
         logger.info("%s: spent $%.2f this batch, $%.2f total", label or "batch", spent, self.ledger_total())
         return out
