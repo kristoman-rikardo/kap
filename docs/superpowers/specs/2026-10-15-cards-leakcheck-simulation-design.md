@@ -65,10 +65,18 @@ Nye/endrede moduler under `backend/pipeline/`:
   siste FY-rad med `filing_date ≤ D` **pluss** de tre foregående FY-radene
   (for CAGR) og et flagg `is_fy_latest` = ingen kvartalsrad med
   `filing_date ≤ D` har nyere `period_date` enn FY-raden (04 §2.1).
-- **`prices.py` (S4, utvidet):** vindu per selskap = union av
-  `[t0−2år, t1]` over datoer der selskapet er medlem, kappet ved
-  `delisted_date`. Hentes daglig, lagres daglig (02 §5). Se §7 om
-  lagringsplass.
+- **`prices.py` (S4, utvidet):** vindu per selskap = union av `[t0, t1]`
+  over datoer der selskapet er medlem, kappet ved `delisted_date`. Hentes
+  **daglig** (én `dividend-adjusted`-kall per selskap med from/to), men
+  **lagres månedlig** (siste handelsdag i måneden) pluss de eksakte
+  `t0`/`t1`-radene per måldato. Avviket fra 02 §5 (daglig) er bevisst:
+  Supabase-org'en er på Free (500 MB) og daglige serier for ~1 200
+  selskaper ville tatt 350–600 MB (målt: ~170 B/rad). Alt som trenger
+  daglig oppløsning — dekningssjekk (`max_gap_trading_days`), `price(t0)`,
+  `price(t1)`, event-deteksjon — beregnes **i minnet ved ingest** og
+  persisteres i `alpha_table` (§3). `coverage_ok` refaktoreres til en ren
+  funksjon over en dato-liste; DB-varianten fjernes. Manager-kovarians
+  (v1.2) henter daglig på nytt når den trengs. `close_raw` lagres ikke.
 - **`benchmark.py` (S5, ny, per CP 3.4-design):** SPY → `index_prices`,
   treasury `month3` → `risk_free`, `freeze_benchmark(t0, t1, H)`.
 - **`macro.py` (S6, ny):** månedlig `macro_context(date=1. i måneden)` fra
@@ -93,11 +101,17 @@ kall ved 700/min ≈ 20 min. 402 på delistede kurser er loud error som før.
 
 Ny pakke `backend/curator/`:
 
-- **`alpha.py`:** `compute_alpha_table(conn, decision_date, H)` →
-  `alpha_table(company_id, decision_date, horizon_years, ret_cum, ret_ann,
-  alpha_ann, mktcap_t0, event, coverage_ok)` (ny tabell). `t0` = første
-  handelsdag etter `decision_date` (pris på/etter), `t1 = t0 + H år`
-  (siste pris ≤ t1). Event (04 §5.3, 01 §6): serie slutter før `t1` →
+- **`alpha.py`:** rene funksjoner over en daglig serie i minnet:
+  `horizon_outcome(series, t0, t1, spy_series) -> {price_t0, price_t1,
+  ret_cum, event, coverage}`; kalles fra kurs-ingest (§2) og persisteres i
+  `alpha_table(company_id, decision_date, horizon_years, price_t0,
+  price_t1, ret_cum, ret_ann, alpha_ann, mktcap_t0, event, coverage_ok,
+  coverage jsonb)` (ny tabell). `alpha_ann` fylles når benchmark er
+  frosset (`r_m` per `(decision_date, H)` i ny tabell
+  `period_benchmark(decision_date, horizon_years, r_m_cum, r_m, r_f_cum,
+  r_f, alpha_cash)`, som `seal` kopierer inn i `game_batches`). `t0` =
+  første handelsdag etter `decision_date`, `t1` = siste handelsdag ≤
+  `decision_date + H år`. Event (04 §5.3, 01 §6): serie slutter før `t1` →
   sluttkurs < 5 % av `price(t0)` ⇒ `bankruptcy` (`ret_cum = −1`); ellers
   ⇒ `acquired`, proveny reinvesteres i SPY-TR for resthorisonten; ellers
   `none`. `mktcap_t0 = price(t0) · shares_out_dil` fra FY-raden.
@@ -227,11 +241,10 @@ Volum: 160 batcher × 4 personas × 3 rep = 1 920 requests ≈ $30 (batch).
 
 ## 7. Risiko og håndtering
 
-- **Lagringsplass:** `prices` koster ~170 B/rad inkl. indekser; 1 200
-  selskaper × vinduer ≈ 2–3,5 M rader ≈ 350–600 MB. Supabase-planen
-  sjekkes før kurs-ingest. Er den Free (500 MB): vinduet kappes til
-  `[t0, t1]` (de to ekstra årene er bare til Manager-kovarians, 01 §7) og
-  `close_raw` lagres ikke. Er den Pro: full spec.
+- **Lagringsplass:** sjekket 2026-10-15 — org'en er Free (500 MB, DB er
+  15 MB i dag). Derfor månedlig lagring + beregning i minnet (§2). Anslag:
+  1 200 selskaper × ≤ 320 måneder ≈ 0,4 M rader ≈ 60 MB. Oppgraderes
+  planen senere, kan daglig fylles på med samme fetch-kode.
 - **FMP-hull på delistede (~24 %, TODO_pipeline):** `coverage_ok=false` →
   ut av `qualified`. Dekningsrate per dato rapporteres; faller den under
   60 % for delistede, flagges det i rapporten (survivorship-signal svekkes).
