@@ -1,0 +1,83 @@
+"""LLMClient is exercised with a fake Anthropic client: cache, ledger, budget
+stop and JSON parsing never touch the network."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace as NS
+
+import pytest
+
+from backend.llm.client import (
+    BudgetExceeded, LLMClient, Request, batch_params, estimate_usd, parse_json_text,
+)
+
+SCHEMA = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}
+
+
+def _req(cid="a", user="hei"):
+    return Request(custom_id=cid, system="sys", user=user, schema=SCHEMA, max_tokens=100)
+
+
+class FakeBatches:
+    def __init__(self, replies: dict[str, str], stop="end_turn"):
+        self.replies, self.stop, self.created = replies, stop, []
+
+    def create(self, requests):
+        self.created.append(requests)
+        return NS(id="b1", processing_status="in_progress")
+
+    def retrieve(self, bid):
+        return NS(id=bid, processing_status="ended", request_counts=NS(succeeded=len(self.replies)))
+
+    def results(self, bid):
+        for cid, text in self.replies.items():
+            msg = NS(stop_reason=self.stop, content=[NS(type="text", text=text)],
+                     usage=NS(input_tokens=1000, output_tokens=100))
+            yield NS(custom_id=cid, result=NS(type="succeeded", message=msg))
+
+
+def _fake(replies, stop="end_turn"):
+    return NS(messages=NS(batches=FakeBatches(replies, stop)))
+
+
+def test_batch_params_shape():
+    p = batch_params(_req())
+    assert p["custom_id"] == "a"
+    assert p["params"]["output_config"]["format"]["type"] == "json_schema"
+    assert p["params"]["output_config"]["effort"] == "medium"
+    assert "thinking" not in p["params"]
+
+
+def test_run_uses_cache_and_records_ledger(tmp_path):
+    fake = _fake({"a": json.dumps({"x": "1"})})
+    c = LLMClient(cache_dir=tmp_path, budget_usd=10, client=fake, poll_seconds=0)
+    assert c.run([_req()]) == {"a": {"x": "1"}}
+    assert len(fake.messages.batches.created) == 1
+    assert abs(c.ledger_total() - (1000 * 5e-6 + 100 * 25e-6)) < 1e-9
+    # Second run: served from cache, no new batch.
+    assert c.run([_req()]) == {"a": {"x": "1"}}
+    assert len(fake.messages.batches.created) == 1
+
+
+def test_budget_stop_before_submit(tmp_path):
+    fake = _fake({"a": "{}"})
+    c = LLMClient(cache_dir=tmp_path, budget_usd=0.0001, client=fake, poll_seconds=0)
+    with pytest.raises(BudgetExceeded):
+        c.run([_req()])
+    assert fake.messages.batches.created == []
+
+
+def test_refusal_and_bad_json_are_errors_and_not_cached(tmp_path):
+    fake = _fake({"a": "not json"})
+    c = LLMClient(cache_dir=tmp_path, budget_usd=10, client=fake, poll_seconds=0)
+    out = c.run([_req()])
+    assert out["a"]["_error"] == "bad_json"
+    assert c.cached(_req()) is None
+    msg = NS(stop_reason="refusal", content=[])
+    assert parse_json_text(msg) == {"_error": "refusal"}
+
+
+def test_estimate_is_positive_and_scales():
+    one, two = estimate_usd([_req()]), estimate_usd([_req("a"), _req("b")])
+    assert 0 < one < two
