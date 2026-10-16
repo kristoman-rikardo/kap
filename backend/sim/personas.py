@@ -76,6 +76,8 @@ def player_request(persona: str, batch_text: str, custom_id: str, rep: int) -> R
     user = f"{batch_text}\n\n(Spilløkt {rep}.) Velg long/short/cash for kort 1–5."
     if persona == "historiker":
         user += " Gi også `guesses` for alle fem kortene."
+    # max_tokens covers adaptive thinking: the historian reasons about five
+    # identifications and truncated at 1500 (479/480 invalid on run 1).
     return Request(custom_id=custom_id, system=PERSONAS[persona], user=user,
-                   schema=schema_for(persona), max_tokens=1500, effort="medium",
-                   tags={"kind": "sim", "persona": persona})
+                   schema=schema_for(persona), max_tokens=3500 if persona == "historiker" else 1500,
+                   effort="medium", tags={"kind": "sim", "persona": persona})
