@@ -31,6 +31,7 @@ def test_disqualify_in_rule_order():
     assert disqualify({**_ok(), "is_fy_latest": False}) == "interim_filed"
     assert disqualify({**_ok(), "is_fy_latest": None}) == "no_fy"
     assert disqualify({**_ok(), "n_prior_fy": 2}) == "short_history"
+    assert disqualify({**_ok(), "cagr_base_ok": False}) == "no_cagr_base"
     assert disqualify({**_ok(), "shares_out": None}) == "no_shares"
     assert disqualify({**_ok(), "mktcap_real_bn": 0.4}) == "cap_too_small"
     assert disqualify({**_ok(), "km_ratio": 0.2}) == "cap_ratio"

@@ -69,6 +69,8 @@ def disqualify(c: dict) -> str | None:
         return "interim_filed" if c.get("is_fy_latest") is False else "no_fy"
     if (c.get("n_prior_fy") or 0) < MIN_PRIOR_FY:
         return "short_history"
+    if not c.get("cagr_base_ok", True):
+        return "no_cagr_base"
     if not c.get("shares_out"):
         return "no_shares"
     if c.get("mktcap_real_bn") is None or c["mktcap_real_bn"] < CAP_FLOOR_BN:
@@ -127,6 +129,8 @@ def qualified(conn, target: Target) -> tuple[list[Candidate], dict[str, int]]:
             "alpha_ann": float(alpha) if alpha is not None else None,
             "is_fy_latest": f["is_fy_latest"] if f else None,
             "n_prior_fy": len(f["prior_fy"]) if f else 0,
+            "cagr_base_ok": bool(f and len(f["prior_fy"]) >= 3 and (f["prior_fy"][2].get("revenue") or 0) > 0
+                                 and (fy.get("revenue") or 0) > 0),
             "shares_out": shares,
             "mktcap_real_bn": (mktcap_f / 1e9 * anchor / cpi_t0)
             if (mktcap_f and cpi_t0 and anchor) else (mktcap_f / 1e9 if mktcap_f else None),

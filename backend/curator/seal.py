@@ -139,9 +139,18 @@ def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
         cands, _ = qualified(conn, target)
         cands_by_id = {c.company_id: c for c in cands}
     ids = [c["company_id"] for c in params["cards"]]
-    missing = [i for i in ids if i not in cands_by_id]
-    if missing:
-        raise SealError(f"kort ikke lenger kvalifisert: {missing}")
+    # A drawn card that no longer qualifies (tightened data gate) is treated
+    # like one without a narrative: replaced from the same partition below.
+    stale = {
+        c["company_id"]: Candidate(
+            company_id=c["company_id"], ticker=c.get("ticker", "?"), name="?", sector=c.get("sector", "?"),
+            sector_coarse="?", alpha_ann=float(c["alpha_ann"]), ret_cum=0.0, ret_ann=0.0, event="none",
+            price_t0=0.0, mktcap_t0=0.0, cap_band=c.get("cap_band", "mid"), fy={}, prior_fy=[],
+        )
+        for c in params["cards"] if c["company_id"] not in cands_by_id
+    }
+    if stale and allow_missing_narratives:
+        raise SealError(f"kort ikke lenger kvalifisert: {sorted(stale)}")
     bench = conn.execute(
         "select r_m_cum, r_m, r_f_cum, r_f, alpha_cash from period_benchmark where decision_date=%s and horizon_years=%s",
         (decision_date, H),
@@ -163,16 +172,16 @@ def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
             )
         }
         pool = [c for c in cands_by_id.values() if c.company_id in sealable]
-        cards = [cands_by_id[i] for i in ids]
+        cards = [cands_by_id.get(i) or stale[i] for i in ids]
         replacements = list(params.get("replacements", []))
         for pos, i in enumerate(list(ids)):
-            if i in sealable:
+            if i in sealable and i in cands_by_id:
                 continue
-            new = replacement_for(cands_by_id[i], cards, pool, params.get("seed", batch_id))
+            new = replacement_for(cards[pos], cards, pool, params.get("seed", batch_id))
             if new is None:
                 raise SealError(f"narrativ mangler for company {i} og ingen erstatning i partisjonen")
             replacements.append({"card_no": pos + 1, "from": i, "to": new.company_id,
-                                 "reason": "narrative_not_passed"})
+                                 "reason": "not_qualified" if i in stale else "narrative_not_passed"})
             cards[pos] = new
             ids[pos] = new.company_id
         if replacements != params.get("replacements", []):
