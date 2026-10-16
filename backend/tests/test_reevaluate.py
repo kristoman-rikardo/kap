@@ -27,3 +27,9 @@ def test_earliest_passing_attempt_wins():
     ok = [{"company": "3M", "ticker": "MMM"}, {"company": "Honeywell", "ticker": "HON"}]
     checks = _checks(1, bad) + _checks(2, ok, text="Tekst to. Sektorsentiment: optimistisk.") + _checks(3, ok)
     assert recover_attempt(checks, "Honeywell", "HON")["attempt"] == 2
+
+
+def test_ignore_company_still_requires_regex_and_epoch():
+    bad = [{"company": "Honeywell", "ticker": "HON"}]
+    assert recover_attempt(_checks(1, bad), "Honeywell", "HON", ignore_company=True)["attempt"] == 1
+    assert recover_attempt(_checks(1, bad, epoch_ok=False), "Honeywell", "HON", ignore_company=True) is None

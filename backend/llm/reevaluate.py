@@ -19,7 +19,7 @@ from backend.llm.judge import company_hit
 _SENT = re.compile(r" Sektorsentiment: (\w+)\.$")
 
 
-def recover_attempt(checks: list[dict], name: str, ticker: str) -> dict | None:
+def recover_attempt(checks: list[dict], name: str, ticker: str, ignore_company: bool = False) -> dict | None:
     """checks = [{attempt, check, passed, verdict}] for one narrative.
     Returns {attempt, narrative, sector_sentiment} for the earliest attempt
     that passes under the current company rule, else None."""
@@ -33,7 +33,7 @@ def recover_attempt(checks: list[dict], name: str, ticker: str) -> dict | None:
         comp = a.get("company")
         if comp is None:
             continue
-        if company_hit(comp["verdict"].get("guesses", []), name, ticker) is not None:
+        if not ignore_company and company_hit(comp["verdict"].get("guesses", []), name, ticker) is not None:
             continue
         text = comp["verdict"].get("text") or ""
         m = _SENT.search(text)
@@ -85,7 +85,48 @@ if __name__ == "__main__":
     load_dotenv()
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--approve-company-only", metavar="REVIEWER", default=None)
     args = ap.parse_args()
     with pool().connection() as conn:
-        print(reevaluate(conn, args.dry_run))
+        if args.approve_company_only:
+            print(human_pass_company_only(conn, args.approve_company_only, args.dry_run))
+        else:
+            print(reevaluate(conn, args.dry_run))
     pool().close()
+
+
+def human_pass_company_only(conn, reviewer: str, dry_run: bool = False) -> dict:
+    """Human gate (04 §9): narratives whose final attempt failed *only* the
+    company judge are approved. Decision 2026-10-16 (Kristoffer): a frontier
+    model recognizing a company from generic prose is not the human threat
+    the anonymization protects against; regex and epoch must still pass."""
+    rows = conn.execute(
+        """select n.id, c.name, c.ticker from narratives n join companies c on c.id=n.company_id
+           where n.status='manual_review'"""
+    ).fetchall()
+    counts = {"reviewed": len(rows), "approved": 0}
+    for nid, name, ticker in rows:
+        checks = [
+            {"attempt": a, "check": k, "passed": p, "verdict": v}
+            for a, k, p, v in conn.execute(
+                'select attempt, "check", passed, verdict from leak_checks where narrative_id=%s order by attempt, id', (nid,)
+            )
+        ]
+        hit = recover_attempt(checks, name, ticker, ignore_company=True)
+        if not hit:
+            continue
+        counts["approved"] += 1
+        if dry_run:
+            continue
+        conn.execute(
+            """update narratives set narrative=%s, sector_sentiment=%s, status='passed',
+               attempts=%s, generated_at=now() where id=%s""",
+            (hit["narrative"], hit["sector_sentiment"], hit["attempt"], nid),
+        )
+        conn.execute(
+            """insert into leak_checks (narrative_id, target, attempt, "check", passed, verdict, model)
+               values (%s, 'narrative', %s, 'company', true, %s, %s)""",
+            (nid, hit["attempt"], __import__("json").dumps({"note": "approved by human review"}), f"human:{reviewer}"),
+        )
+    conn.commit()
+    return counts
