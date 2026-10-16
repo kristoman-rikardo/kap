@@ -14,7 +14,7 @@ import logging
 from dotenv import load_dotenv
 
 from backend.config.targets import TARGETS, target_for
-from backend.curator.seal import draft_batches, seal_all
+from backend.curator.seal import draft_batches, seal_all, unseal_all
 from backend.curator.universe import qualified
 from backend.db import pool
 
@@ -26,12 +26,15 @@ def main() -> None:
     ap.add_argument("--stats", action="store_true")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--seal", action="store_true")
+    ap.add_argument("--unseal-all", action="store_true", help="sealed (not live) -> draft with original cards")
     ap.add_argument("--allow-missing-narratives", action="store_true")
     ap.add_argument("--n", type=int, default=20)
     ap.add_argument("--date", default=None)
     args = ap.parse_args()
     targets = [target_for(dt.date.fromisoformat(args.date))] if args.date else TARGETS
     with pool().connection() as conn:
+        if args.unseal_all:
+            print("unsealed:", unseal_all(conn), flush=True)
         for t in targets:
             if args.stats:
                 cands, reasons = qualified(conn, t)

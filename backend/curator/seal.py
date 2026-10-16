@@ -248,3 +248,43 @@ def seal_all(conn, target: Target, allow_missing_narratives: bool = False) -> di
             logger.warning("seal %s: %s", bid, e)
             counts["failed"] += 1
     return counts
+
+
+def unseal(conn, batch_id: int) -> None:
+    """Return a sealed (never live) batch to draft with its originally drawn
+    cards, so a later seal can re-run replacements under new rules.
+    Replacements are reversed via curator_params.replacements (04 §9:
+    a batch that is not live can be regenerated freely)."""
+    status, params = conn.execute(
+        "select status, curator_params from game_batches where id=%s", (batch_id,)
+    ).fetchone()
+    if status == "live":
+        raise SealError(f"batch {batch_id} er live og kan ikke avsegles")
+    cards = list(params.get("cards", []))
+    for r in reversed(params.get("replacements", [])):
+        pos = r["card_no"] - 1
+        orig = conn.execute(
+            """select c.id, c.ticker, a.alpha_ann, c.sector from companies c
+               left join alpha_table a on a.company_id=c.id and a.decision_date=%s and a.horizon_years=%s
+               where c.id=%s""",
+            (params.get("decision_date") or conn.execute("select decision_date from game_batches where id=%s", (batch_id,)).fetchone()[0],
+             conn.execute("select horizon_years from game_batches where id=%s", (batch_id,)).fetchone()[0], r["from"]),
+        ).fetchone()
+        cards[pos] = {"company_id": r["from"], "ticker": orig[1] if orig else "?",
+                      "alpha_ann": float(orig[2]) if orig and orig[2] is not None else cards[pos]["alpha_ann"],
+                      "cap_band": cards[pos].get("cap_band"), "sector": orig[3] if orig else cards[pos].get("sector")}
+    params = {**params, "cards": cards, "replacements": []}
+    with conn.transaction():
+        conn.execute("delete from batch_cards where batch_id=%s", (batch_id,))
+        conn.execute(
+            """update game_batches set status='draft', sealed_at=null, intro=null, difficulty=null,
+               curator_params=%s where id=%s""", (Jsonb(params), batch_id),
+        )
+
+
+def unseal_all(conn) -> int:
+    ids = [r[0] for r in conn.execute(
+        "select id from game_batches where status='sealed' and curator_version=%s", (CURATOR_VERSION,))]
+    for bid in ids:
+        unseal(conn, bid)
+    return len(ids)
