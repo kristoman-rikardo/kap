@@ -166,24 +166,31 @@ def drawn_ids(conn, target: Target) -> set[int]:
     }
 
 
-def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict) -> dict:
-    _ensure_rows(conn, cands, target)
+def generate(connect, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict) -> dict:
+    """`connect` is a context-manager factory (pool().connection). Batch
+    polling takes minutes to hours, so a connection is opened per DB phase
+    and never held across an LLM call (the pooler drops idle sockets)."""
     by_id = {c.company_id: c for c in cands}
-    aliases = aliases_for(conn, list(by_id))
+    with connect() as conn:
+        _ensure_rows(conn, cands, target)
+        aliases = aliases_for(conn, list(by_id))
     counts = {"passed": 0, "failed_attempts": 0, "manual_review": 0}
     year = target.decision_date.year
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        pending = {cid: v for cid, v in _pending(conn, target).items() if cid in by_id and v[1] == attempt - 1}
-        if not pending:
-            continue
         tag = f"{target.decision_date}:{target.horizon_years}"
         reqs = []
-        for cid, (nid, _) in pending.items():
-            fb = _last_feedback(conn, nid) if attempt > 1 else None
-            reqs.append(writer_a(card_inputs(by_id[cid], target, macro_row, f"na:{cid}:{tag}:{attempt}"), fb))
+        with connect() as conn:
+            pending = {cid: v for cid, v in _pending(conn, target).items() if cid in by_id and v[1] == attempt - 1}
+            if not pending:
+                continue
+            for cid, (nid, _) in pending.items():
+                fb = _last_feedback(conn, nid) if attempt > 1 else None
+                reqs.append(writer_a(card_inputs(by_id[cid], target, macro_row, f"na:{cid}:{tag}:{attempt}"), fb))
         texts = llm.run(reqs, label=f"writer_a {tag} attempt {attempt}")
         # Regex first; judges only on regex-clean texts.
         clean: dict[int, dict] = {}
+        conn_ctx = connect()
+        conn = conn_ctx.__enter__()
         for cid, (nid, _) in pending.items():
             out = texts.get(f"na:{cid}:{tag}:{attempt}") or {}
             if "_error" in out or not out.get("narrative"):
@@ -201,12 +208,15 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
             else:
                 clean[cid] = out
         conn.commit()
+        conn_ctx.__exit__(None, None, None)
         if clean:
             jreqs = []
             for cid, out in clean.items():
                 text = f"{out['narrative']} Sektorsentiment: {out['sector_sentiment']}."
                 jreqs.append(combined_judge(f"jd:{cid}:{tag}:{attempt}", text, by_id[cid].sector_coarse))
             verdicts = llm.run(jreqs, label=f"judges {tag} attempt {attempt}")
+            conn_ctx = connect()
+            conn = conn_ctx.__enter__()
             for cid, out in clean.items():
                 nid = pending[cid][0]
                 cj, ej = split_verdict(verdicts.get(f"jd:{cid}:{tag}:{attempt}"))
@@ -230,7 +240,10 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
                     conn.execute("update narratives set attempts=%s where id=%s", (attempt, nid))
                     counts["failed_attempts"] += 1
             conn.commit()
+            conn_ctx.__exit__(None, None, None)
     # Exhausted attempts -> manual review.
+    conn_ctx = connect()
+    conn = conn_ctx.__enter__()
     cur = conn.execute(
         """update narratives set status='manual_review' where decision_date=%s and horizon_years=%s
            and status='pending' and attempts >= %s and company_id = any(%s)""",
@@ -238,10 +251,11 @@ def generate(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro
     )
     counts["manual_review"] = cur.rowcount
     conn.commit()
+    conn_ctx.__exit__(None, None, None)
     return counts
 
 
-def generate_reveal(conn, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict,
+def generate_reveal(connect, llm: LLMClient, target: Target, cands: list[Candidate], macro_row: dict,
                     only_ids: set[int] | None = None) -> int:
     """Writer B for passed narratives without a clue yet; `only_ids` limits
     it to cards actually drawn into batches (reveal text is only ever shown
@@ -249,11 +263,12 @@ def generate_reveal(conn, llm: LLMClient, target: Target, cands: list[Candidate]
     by_id = {c.company_id: c for c in cands if only_ids is None or c.company_id in only_ids}
     if not by_id:
         return 0
-    rows = conn.execute(
-        """select id, company_id from narratives where decision_date=%s and horizon_years=%s
-           and status='passed' and clue is null and company_id = any(%s)""",
-        (target.decision_date, target.horizon_years, list(by_id)),
-    ).fetchall()
+    with connect() as conn:
+        rows = conn.execute(
+            """select id, company_id from narratives where decision_date=%s and horizon_years=%s
+               and status='passed' and clue is null and company_id = any(%s)""",
+            (target.decision_date, target.horizon_years, list(by_id)),
+        ).fetchall()
     if not rows:
         return 0
     tag = f"{target.decision_date}:{target.horizon_years}"
@@ -265,12 +280,13 @@ def generate_reveal(conn, llm: LLMClient, target: Target, cands: list[Candidate]
         reqs.append(writer_b(card_inputs(c, target, macro_row, f"nb:{cid}:{tag}"), outcome))
     res = llm.run(reqs, label=f"writer_b {tag}")
     n = 0
-    for nid, cid in rows:
-        out = res.get(f"nb:{cid}:{tag}") or {}
-        if "_error" in out or not out.get("clue"):
-            continue
-        conn.execute("update narratives set clue=%s, result_explanation=%s where id=%s",
-                     (out["clue"], out["result_explanation"], nid))
-        n += 1
-    conn.commit()
+    with connect() as conn:
+        for nid, cid in rows:
+            out = res.get(f"nb:{cid}:{tag}") or {}
+            if "_error" in out or not out.get("clue"):
+                continue
+            conn.execute("update narratives set clue=%s, result_explanation=%s where id=%s",
+                         (out["clue"], out["result_explanation"], nid))
+            n += 1
+        conn.commit()
     return n

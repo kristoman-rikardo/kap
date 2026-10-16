@@ -97,7 +97,10 @@ def main() -> None:
         if args.sectors and not args.dry_run:
             print("sectors filled:", fill_sectors(conn, llm), flush=True)
         if args.aliases or args.narratives or args.reveal:
-            per_date = {t: qualified(conn, t)[0] for t in targets}
+            per_date = {}
+            for t in targets:  # fresh connection per date: qualified() takes minutes
+                with pool().connection() as c2:
+                    per_date[t] = qualified(c2, t)[0]
             if not args.all_pool:
                 # Budget reality (2026-10-15): ~$0.09 per narrative incl. regeneration,
                 # so the drawn cards (800) come first; --all-pool extends to the rest.
@@ -115,7 +118,7 @@ def main() -> None:
                     reqs = [writer_a(card_inputs(c, t, macro, f"na:{c.company_id}:x")) for c in cands]
                     print(t.decision_date, len(cands), "narratives, writer A est. $%.2f (judges ~2x)" % estimate_usd(reqs))
                     continue
-                print(t.decision_date, "narratives:", generate(conn, llm, t, cands, macro), flush=True)
+                print(t.decision_date, "narratives:", generate(pool().connection, llm, t, cands, macro), flush=True)
         if args.macro and not args.dry_run:
             print("macro/intro:", generate_macro_text(conn, llm, targets))
         if args.reveal and not args.dry_run:
@@ -128,7 +131,7 @@ def main() -> None:
                     )
                     for c in (params or {}).get("cards", [])
                 }
-                print(t.decision_date, "reveal:", generate_reveal(conn, llm, t, cands, macro_for(conn, t.decision_date), drawn), flush=True)
+                print(t.decision_date, "reveal:", generate_reveal(pool().connection, llm, t, cands, macro_for(conn, t.decision_date), drawn), flush=True)
     pool().close()
 
 
