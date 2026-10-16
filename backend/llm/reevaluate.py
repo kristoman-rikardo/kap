@@ -77,24 +77,6 @@ def reevaluate(conn, dry_run: bool = False) -> dict:
     return counts
 
 
-if __name__ == "__main__":
-    from dotenv import load_dotenv
-
-    from backend.db import pool
-
-    load_dotenv()
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--approve-company-only", metavar="REVIEWER", default=None)
-    args = ap.parse_args()
-    with pool().connection() as conn:
-        if args.approve_company_only:
-            print(human_pass_company_only(conn, args.approve_company_only, args.dry_run))
-        else:
-            print(reevaluate(conn, args.dry_run))
-    pool().close()
-
-
 def human_pass_company_only(conn, reviewer: str, dry_run: bool = False) -> dict:
     """Human gate (04 §9): narratives whose final attempt failed *only* the
     company judge are approved. Decision 2026-10-16 (Kristoffer): a frontier
@@ -130,3 +112,21 @@ def human_pass_company_only(conn, reviewer: str, dry_run: bool = False) -> dict:
         )
     conn.commit()
     return counts
+
+
+if __name__ == "__main__":
+    from dotenv import load_dotenv
+
+    from backend.db import pool
+
+    load_dotenv()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--approve-company-only", metavar="REVIEWER", default=None)
+    args = ap.parse_args()
+    with pool().connection() as conn:
+        if args.approve_company_only:
+            print(human_pass_company_only(conn, args.approve_company_only, args.dry_run))
+        else:
+            print(reevaluate(conn, args.dry_run))
+    pool().close()
