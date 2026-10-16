@@ -104,3 +104,27 @@ ga «bad_json» til grensene ble hevet); Batch-API avviser `:` i custom_id og
 og gjenoppretting av avbrutte batcher (`pending_batches.json`).
 
 **LLM-forbruk totalt:** $189 av $199 (hovedbok i backend/.llm_cache).
+
+## Oppdatering 2026-10-16: topp-1-dommer, gjenoppretting, bjørneår
+
+- **Regel endret** (03 §7.2): selskapsdommeren teller bare *første* gjetning.
+  Re-evaluering av lagrede dommer (`backend/llm/reevaluate.py`, ingen
+  LLM-kall) gjenopprettet 106 av 303 underkjente narrativer. Etter avsegling
+  og ny seal: 160 batcher sealed, 258 erstatninger (var 390), 270 ulike
+  selskaper i spill (var 214). Reveal-tekst mangler for 2 kort (FITB, PNC
+  1999) — Writer B rakk ikke før kredittene tok slutt.
+- **Bjørneår lagt til** i `config/targets.py`: 2000-04-03, 2001-04-02,
+  2008-04-01 (H=5). Ingest ferdig; kvalifisert 154 / 177 / 268
+  (bare 12 tapere i 2000 og 2001 — trekningen lener seg på få selskaper).
+  20 utkast per dato. 2008: 69 narrativer passert, 16 til review, **ingen
+  reveal-tekst ennå**. 2000 og 2001: ingen narrativer (kredittene tok slutt
+  ved første Writer A-batch for 2000).
+- **Neste kjøring når kredittene fylles på (~28. okt), i denne rekkefølgen:**
+  `run_llm --reveal --date 2008-04-01` → `run_curator --seal --date 2008-04-01`
+  → `run_llm --aliases --narratives --date 2000-04-03` (så 2001) → reveal →
+  seal → `run_llm --reveal` (fyller FITB/PNC) → `run_sim --run --report` for
+  alle 220 batcher → eventuelt `--narratives --all-pool`.
+- **Kreditt brukt:** $197,80 av $199 (hovedbok; den dobbelttalte
+  ~$1 fra batch-gjenoppretting er inkludert).
+- **Åpent spørsmål til Kristoffer:** epokedommeren som hard port i
+  kriseår (04 §5.7) — regimet daterer seg selv i 2008/2009/2022.
