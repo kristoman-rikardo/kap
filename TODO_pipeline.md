@@ -128,3 +128,19 @@ og gjenoppretting av avbrutte batcher (`pending_batches.json`).
   ~$1 fra batch-gjenoppretting er inkludert).
 - **Åpent spørsmål til Kristoffer:** epokedommeren som hard port i
   kriseår (04 §5.7) — regimet daterer seg selv i 2008/2009/2022.
+
+## Manuell gjennomgang 2026-10-16 (04 §9, menneskelig port)
+
+- **Selskapsdommer:** 96 narrativer som bare feilet på selskapsgjetningen
+  godkjent av Kristoffer (logget som `human:kristofferswik` i `leak_checks`).
+  Begrunnelse: en frontier-modell som kjenner igjen et selskap fra generell
+  prosa er ikke trusselen anonymiseringen beskytter mot.
+- **Epokedommer, blindtest:** 10 tekster uten dato. Kristoffer traff 0/10
+  innen ±2 år (tre «vet ikke»); modellen traff 10/10 på de samme tekstene.
+  71 narrativer som bare feilet på epokedommeren godkjent.
+- **Status:** 682 passert, 46 i kø (feiler på ordfilter/selskap på alle
+  forsøk), 137 «pending» er ikke-trukne 1999-rester. 244 godkjente mangler
+  reveal-tekst (Writer B) — første jobb når kredittene kommer.
+- **Anbefaling, ikke besluttet:** gjør epokedommeren til logget metrikk i
+  stedet for hard port (04 §5.7). Modellens ±2-års-treff sier ingenting om
+  hva en spiller klarer.
