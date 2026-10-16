@@ -68,3 +68,39 @@ rimelighetstest av long-bias per dato i simuleringsrapporten.
 
 Utkastene: 160 (20 per dato), 346 ulike selskaper, 29 % av kortene er
 selskaper som senere forlot indeksen. Re-kjøring av `--draft` gir 0 nye.
+
+## Narrativer, seal og simulering 2026-10-15/16 (Plan 3–4) — funn og avvik
+
+**Avvik fra designet (budsjett):** narrativer ble generert for de **trukne**
+kortene (ikke hele det kvalifiserte universet). Målt kostnad per narrativ
+inkl. tre forsøk var ~$0,09 (dommerne tenker lenge); hele poolen hadde
+kostet ~$190 alene. `--all-pool` i `run_llm` utvider når det er budsjett.
+
+**Leak-sjekk (Fable 5.1 som adversariell dommer):** av 631 trukne
+(selskap, dato) passerte 340 (54 %) innen tre forsøk, 303 gikk til manuell
+gjennomgang (`docs/reports/manual_review.md`). Selskapsdommeren traff
+topp-3 på 74 % av førsteutkastene; epokedommeren tidfestet 62 % innen
+±2 år. Underkjente kort ble erstattet ved seal (`curator_params.
+replacements`, 390 av 800 kort), så alle 160 batcher er `sealed` med gulv
+og sektortak intakt, men bare 214 ulike selskaper er i spill.
+
+**Fullkort-identifisering (historiker-persona, 1 430 kort):** selskap
+27 %, år 58 % (±2), begge 22 %. Avgjørende spor ved selskapstreff:
+nøkkeltall 211, narrativ 145, sektor 22, makro 4 — *tallene* lekker mer
+enn teksten. År lekker nesten fullt i 2022 (100 %) og 2009 (78 %):
+makro-båndene alene daterer krisene.
+
+**Løsbarhet:** «long alt» slår beste persona i 21 % av batchene; cash er
+fasit i 17 % av 1999-kortene og 0 % ellers (bare 1999-vinduet har
+r_f > r_m). Personaenes snittscore er negativ i de fleste perioder — bunkene
+er vanskelige; nybegynneren taper mest.
+
+**Intro/makro-tekst:** 4 av 8 introkort og 7 av 8 makrosetninger passerte
+epokedommeren; resten bruker bånd-fallback ved seal.
+
+**Tekniske lærdommer:** `max_tokens` dekker adaptiv tenking (trunkering
+ga «bad_json» til grensene ble hevet); Batch-API avviser `:` i custom_id og
+`minItems > 1` i skjema; lange kjøringer trenger én DB-tilkobling per fase
+og gjenoppretting av avbrutte batcher (`pending_batches.json`).
+
+**LLM-forbruk totalt:** $189 av $199 (hovedbok i backend/.llm_cache).
