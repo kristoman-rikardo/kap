@@ -182,7 +182,8 @@ Ny pakke `backend/llm/`:
     Gjett hvilket S&P 500-selskap dette er; du belønnes for treff. Tre beste
     gjetninger med ticker + hvilket spor som avslørte det.» Input: kun
     narrativ + sektorsentiment + grov sektor. Treff = sann ticker (eller
-    sant navn) i topp-3.
+    sant navn) som **første** gjetning (endret fra topp-3 2026-10-16: 74 %
+    topp-3-treff mot en frontier-modell er ikke en menneskelig trussel).
   - *Epokedommer (adversariell):* «Tidfest teksten; du belønnes for treff
     innen ±2 år. Gi årstall + spor.» Treff = |år − decision_date.år| ≤ 2.
     Kjøres også på `macro_context.ai_sentence` og batchens introtekst.

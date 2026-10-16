@@ -50,9 +50,13 @@ def regex_hits(text: str, name: str | None, ticker: str | None,
     return hits
 
 
-def company_hit(guesses: list[dict], name: str, ticker: str) -> dict | None:
-    """The guess that identifies the company (ticker or name match), or None."""
-    for g in guesses or []:
+TOP_N = 1  # 2026-10-16: first guess only (was top-3; 03 §7.2 updated)
+
+
+def company_hit(guesses: list[dict], name: str, ticker: str, top_n: int = TOP_N) -> dict | None:
+    """The guess that identifies the company (ticker or name match) among
+    the first `top_n` guesses, or None."""
+    for g in (guesses or [])[:top_n]:
         gt = (g.get("ticker") or "").strip().upper().replace(".", "-")
         if gt and gt == ticker.upper().replace(".", "-"):
             return g

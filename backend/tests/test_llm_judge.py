@@ -21,7 +21,8 @@ def test_company_hit_by_ticker_or_name():
     guesses = [{"company": "General Electric", "ticker": "GE", "cue": "x"},
                {"company": "Honeywell International Inc.", "ticker": "HONY", "cue": "y"},
                {"company": "3M", "ticker": "MMM", "cue": "z"}]
-    assert company_hit(guesses, "Honeywell", "HON")["ticker"] == "HONY"
+    assert company_hit(guesses, "Honeywell", "HON") is None          # second guess: no hit under top-1
+    assert company_hit(guesses, "Honeywell", "HON", top_n=3)["ticker"] == "HONY"
     assert company_hit(guesses, "General Electric Co", "GE")["ticker"] == "GE"
     assert company_hit(guesses, "Caterpillar", "CAT") is None
     assert company_hit(guesses, "Berkshire Hathaway", "BRK.B") is None

@@ -25,8 +25,11 @@ class Target:
 
 TARGETS: list[Target] = [
     Target(dt.date(1999, 4, 1), 5),  # dotcom top -> bear
-    Target(dt.date(2003, 4, 1), 5),  # trough -> bull
+    Target(dt.date(2000, 4, 3), 5),  # bear years added 2026-10-16: the lesson
+    Target(dt.date(2001, 4, 2), 5),  #   "flat or green again in four years" is
+    Target(dt.date(2003, 4, 1), 5),  #   easiest to forget inside a bear market
     Target(dt.date(2007, 4, 2), 5),  # top -> financial crisis
+    Target(dt.date(2008, 4, 1), 5),  # inside the crisis
     Target(dt.date(2009, 4, 1), 5),  # trough -> strong bull
     Target(dt.date(2012, 4, 2), 5),  # steady bull
     Target(dt.date(2016, 4, 1), 5),  # late bull

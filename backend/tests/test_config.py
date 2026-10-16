@@ -14,7 +14,7 @@ from backend.config.targets import TARGETS, target_for
 
 
 def test_targets_are_eight_april_dates_with_finished_history():
-    assert len(TARGETS) == 8
+    assert len(TARGETS) == 11
     for t in TARGETS:
         assert t.decision_date.month == 4
         assert t.horizon_years in (3, 5)

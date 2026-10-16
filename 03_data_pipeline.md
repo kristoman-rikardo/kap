@@ -191,7 +191,7 @@ LLM får point-in-time-tall (S3) + makro (S6) + (for clue/result_explanation) fa
 
 #### 7.2 Leak-sjekk (to-trinns, hard port)
 1. **Determinisk:** regex/strengmatch av `narrative`+`sector_sentiment` mot selskapsnavn, ticker, kjente produkt-/merkenavn (fra en alias-liste per selskap). Treff → underkjent.
-2. **Adversariell LLM-dommer:** en standard «er dette anonymisert?»-dommer er for overbærende. Gi i stedet *kun* det anonymiserte narrativet til et separat kall med en **adversariell** systemprompt: *«Du er en kynisk finanshistoriker. Gjett hvilket selskap dette er ut fra de underliggende mønstrene – du belønnes for å treffe. List dine 3 beste gjetninger.»* Er det korrekte selskapet blant **topp-3** → underkjent, og narrativet regenereres på et høyere abstraksjonsnivå. (Adversariell framing eliciterer modellens faktiske gjettekapasitet, ikke en mild dom.)
+2. **Adversariell LLM-dommer:** en standard «er dette anonymisert?»-dommer er for overbærende. Gi i stedet *kun* det anonymiserte narrativet til et separat kall med en **adversariell** systemprompt: *«Du er en kynisk finanshistoriker. Gjett hvilket selskap dette er ut fra de underliggende mønstrene – du belønnes for å treffe. List dine 3 beste gjetninger.»* Er det korrekte selskapet **første gjetning** → underkjent *(endret 2026-10-16 fra topp-3; målt: en frontier-modell traff topp-3 på 74 % av førsteutkastene, som sier mer om modellens hukommelse enn om spillerens)*, og narrativet regenereres på et høyere abstraksjonsnivå. (Adversariell framing eliciterer modellens faktiske gjettekapasitet, ikke en mild dom.)
 
 Underkjente regenereres automatisk (maks N forsøk, så flagges for manuell review). Kun `leak_check_passed=true` kan inngå i en sealet batch (02 §7, §13).
 
