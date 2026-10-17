@@ -144,3 +144,18 @@ og gjenoppretting av avbrutte batcher (`pending_batches.json`).
 - **Anbefaling, ikke besluttet:** gjør epokedommeren til logget metrikk i
   stedet for hard port (04 §5.7). Modellens ±2-års-treff sier ingenting om
   hva en spiller klarer.
+
+## Manuell gjennomgang, siste runde 2026-10-17
+
+- 41 av de 46 gjenværende godkjent (modellen gjenkjente forretningsmodellen,
+  ikke en glipp i teksten). Fem holdt tilbake med strukturelt spor en
+  spiller kan bruke: Charles Schwab 1999 (priskrig mot billigere utfordrere),
+  Corning 2003 (største kundesegment falt bort), CME 2008 (børsmarginer
+  etter fusjon), Twitter 2020 (eneste ikke-ikoniske annonseplattform),
+  Moderna 2022 (gjeldfri helseaktør med ekstreme marginer).
+- Kristoffers observasjon: enkelte tekster er etterpåkloke i tonen
+  («store nedskrivninger og salg av ikke-kjernevirksomhet» som dom, ikke som
+  et pågående valg). Writer A-prompten har fått en regel om å beskrive
+  situasjonen som åpen. Gjelder nye kjøringer; eksisterende tekster er ikke
+  regenerert.
+- Status: 723 passert, 5 i kø, 285 godkjente mangler reveal-tekst.

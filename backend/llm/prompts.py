@@ -33,6 +33,7 @@ _CARD_RULES = """REGLER (absolutte):
 - Ingen beløp, valuta, tall med enheter eller årstall.
 - Ingen epokedefinerende hendelser (pandemi, finanskrise, dot-com, krig, terror, navngitte kriser, sentralbanktiltak med navn). Beskriv regimet (vekst, rente, kreditt, sentiment) i generelle ord.
 - Ikke avslør bransjeposisjon så presist at selskapet kan gjettes («verdens største …», «markedsleder innen …»).
+- Beskriv situasjonen som ÅPEN, slik den så ut der og da: tiltak ledelsen gjør «for å komme seg» og «styrke balansen», ikke et avsluttet forløp («etter kollapsen», «etter å ha solgt ut»). Nedskrivninger og salg nevnes som pågående valg, ikke som dom over fortiden.
 - Skriv som en nøktern analytiker, to setninger, norsk bokmål."""
 
 
