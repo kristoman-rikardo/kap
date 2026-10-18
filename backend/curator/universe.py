@@ -78,7 +78,31 @@ def disqualify(c: dict) -> str | None:
     r = c.get("km_ratio")
     if r is not None and not (KM_RATIO_RANGE[0] <= r <= KM_RATIO_RANGE[1]):
         return "cap_ratio"
+    if not ratios_plausible(c.get("fy") or {}):
+        return "ratio_sanity"
     return None
+
+
+def ratios_plausible(fy: dict) -> bool:
+    """FMP's margin fields do not apply to insurers, agencies and some
+    utilities (gross margin 100 %, 0 % or above operating margin; ROIC in
+    the thousands). A card with such numbers teaches nothing, so the
+    company is left out for that date (found in review 2026-10-18)."""
+    def f(k):
+        v = fy.get(k)
+        return float(v) if v is not None else None
+    gm, om, nm, roic, de = (f(k) for k in ("gross_margin", "operating_margin", "net_margin", "roic", "debt_to_equity"))
+    if gm is None or om is None or nm is None or roic is None:
+        return False
+    if not (0.0 < gm < 0.99):
+        return False
+    if om > gm + 1e-9 or nm > om + 0.25:
+        return False
+    if abs(roic) > 1.5:
+        return False
+    if de is not None and abs(de) > 50:
+        return False
+    return True
 
 
 def cpi_anchor(conn) -> float:
@@ -135,6 +159,7 @@ def qualified(conn, target: Target) -> tuple[list[Candidate], dict[str, int]]:
             "mktcap_real_bn": (mktcap_f / 1e9 * anchor / cpi_t0)
             if (mktcap_f and cpi_t0 and anchor) else (mktcap_f / 1e9 if mktcap_f else None),
             "km_ratio": (mktcap_f / float(km)) if (mktcap_f and km) else None,
+            "fy": fy,
         }
         why = disqualify(probe)
         if why:

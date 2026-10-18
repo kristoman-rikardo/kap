@@ -1,6 +1,6 @@
 """Qualification rules are pure (04 §3.1 + data-quality gate)."""
 
-from backend.curator.universe import cap_band, disqualify
+from backend.curator.universe import cap_band, disqualify, ratios_plausible
 
 
 def test_cap_band_is_in_real_terms():
@@ -18,6 +18,7 @@ def _ok():
         "iconic": False, "country": "US", "currency": "USD", "sector_coarse": "Industri",
         "coverage_ok": True, "alpha_ann": 0.05, "is_fy_latest": True, "n_prior_fy": 3,
         "shares_out": 1e8, "mktcap_real_bn": 5.0, "km_ratio": 0.9,
+        "fy": {"gross_margin": 0.4, "operating_margin": 0.15, "net_margin": 0.1, "roic": 0.12, "debt_to_equity": 0.6},
     }
 
 
@@ -36,3 +37,14 @@ def test_disqualify_in_rule_order():
     assert disqualify({**_ok(), "mktcap_real_bn": 0.4}) == "cap_too_small"
     assert disqualify({**_ok(), "km_ratio": 0.2}) == "cap_ratio"
     assert disqualify({**_ok(), "km_ratio": None}) is None
+
+
+def test_ratio_sanity_rejects_fmp_artifacts():
+    ok = {"gross_margin": 0.4, "operating_margin": 0.15, "net_margin": 0.1, "roic": 0.12, "debt_to_equity": 0.6}
+    assert ratios_plausible(ok)
+    assert not ratios_plausible({**ok, "gross_margin": 1.0})       # insurer: no COGS in FMP
+    assert not ratios_plausible({**ok, "gross_margin": 0.0})       # utility artifact
+    assert not ratios_plausible({**ok, "operating_margin": 0.5})   # above gross
+    assert not ratios_plausible({**ok, "roic": 12.39})             # Cincinnati Financial 1 239 %
+    assert not ratios_plausible({**ok, "roic": None})
+    assert disqualify({**_ok(), "fy": {**ok, "gross_margin": 1.0}}) == "ratio_sanity"

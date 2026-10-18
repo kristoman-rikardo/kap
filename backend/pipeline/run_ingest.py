@@ -52,14 +52,20 @@ def member_targets(conn) -> dict[int, list[Target]]:
 
 def company_meta(conn, ids: list[int]) -> dict[int, dict]:
     rows = conn.execute(
-        """select id, ticker, delisted_date, iconic, delisting_reason,
-                  (select count(*) from companies c2 where c2.ticker = c.ticker) > 1
+        """select id, ticker, delisted_date, iconic, delisting_reason, name,
+                  (select array_agg(c2.name) from companies c2 where c2.ticker = c.ticker and c2.id <> c.id)
            from companies c where id = any(%s)""",
         (ids,),
     ).fetchall()
+    from backend.pipeline.names import names_match
+    # A ticker is "reused" only when another row with the same ticker is a
+    # different company. Duplicate rows for the same company (spelling
+    # variants from the change log) must not cap the price window at index
+    # exit — that booked index removals as acquisitions (found 2026-10-18).
     return {
-        i: {"ticker": t, "delisted_date": d, "iconic": ic, "reason": r, "reused": ru}
-        for i, t, d, ic, r, ru in rows
+        i: {"ticker": t, "delisted_date": d, "iconic": ic, "reason": r,
+            "reused": any(not names_match(n, o) for o in (others or []))}
+        for i, t, d, ic, r, n, others in rows
     }
 
 

@@ -1,0 +1,322 @@
+"""Write the answers to a chat handoff back into the database — the
+counterpart of backend/llm/handoff.py.
+
+The LLM work in docs/handoff/api_handoff_<date>.md was done outside the API
+(Claude in chat, Oct 2026). Its answers are collected in
+docs/handoff/results/import_bundle.json, keyed the way the pipeline stores
+them, and every write below mirrors what the pipeline itself does after an
+LLM call:
+
+  reveal      narratives.clue / result_explanation      (narratives.generate_reveal)
+  intro       period_intro + leak_checks                (macro_text.generate_macro_text)
+  macro       macro_context.ai_sentence + leak_checks   (macro_text.generate_macro_text)
+  aliases     company_aliases                           (aliases.ingest_aliases)
+  narratives  narratives + leak_checks                  (narratives.generate)
+  sim         sim_runs + sim_plays, then the report     (sim.play.run + sim.report)
+
+Simulated plays are scored only against batches whose rendered text still
+hashes to what the players saw; a batch re-sealed since the export is skipped.
+
+Dry run by default: everything runs in one transaction that is rolled back.
+Rows that are already done (a clue already set, an intro already passed, a
+narrative already passed) are never overwritten, so a re-run is safe.
+
+The epoch judge's verdict is always recorded. Whether it also blocks is the
+open decision in 04 §5.7 (NEXT_RUN.md): --epoch-rule log (default, as the
+handoff specifies) or --epoch-rule reject (the code's current behaviour).
+
+  uv run python -m backend.llm.handoff_import                          # dry run, every part
+  uv run python -m backend.llm.handoff_import --only reveal,intro --apply
+  uv run python -m backend.llm.handoff_import --only reveal --skip reveal:613,reveal:614
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import pathlib
+from collections import Counter
+
+from dotenv import load_dotenv
+from psycopg.types.json import Jsonb
+
+from backend.config.targets import target_for
+from backend.db import pool
+from backend.llm.aliases import aliases_for, clean_aliases
+from backend.llm.judge import regex_hits
+
+BUNDLE = pathlib.Path(__file__).resolve().parent.parent.parent / "docs" / "handoff" / "results" / "import_bundle.json"
+PARTS = ("reveal", "intro", "macro", "aliases", "narratives", "sim")
+
+
+# --- pure --------------------------------------------------------------------
+
+def last_attempt(checks: list[dict]) -> list[dict]:
+    if not checks:
+        return []
+    n = max(c["attempt"] for c in checks)
+    return [c for c in checks if c["attempt"] == n]
+
+
+def passes(checks: list[dict], epoch_rule: str) -> bool:
+    """Final attempt clean on every gate; an epoch miss only counts under 'reject'."""
+    last = last_attempt(checks)
+    return bool(last) and all(
+        c["passed"] or (c["check"] == "epoch" and epoch_rule == "log") for c in last
+    )
+
+
+# --- DB helpers ----------------------------------------------------------------
+
+def _base_attempt(conn, *, narrative_id: int | None = None, target: str = "", key: str = "") -> int:
+    """Attempts already logged, so new rows continue the numbering."""
+    if narrative_id is not None:
+        row = conn.execute("select coalesce(max(attempt), 0) from leak_checks where narrative_id=%s",
+                           (narrative_id,)).fetchone()
+    else:
+        row = conn.execute(
+            """select coalesce(max(attempt), 0) from leak_checks
+               where narrative_id is null and target=%s and target_key=%s""", (target, key)).fetchone()
+    return int(row[0])
+
+
+def _record(conn, checks: list[dict], *, target: str, base: int,
+            narrative_id: int | None = None, key: str | None = None) -> None:
+    with conn.cursor() as cur:
+        cur.executemany(
+            """insert into leak_checks (narrative_id, target, target_key, attempt, "check", passed, verdict, model)
+               values (%s,%s,%s,%s,%s,%s,%s,%s)""",
+            [(narrative_id, target, key, base + c["attempt"], c["check"], c["passed"],
+              Jsonb(c["verdict"]), c.get("model")) for c in checks],
+        )
+
+
+# --- parts -------------------------------------------------------------------
+
+def import_reveal(conn, reveal: dict, **_) -> Counter:
+    c = Counter()
+    for nid, o in reveal.items():
+        row = conn.execute("select status, clue from narratives where id=%s", (int(nid),)).fetchone()
+        if row is None:
+            c["skip_missing_narrative"] += 1
+        elif row[0] != "passed":
+            c["skip_not_passed"] += 1
+        elif row[1]:
+            c["skip_has_clue"] += 1
+        else:
+            conn.execute("update narratives set clue=%s, result_explanation=%s where id=%s and clue is null",
+                         (o["clue"], o["result_explanation"], int(nid)))
+            c["written"] += 1
+    return c
+
+
+def import_intro(conn, intro: dict, *, epoch_rule: str, model: str, **_) -> Counter:
+    c = Counter()
+    for key, o in intro.items():
+        d = dt.date.fromisoformat(key)
+        st = conn.execute("select status from period_intro where decision_date=%s", (d,)).fetchone()
+        if st and st[0] == "passed":
+            c["skip_already_passed"] += 1
+            continue
+        base = _base_attempt(conn, target="intro", key=key)
+        _record(conn, o["checks"], target="intro", key=key, base=base)
+        ok = passes(o["checks"], epoch_rule)
+        conn.execute(
+            """insert into period_intro (decision_date, market_sentiment, rate_picture, note, status, attempts, llm_model)
+               values (%s,%s,%s,%s,%s,%s,%s)
+               on conflict (decision_date) do update set market_sentiment=excluded.market_sentiment,
+                 rate_picture=excluded.rate_picture, note=excluded.note, status=excluded.status,
+                 attempts=excluded.attempts, llm_model=excluded.llm_model, generated_at=now()""",
+            (d, o["market_sentiment"], o["rate_picture"], o["note"], "passed" if ok else "manual_review",
+             base + max(x["attempt"] for x in o["checks"]), model),
+        )
+        c["passed" if ok else "manual_review"] += 1
+    return c
+
+
+def import_macro(conn, macro: dict, *, epoch_rule: str, **_) -> Counter:
+    c = Counter()
+    for key, o in macro.items():
+        month = dt.date.fromisoformat(key).replace(day=1)
+        row = conn.execute("select ai_sentence from macro_context where region='US' and date=%s",
+                           (month,)).fetchone()
+        if row is None:
+            c["skip_no_macro_row"] += 1
+            continue
+        if row[0]:
+            c["skip_already_set"] += 1
+            continue
+        _record(conn, o["checks"], target="macro", key=key, base=_base_attempt(conn, target="macro", key=key))
+        if passes(o["checks"], epoch_rule):
+            conn.execute("update macro_context set ai_sentence=%s where region='US' and date=%s",
+                         (o["sentence"], month))
+            c["written"] += 1
+        else:
+            c["blocked_by_gate"] += 1
+    return c
+
+
+def import_aliases(conn, aliases: dict, **_) -> Counter:
+    rows = [(int(cid), a) for cid, lst in aliases.items() for a in clean_aliases(lst)]
+    with conn.cursor() as cur:
+        cur.executemany(
+            "insert into company_aliases (company_id, alias, source) values (%s,%s,'llm') on conflict do nothing",
+            rows,
+        )
+    return Counter(companies=len(aliases), alias_rows_offered=len(rows))
+
+
+def import_narratives(conn, narratives: dict, *, epoch_rule: str, model: str, **_) -> Counter:
+    """Final Writer A text per card plus every attempt's gate verdicts. The
+    bundle's word filter ran without the DB alias lists, so the final text is
+    filtered again here with them."""
+    c = Counter()
+    ids = sorted({int(o["company_id"]) for o in narratives.values()})
+    alias_map = aliases_for(conn, ids)
+    for o in narratives.values():
+        cid, d = int(o["company_id"]), dt.date.fromisoformat(o["decision_date"])
+        H = target_for(d).horizon_years
+        row = conn.execute(
+            "select id, status from narratives where company_id=%s and decision_date=%s and horizon_years=%s",
+            (cid, d, H)).fetchone()
+        if row and row[1] == "passed":
+            c["skip_already_passed"] += 1
+            continue
+        nid = row[0] if row else conn.execute(
+            """insert into narratives (company_id, decision_date, horizon_years, narrative, status, attempts)
+               values (%s,%s,%s,'','pending',0) returning id""", (cid, d, H)).fetchone()[0]
+        base = _base_attempt(conn, narrative_id=nid)
+        checks = list(o["checks"])
+        n = max(x["attempt"] for x in checks)
+        ok = passes(checks, epoch_rule)
+        if ok:
+            name, ticker = conn.execute("select name, ticker from companies where id=%s", (cid,)).fetchone()
+            hits = regex_hits(o["narrative"], name, ticker, alias_map.get(cid, []))
+            if hits:
+                checks.append({"attempt": n, "check": "regex", "passed": False, "model": "regex@import",
+                               "verdict": {"hits": hits, "text": o["narrative"]}})
+                ok = False
+                c["alias_hit_at_import"] += 1
+        _record(conn, checks, target="narrative", base=base, narrative_id=nid)
+        if ok:
+            conn.execute(
+                """update narratives set narrative=%s, sector_sentiment=%s, status='passed',
+                   attempts=%s, llm_model=%s, generated_at=now() where id=%s""",
+                (o["narrative"], o["sector_sentiment"], base + n, model, nid))
+            c["passed"] += 1
+        else:
+            conn.execute("update narratives set status='manual_review', attempts=%s where id=%s", (base + n, nid))
+            c["manual_review"] += 1
+    return c
+
+
+def batch_sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def import_sim(conn, sim: dict, **_) -> Counter:
+    """sim = {"model", "reps", "handoff", "plays": [{"batch_id", "persona", "rep",
+    "text_sha256", "out"}]}; scored exactly like sim.play.run."""
+    from backend.sim.play import guess_hits, load_sealed, parse_choices, render_batch, score_play
+
+    c = Counter()
+    batches = {b["id"]: b for b in load_sealed(conn)}
+    sha = {bid: batch_sha(render_batch(b["intro"], b["cards"])) for bid, b in batches.items()}
+    plays = sim.get("plays", [])
+    run_id = conn.execute(
+        "insert into sim_runs (model, params) values (%s, %s) returning id",
+        (sim.get("model", "chat-handoff"),
+         Jsonb({"personas": sorted({p["persona"] for p in plays}), "reps": sim.get("reps", 1),
+                "n_batches": len({p["batch_id"] for p in plays}), "source": "chat handoff",
+                "handoff": sim.get("handoff")})),
+    ).fetchone()[0]
+    rows = []
+    for p in plays:
+        b = batches.get(int(p["batch_id"]))
+        if b is None:
+            c["skip_batch_not_sealed"] += 1
+            continue
+        if sha[b["id"]] != p["text_sha256"]:
+            c["skip_batch_text_changed"] += 1
+            continue
+        out = p["out"]
+        choices = parse_choices(out)
+        if choices is None:
+            c["invalid_answer"] += 1
+            continue
+        score, hit_rate = score_play(b["cards"], choices, b["r_m_cum"], b["r_f_cum"], b["horizon_years"])
+        hist = p["persona"] == "historiker"
+        hits = guess_hits(out.get("guesses", []), b["cards"], b["decision_date"].year) if hist else None
+        rows.append((run_id, b["id"], p["persona"], int(p["rep"]), Jsonb(out["choices"]),
+                     Jsonb(out.get("guesses")) if hist else None, score,
+                     Jsonb({"hit_rate": hit_rate, "guesses": hits})))
+    with conn.cursor() as cur:
+        cur.executemany(
+            """insert into sim_plays (run_id, batch_id, persona, rep, choices, guesses, score, hits)
+               values (%s,%s,%s,%s,%s,%s,%s,%s)""", rows)
+    c["plays_stored"] = len(rows)
+    c["run_id"] = run_id
+    return c
+
+
+IMPORTERS = {"reveal": import_reveal, "intro": import_intro, "macro": import_macro,
+             "aliases": import_aliases, "narratives": import_narratives, "sim": import_sim}
+
+
+def run(conn, bundle: dict, parts: list[str], epoch_rule: str, skip: set[str] = frozenset()) -> dict[str, Counter]:
+    """`skip` holds "<part>:<key>" entries (e.g. reveal:613) left out of the import."""
+    model = bundle.get("meta", {}).get("writer_model", "chat-handoff")
+    out = {}
+    for p in parts:
+        data = bundle.get(p)
+        if isinstance(data, dict):
+            data = {k: v for k, v in data.items() if f"{p}:{k}" not in skip}
+        if data:
+            out[p] = IMPORTERS[p](conn, data, epoch_rule=epoch_rule, model=model)
+    return out
+
+
+def main() -> None:
+    load_dotenv()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--bundle", default=str(BUNDLE))
+    ap.add_argument("--only", default=",".join(PARTS), help=f"comma list from {','.join(PARTS)}")
+    ap.add_argument("--epoch-rule", choices=["log", "reject"], default="log")
+    ap.add_argument("--skip", default="", help="comma list of <part>:<key> to leave out, e.g. reveal:613,reveal:614")
+    ap.add_argument("--apply", action="store_true", help="commit (default: dry run, rolled back)")
+    args = ap.parse_args()
+    parts = [p.strip() for p in args.only.split(",") if p.strip()]
+    unknown = sorted(set(parts) - set(PARTS))
+    if unknown:
+        ap.error(f"unknown part(s): {unknown}")
+    bundle = json.loads(pathlib.Path(args.bundle).read_text())
+    print("bundle:", bundle.get("meta", {}))
+    with pool().connection() as conn:
+        try:
+            skip = {x.strip() for x in args.skip.split(",") if x.strip()}
+            results = run(conn, bundle, parts, args.epoch_rule, skip)
+            for p, counts in results.items():
+                print(f"{p}: {dict(counts)}")
+            missing = [p for p in parts if not bundle.get(p)]
+            if missing:
+                print("not in bundle:", missing)
+            if args.apply:
+                conn.commit()
+                print("committed")
+                if "sim" in results:
+                    from backend.llm.client import LLMClient
+                    from backend.sim.report import write_report
+                    print("report:", write_report(conn, results["sim"]["run_id"], LLMClient().ledger_total()))
+            else:
+                conn.rollback()
+                print("dry run: rolled back (add --apply to write)")
+        except Exception:
+            conn.rollback()
+            raise
+    pool().close()
+
+
+if __name__ == "__main__":
+    main()
