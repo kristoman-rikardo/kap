@@ -69,3 +69,4 @@ mise.local.toml
 # Ingest logs + LLM cache
 logs/
 backend/.llm_cache/
+docs/handoff/
