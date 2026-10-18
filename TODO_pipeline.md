@@ -159,3 +159,19 @@ og gjenoppretting av avbrutte batcher (`pending_batches.json`).
   situasjonen som åpen. Gjelder nye kjøringer; eksisterende tekster er ikke
   regenerert.
 - Status: 723 passert, 5 i kø, 285 godkjente mangler reveal-tekst.
+
+## 2026-10-18: import av chat-svar, to datafeil rettet
+
+- **Indeksexit bokført som oppkjøp** (funnet i §1-gjennomgangen): 72 tickere
+  hadde to rader for samme selskap (stavevarianter fra endringsloggen), og
+  «gjenbrukt ticker»-regelen kappet kursserien ved indeksexit. Rettet:
+  gjenbruk krever et *annet* selskap (navnesjekk); 65 selskaper hentet på
+  nytt med full horisont. 11 narrativer fikk ny fasit (f.eks. Helmerich &
+  Payne 2016: oppkjøp → −34 % reell avkastning); deres reveal-tekst ble
+  holdt tilbake og ligger i neste handoff.
+- **Nøkkeltall som ikke passer forretningen** (forsikring/byrå/utility med
+  bruttomargin 100 %/0 %, ROIC i tusener): ny port `ratio_sanity` i
+  kvalifiseringen; kortene byttes ut ved seal.
+- Importert: 280 reveal-tekster, 7 introkort, 4 makrosetninger, 1 aliasliste
+  (`backend/llm/handoff_import.py`, tørrkjøring som standard).
+- Avseglet og forseglet på nytt: 160 batcher.
