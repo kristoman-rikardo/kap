@@ -23,8 +23,12 @@ targets; a star is earned for every target the player's score strictly exceeds.
 | Stars | Key | Target score | Shown as |
 |---|---|---|---|
 | 1 | `index` | 0 (matching the market) | "The index" / "Indeksen" |
-| 2 | `oracle` | `round(ORACLE_SHARE × ideal)`, ORACLE_SHARE = 0.40 | "The Oracle" / "Orakelet", a legendary value investor. No real person's name |
-| 3 | `lucky` | `round(LUCKY_SHARE × ideal)`, LUCKY_SHARE = 0.80 | a persona who got lucky, rotating per batch |
+| 2 | `oracle` | `round(max(ORACLE_SHARE × ideal, blind_best + 1))`, ORACLE_SHARE = 0.40 | "The Oracle" / "Orakelet", a legendary value investor. No real person's name |
+| 3 | `lucky` | `round(max(LUCKY_SHARE × ideal, oracle + 1))`, LUCKY_SHARE = 0.80 | a persona who got lucky, rotating per batch |
+
+`blind_best` is the best of the three blind strategies (everything long, short or cash), so
+no blind strategy can earn two stars. This matters for cash in periods where the market fell
+(1999, 2000): there all-cash scores well above 40 % of the hindsight score.
 
 `ideal` is the hindsight score (01 §8), always ≥ 0, so the targets scale with how much the
 round could pay. Shares live in `ScoringConfig` and are tuned later against simulation data.
@@ -59,3 +63,14 @@ y axis: value of 100 invested.
   chart.
 - Segment boundaries get a faint marker; the end values in the legend are the exact end
   values above.
+
+## 4. Batch balance (decided 2026-11-08)
+
+"Long on everything" is an equal-weight index, so it should not beat the index in
+expectation. The draw (`backend/curator/draw.py`, curator v2) only uses cards that can be
+sealed as drawn (passed narrative, reveal text in both languages) and accepts a batch only
+when long-all and short-all both stay below the Oracle share, with a seeded coin deciding
+whether long-all ends above or below the index. Measured on all 227 sealed and live batches
+after the redraw: long-all beats the index in 50 % and never earns two stars except in one
+batch that was already live. Cash cannot be balanced by the draw (it is the same for every
+card), which is why the Oracle also has the blind-strategy floor in §2.

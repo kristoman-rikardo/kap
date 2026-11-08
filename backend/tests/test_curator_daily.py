@@ -202,6 +202,7 @@ def test_plan_daily_repicks_decision_date_when_first_fails_and_never_leaves_half
     tried: list[dt.date] = []
 
     monkeypatch.setattr(daily, "qualified", lambda conn, t: ([], {}))
+    monkeypatch.setattr(daily, "playable", lambda conn, t, cands: cands)
     monkeypatch.setattr(daily, "draft_daily", lambda conn, t, day, cands, attempt: tried.append(t.decision_date) or 42)
 
     def fake_seal(conn, bid, allow_missing_narratives, cands_by_id):
@@ -218,6 +219,7 @@ def test_plan_daily_repicks_decision_date_when_first_fails_and_never_leaves_half
 def test_plan_daily_reports_failure_when_no_decision_date_works(monkeypatch):
     conn = FakeConn(existing=[])
     monkeypatch.setattr(daily, "qualified", lambda conn, t: ([], {}))
+    monkeypatch.setattr(daily, "playable", lambda conn, t, cands: cands)
 
     def no_draw(*a, **k):
         raise daily.DrawError("for lite univers")

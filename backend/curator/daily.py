@@ -25,7 +25,7 @@ from psycopg.types.json import Jsonb
 
 from backend.config.targets import TARGETS, Target
 from backend.curator.draw import DrawError, draw_batch
-from backend.curator.seal import CURATOR_VERSION, SealError, seal_batch, unseal
+from backend.curator.seal import CURATOR_VERSION, SealError, playable, seal_batch, unseal
 from backend.curator.universe import THETA, Candidate, qualified
 
 logger = logging.getLogger("kap.curator.daily")
@@ -171,7 +171,8 @@ def plan_daily(conn, start: dt.date, days: int = DEFAULT_LEAD_DAYS,
         made = False
         for attempt, target in enumerate(rotation_for(day, targets)):
             if target.decision_date not in cands_cache:
-                cands_cache[target.decision_date], _ = qualified(conn, target)
+                q, _ = qualified(conn, target)
+                cands_cache[target.decision_date] = playable(conn, target, q)
             cands = cands_cache[target.decision_date]
             try:
                 bid = draft_daily(conn, target, day, cands, attempt)

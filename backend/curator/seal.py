@@ -29,7 +29,7 @@ from backend.schemas import CardPayload, Intro
 
 logger = logging.getLogger("kap.curator")
 
-CURATOR_VERSION = "v1"
+CURATOR_VERSION = "v2"  # v2: draw only playable cards, blind-strategy balance (docs/reveal.md §4)
 EVENT_API = {"none": "none", "acquired": "acquired", "bankruptcy": "delisted"}
 
 
@@ -48,10 +48,23 @@ def existing_seeds(conn, decision_date: dt.date) -> set[int]:
     }
 
 
+def playable(conn, target: Target, cands: list[Candidate]) -> list[Candidate]:
+    """Only cards that can be sealed as drawn: passed narrative with reveal
+    text in both languages. Drawing from these makes seal-time replacements
+    unnecessary, so the balance checked at draw time is what gets played."""
+    ids = {r[0] for r in conn.execute(
+        """select company_id from narratives
+           where decision_date=%s and horizon_years=%s and status='passed'
+             and clue is not null and narrative_en is not null and clue_en is not null""",
+        (target.decision_date, target.horizon_years))}
+    return [c for c in cands if c.company_id in ids]
+
+
 def draft_batches(conn, target: Target, n: int = 20,
                   cands: list[Candidate] | None = None) -> list[int]:
     if cands is None:
         cands, _ = qualified(conn, target)
+        cands = playable(conn, target, cands)
     have = existing_seeds(conn, target.decision_date)
     ids: list[int] = []
     for k in range(n):
@@ -360,6 +373,51 @@ def backfill_en(conn) -> dict:
                        'note', pi.note_en)"""
         ).rowcount
     return {"cards": cards, "nb_cards": nb_cards, "batches": batches}
+
+
+def redraw_batch(conn, batch_id: int, cands: list[Candidate],
+                 by_id: dict[int, Candidate]) -> str:
+    """Draw a non-live batch again under the current draw rules (same seed)
+    and seal it. Batches that are live or have sessions are never touched.
+    Returns 'redrawn' or 'skipped:<reason>'."""
+    status, seed, params = conn.execute(
+        "select status, seed, curator_params from game_batches where id=%s", (batch_id,)
+    ).fetchone()
+    if status == "live":
+        return "skipped:live"
+    if conn.execute("select 1 from game_sessions where batch_id=%s limit 1", (batch_id,)).fetchone():
+        return "skipped:sessions"
+    if status == "sealed":
+        unseal(conn, batch_id)
+    cards = draw_batch(cands, seed)
+    params = {**(params or {}), "n_qualified": len(cands), "replacements": [],
+              "cards": [{"company_id": c.company_id, "ticker": c.ticker, "alpha_ann": c.alpha_ann,
+                         "cap_band": c.cap_band, "sector": c.sector} for c in cards]}
+    conn.execute("update game_batches set curator_params=%s, curator_version=%s where id=%s",
+                 (Jsonb(params), CURATOR_VERSION, batch_id))
+    seal_batch(conn, batch_id, False, by_id)
+    return "redrawn"
+
+
+def redraw_date(conn, target: Target) -> dict:
+    """`run_curator --redraw --date`: every non-live batch for the date."""
+    cands, _ = qualified(conn, target)
+    by_id = {c.company_id: c for c in cands}
+    cands = playable(conn, target, cands)
+    out: dict[str, int] = {}
+    ids = [r[0] for r in conn.execute(
+        "select id from game_batches where decision_date=%s and status in ('draft','sealed') order by id",
+        (target.decision_date,))]
+    for bid in ids:
+        try:
+            res = redraw_batch(conn, bid, cands, by_id)
+            conn.commit()
+        except (DrawError, SealError, ValueError) as e:
+            conn.rollback()
+            logger.warning("redraw %s: %s", bid, e)
+            res = "failed"
+        out[res] = out.get(res, 0) + 1
+    return out
 
 
 def unseal_all(conn) -> int:

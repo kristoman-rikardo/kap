@@ -81,8 +81,9 @@ def test_submit_scores_the_golden_round(auth_headers):
     assert [(t["key"], t["stars"]) for t in reveal["targets"]] == [
         ("index", 1), ("oracle", 2), ("lucky", 3)]
     assert reveal["targets"][0]["score"] == 0.0
-    assert reveal["targets"][1]["score"] == round(0.4 * ideal)
-    assert reveal["targets"][2]["score"] == round(0.8 * ideal)
+    assert reveal["targets"][1]["score"] >= round(0.4 * ideal)
+    assert reveal["targets"][2]["score"] >= round(0.8 * ideal)
+    assert reveal["targets"][2]["score"] > reveal["targets"][1]["score"]
     assert reveal["targets"][2]["persona"] in (
         "kid_prodigy", "monkey_terminal", "day_trader", "redditor")
     assert reveal["stars"] == 0

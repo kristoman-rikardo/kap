@@ -66,3 +66,51 @@ def test_replacement_keeps_partition_and_sector_cap():
     assert replacement_for(cards[3], cards, pool, seed=7).company_id == 13
     # Loser with nothing left in the pool -> None.
     assert replacement_for(cards[1], cards, [_c(20, 0.4, "Energy")], seed=1) is None
+
+
+# --- balance (docs/reveal.md §4) -------------------------------------------
+
+from backend.curator.draw import balanced, blind_scores, long_all_up  # noqa: E402
+from backend.scoring import DEFAULT_CONFIG  # noqa: E402
+
+
+def _skewed_universe():
+    """Most stocks beat the index, as in the survivorship-biased early years."""
+    sectors = ["Industrials", "Technology", "Healthcare", "Energy", "Financial Services", "Utilities"]
+    caps = ["small", "mid", "large"]
+    alphas = [0.25, 0.18, 0.12, 0.08, 0.05, 0.03, -0.02, -0.12]
+    return [_c(i, alphas[i % len(alphas)], sectors[i % 6], caps[i % 3]) for i in range(80)]
+
+
+def test_blind_scores_match_scoring_rules():
+    long_all, short_all, ideal = blind_scores([0.1, 0.1, 0.1, 0.1, 0.1])
+    assert long_all > 0 and short_all < 0
+    assert ideal == pytest.approx(long_all)  # all winners: long-all is the hindsight round
+    assert long_all == pytest.approx(5 * 100 * __import__("math").tanh(0.1 / 0.15) + 25)
+
+
+def test_every_draw_keeps_blind_strategies_below_the_oracle():
+    u = _skewed_universe()
+    for k in range(60):
+        cards = draw_batch(u, batch_seed(dt.date(2001, 4, 2), k))
+        long_all, short_all, ideal = blind_scores([c.alpha_ann for c in cards])
+        oracle = DEFAULT_CONFIG.oracle_share * ideal
+        assert long_all < oracle and short_all < oracle
+
+
+def test_long_all_beats_the_index_in_about_half_the_draws():
+    u = _skewed_universe()
+    ups = 0
+    n = 200
+    for k in range(n):
+        cards = draw_batch(u, batch_seed(dt.date(2009, 4, 1), k))
+        ups += blind_scores([c.alpha_ann for c in cards])[0] > 0
+    assert 0.35 < ups / n < 0.65
+
+
+def test_draw_follows_the_seeded_coin():
+    u = _universe()
+    for k in range(30):
+        seed = batch_seed(dt.date(2016, 4, 1), k)
+        cards = draw_batch(u, seed)
+        assert balanced(cards, long_all_up(seed))

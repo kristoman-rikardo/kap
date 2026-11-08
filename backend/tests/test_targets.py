@@ -32,3 +32,16 @@ def test_stars_need_a_strict_win():
     assert stars_earned(128.0, t) == 1
     assert stars_earned(200.0, t) == 2
     assert stars_earned(300.0, t) == 3
+
+
+def test_oracle_sits_above_the_best_blind_strategy():
+    # A cash-heavy period: all-cash would score 180, more than 40 % of 320.
+    t = round_targets(320.0, 0, blind_best=180.0)
+    assert t[1].score == 181.0
+    assert stars_earned(180.0, t) == 1
+    assert t[2].score == 256.0
+
+
+def test_lucky_stays_above_a_raised_oracle():
+    t = round_targets(300.0, 0, blind_best=260.0)
+    assert t[1].score == 261.0 and t[2].score == 262.0

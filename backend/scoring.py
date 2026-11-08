@@ -185,18 +185,36 @@ class Target:
 
 
 def round_targets(
-    ideal_score: float, batch_id: int, config: ScoringConfig = DEFAULT_CONFIG
+    ideal_score: float, batch_id: int, config: ScoringConfig = DEFAULT_CONFIG,
+    blind_best: float | None = None,
 ) -> list[Target]:
     """Three levels to beat (docs/reveal.md §2): the index (0 points), the
     Oracle and a lucky persona, the last two as shares of the hindsight
-    score so they scale with what the round could pay."""
+    score so they scale with what the round could pay. The Oracle always
+    sits above the best blind strategy (everything long, short or cash), so
+    no blind strategy earns two stars; the lucky one stays above the Oracle."""
     ideal = max(0.0, ideal_score)
+    oracle = config.oracle_share * ideal
+    lucky = config.lucky_share * ideal
+    if blind_best is not None:
+        oracle = max(oracle, blind_best + 1.0)
+        lucky = max(lucky, oracle + 1.0)
+    oracle, lucky = float(round(oracle)), float(round(lucky))
     return [
         Target("index", 1, 0.0),
-        Target("oracle", 2, float(round(config.oracle_share * ideal))),
-        Target("lucky", 3, float(round(config.lucky_share * ideal)),
-               LUCKY_PERSONAS[batch_id % len(LUCKY_PERSONAS)]),
+        Target("oracle", 2, oracle),
+        Target("lucky", 3, lucky, LUCKY_PERSONAS[batch_id % len(LUCKY_PERSONAS)]),
     ]
+
+
+def blind_best_score(
+    cards: list[CardTruth], benchmark: BenchmarkTruth, config: ScoringConfig = DEFAULT_CONFIG
+) -> float:
+    """Best score of the three blind strategies: everything long, short or cash."""
+    return max(
+        score_junior(cards, {c.card_no: choice for c in cards}, benchmark, config).score
+        for choice in VALID_CHOICES
+    )
 
 
 def stars_earned(score: float, targets: list[Target]) -> int:

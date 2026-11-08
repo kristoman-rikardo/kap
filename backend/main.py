@@ -45,6 +45,7 @@ from backend.stats import compute_streak
 from backend.scoring import (
     BenchmarkTruth,
     CardTruth,
+    blind_best_score,
     ideal_junior_choices,
     round_targets,
     score_junior,
@@ -286,7 +287,11 @@ def _build_reveal(
 ) -> Reveal:
     """01 §7-kontrakten fra frosne truth-rader + scoringmotorens output."""
     truth_by_no = {t.card_no: t for t in truth}
-    targets = round_targets(ideal_result.score, meta.batch_id)
+    blind = blind_best_score(
+        [CardTruth(card_no=t.card_no, R=t.ret_cum) for t in truth],
+        BenchmarkTruth(R_m=meta.R_m_cum, R_f=meta.R_f_cum, horizon_years=meta.horizon_years),
+    )
+    targets = round_targets(ideal_result.score, meta.batch_id, blind_best=blind)
     return Reveal(
         session_id=session_id,
         score=result.score,

@@ -29,7 +29,7 @@ from backend.curator.daily import (
     publish_daily,
     reseal_daily,
 )
-from backend.curator.seal import backfill_en, draft_batches, seal_all, unseal_all
+from backend.curator.seal import backfill_en, draft_batches, redraw_date, seal_all, unseal_all
 from backend.curator.universe import qualified
 from backend.db import pool
 
@@ -41,6 +41,7 @@ def main() -> None:
     ap.add_argument("--stats", action="store_true")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--seal", action="store_true")
+    ap.add_argument("--redraw", action="store_true", help="draw non-live batches again under the current rules and seal")
     ap.add_argument("--unseal-all", action="store_true", help="sealed (not live) -> draft with original cards")
     ap.add_argument("--backfill-en", action="store_true",
                      help="copy narrative_en/clue_en/result_explanation_en/intro_en into sealed+live batches (text only; idempotent)")
@@ -54,7 +55,7 @@ def main() -> None:
     ap.add_argument("--publish", action="store_true", help="sealed -> live for daily med daily_date=--date")
     ap.add_argument("--daily-status", action="store_true", help=f"de neste {STATUS_DAYS} dagene")
     args = ap.parse_args()
-    per_target = args.stats or args.draft or args.seal
+    per_target = args.stats or args.draft or args.seal or args.redraw
     targets = ([target_for(dt.date.fromisoformat(args.date))] if args.date else TARGETS) if per_target else []
     start = dt.date.fromisoformat(args.from_date) if args.from_date else dt.date.today()
     with pool().connection() as conn:
@@ -96,6 +97,8 @@ def main() -> None:
                 print(t.decision_date, "drafted", len(ids), flush=True)
             if args.seal:
                 print(t.decision_date, "seal", seal_all(conn, t, args.allow_missing_narratives), flush=True)
+            if args.redraw:
+                print(t.decision_date, "redraw", redraw_date(conn, t), flush=True)
     pool().close()
 
 

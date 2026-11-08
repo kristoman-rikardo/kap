@@ -4,6 +4,12 @@
 from the rest of the universe. Constraints during the draw: max 2 per
 sector, aim for ≥ 2 cap bands, no iconic (already removed by `qualified`).
 Cap is a target (relaxed first), sector is hard (04 §11-6).
+
+Balance (docs/reveal.md §4, decided 2026-11-08): "long on everything" is an
+equal-weight index and should not beat the index in expectation. Every batch
+keeps long-all and short-all below the Oracle level (no two stars for a blind
+strategy), and a seeded coin decides whether long-all ends above or below the
+index, so it beats the index in about half the rounds.
 """
 
 from __future__ import annotations
@@ -12,6 +18,7 @@ import datetime as dt
 import random
 
 from backend.curator.universe import THETA, Candidate
+from backend.scoring import DEFAULT_CONFIG, ScoringConfig, squash
 
 MAX_PER_SECTOR = 2
 BATCH_SIZE = 5
@@ -32,6 +39,31 @@ def partition(cands: list[Candidate], theta: float = THETA):
     return W, L, R
 
 
+def long_all_up(seed: int) -> bool:
+    """Seeded coin: should long-all end above the index in this batch?"""
+    return random.Random(seed ^ 0x5EED).random() < 0.5
+
+
+def blind_scores(alphas: list[float], config: ScoringConfig = DEFAULT_CONFIG
+                 ) -> tuple[float, float, float]:
+    """(long-all, short-all, hindsight) scores in points (01 §3), from the
+    cards' annualized alpha."""
+    pts = [squash(a, config.tau) for a in alphas]
+    bonus = config.perfect_bonus
+    long_all = sum(pts) + (bonus if all(a > 0 for a in alphas) else 0.0)
+    short_all = -sum(pts) + (bonus if all(a < 0 for a in alphas) else 0.0)
+    ideal = sum(abs(p) for p in pts) + (bonus if all(a != 0 for a in alphas) else 0.0)
+    return long_all, short_all, ideal
+
+
+def balanced(cards: list[Candidate], up: bool, config: ScoringConfig = DEFAULT_CONFIG) -> bool:
+    long_all, short_all, ideal = blind_scores([c.alpha_ann for c in cards], config)
+    oracle = config.oracle_share * ideal
+    if long_all >= oracle or short_all >= oracle:
+        return False
+    return long_all > 0 if up else long_all <= 0
+
+
 def _violations(cards: list[Candidate], require_caps: bool) -> bool:
     sectors: dict[str, int] = {}
     for c in cards:
@@ -44,7 +76,7 @@ def _violations(cards: list[Candidate], require_caps: bool) -> bool:
 
 
 def draw_batch(
-    cands: list[Candidate], seed: int, theta: float = THETA, max_tries: int = 50
+    cands: list[Candidate], seed: int, theta: float = THETA, max_tries: int = 400
 ) -> list[Candidate]:
     W, L, _ = partition(cands, theta)
     if not W or not L:
@@ -53,16 +85,21 @@ def draw_batch(
         raise DrawError(f"for lite univers: {len(cands)}")
     rng = random.Random(seed)
     by_id = sorted(cands, key=lambda c: c.company_id)  # stable order for the PRNG
-    for require_caps in (True, False):
-        for _ in range(max_tries):
-            w = rng.choice(sorted(W, key=lambda c: c.company_id))
-            l = rng.choice(sorted(L, key=lambda c: c.company_id))
-            pool = [c for c in by_id if c.company_id not in (w.company_id, l.company_id)]
-            rest = rng.sample(pool, BATCH_SIZE - 2)
-            cards = [w, l, *rest]
-            if not _violations(cards, require_caps):
-                rng.shuffle(cards)  # card order carries no information
-                return cards
+    W_sorted = sorted(W, key=lambda c: c.company_id)
+    L_sorted = sorted(L, key=lambda c: c.company_id)
+    up = long_all_up(seed)
+    # The coin side first; the other side only if this universe cannot make it.
+    for side in (up, not up):
+        for require_caps in (True, False):
+            for _ in range(max_tries):
+                w = rng.choice(W_sorted)
+                l = rng.choice(L_sorted)
+                pool = [c for c in by_id if c.company_id not in (w.company_id, l.company_id)]
+                rest = rng.sample(pool, BATCH_SIZE - 2)
+                cards = [w, l, *rest]
+                if not _violations(cards, require_caps) and balanced(cards, side):
+                    rng.shuffle(cards)  # card order carries no information
+                    return cards
     raise DrawError("constraints uoppnåelige etter re-trekk")
 
 
