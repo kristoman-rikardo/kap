@@ -308,7 +308,8 @@ def unseal(conn, batch_id: int) -> None:
 
 def backfill_en(conn) -> dict:
     """`run_curator --backfill-en` (docs/i18n.md): copy `*_en` text from
-    `narratives`/`period_intro` into already sealed AND live batches —
+    `narratives`/`period_intro` into already sealed AND live batches, and
+    fill Norwegian reveal text a snapshot lacks —
     text only; cards, truth and seeds are untouched. `seal_batch` already
     writes this for batches sealed after a translation exists; this catches
     ones sealed earlier. Idempotent: re-running only touches rows whose
@@ -332,6 +333,17 @@ def backfill_en(conn) -> dict:
                       or (n.narrative_en is not null
                           and bc.public_payload ->> 'narrative_en' is distinct from n.narrative_en))"""
         ).rowcount
+        # Reveal text that arrived after sealing (docs/reveal.md): fill
+        # Norwegian clue/explanation that the snapshot lacks. Never overwrites.
+        nb_cards = conn.execute(
+            """update batch_cards bc
+               set clue = n.clue, result_explanation = n.result_explanation
+               from game_batches gb, narratives n
+               where bc.batch_id = gb.id and gb.status in ('sealed', 'live')
+                 and n.company_id = bc.company_id and n.decision_date = gb.decision_date
+                 and n.horizon_years = gb.horizon_years
+                 and bc.clue is null and n.clue is not null"""
+        ).rowcount
         batches = conn.execute(
             """update game_batches gb
                set intro_en = jsonb_build_object(
@@ -347,7 +359,7 @@ def backfill_en(conn) -> dict:
                        'rate_picture', pi.rate_picture_en,
                        'note', pi.note_en)"""
         ).rowcount
-    return {"cards": cards, "batches": batches}
+    return {"cards": cards, "nb_cards": nb_cards, "batches": batches}
 
 
 def unseal_all(conn) -> int:

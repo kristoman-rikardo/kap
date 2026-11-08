@@ -136,6 +136,15 @@ const _sampleReveal = Reveal(
   ),
 );
 
+// The three levels to beat (docs/reveal.md §2). Scores sit above
+// _sampleReveal.score (-28) so none is beaten and the row text never grows
+// a trailing checkmark, which keeps the label/score assertions exact.
+const _revealTargets = [
+  RevealTarget(key: 'index', stars: 1, score: 0),
+  RevealTarget(key: 'oracle', stars: 2, score: 50),
+  RevealTarget(key: 'lucky', stars: 3, score: 100, persona: 'redditor'),
+];
+
 const _revealJson = '''
     {"session_id": 9, "score": -28.0, "bonus": 0.0, "hit_rate": 0.5,
      "benchmark": {"R_m": 0.60, "r_m": 0.0986, "r_f": 0.0155, "alpha_cash": -0.0830},
@@ -590,6 +599,127 @@ void main() {
     expect(find.text('Fasit: Long ✓'), findsOneWidget);
     expect(find.text('✓ Unngikk et tap'), findsOneWidget);
   });
+
+  // ---- Levels to beat (docs/reveal.md §2) -------------------------------
+
+  for (final stars in [0, 1, 2, 3]) {
+    testWidgets('RevealView: $stars earned star(s) render as $stars filled '
+        'stars', (WidgetTester tester) async {
+      final reveal = _sampleReveal.copyWith(
+        targets: _revealTargets,
+        stars: stars,
+      );
+      await tester.pumpWidget(
+        _localizedApp(Scaffold(body: RevealView(reveal: reveal))),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      // The three level rows always show 1 + 2 + 3 = 6 filled stars between
+      // them; the header adds [stars] more on top of that fixed baseline.
+      expect(find.byIcon(Icons.star_rounded), findsNWidgets(6 + stars));
+      expect(
+        find.byIcon(Icons.star_outline_rounded),
+        findsNWidgets(6 - stars),
+      );
+    });
+  }
+
+  testWidgets(
+    'RevealView: levels list shows the index, the Oracle and the lucky '
+    'persona, each with its target score',
+    (WidgetTester tester) async {
+      final reveal = _sampleReveal.copyWith(
+        targets: _revealTargets,
+        stars: 0,
+      );
+      await tester.pumpWidget(
+        _localizedApp(Scaffold(body: RevealView(reveal: reveal))),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      expect(find.text('Levels to beat'), findsOneWidget);
+      expect(find.text('The index'), findsOneWidget);
+      expect(find.text('The Oracle'), findsOneWidget);
+      expect(find.text('A redditor who went all in'), findsOneWidget);
+      expect(find.text('0 pts'), findsOneWidget);
+      expect(find.text('50 pts'), findsOneWidget);
+      expect(find.text('100 pts'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'RevealView: levels list renders in Norwegian too, persona included',
+    (WidgetTester tester) async {
+      final reveal = _sampleReveal.copyWith(
+        targets: _revealTargets,
+        stars: 0,
+      );
+      await tester.pumpWidget(
+        _localizedApp(
+          Scaffold(body: RevealView(reveal: reveal)),
+          locale: const Locale('nb'),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      expect(find.text('Nivåer å slå'), findsOneWidget);
+      expect(find.text('Indeksen'), findsOneWidget);
+      expect(find.text('Orakelet'), findsOneWidget);
+      expect(find.text('En redditor som satset alt'), findsOneWidget);
+      expect(find.text('0 p'), findsOneWidget);
+      expect(find.text('50 p'), findsOneWidget);
+      expect(find.text('100 p'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'RevealView: an old payload without targets still renders, levels card '
+    'just stays off',
+    (WidgetTester tester) async {
+      // _sampleReveal never sets targets/stars, so it defaults to the
+      // pre-docs/reveal.md-§2 shape (empty targets, 0 stars).
+      expect(_sampleReveal.targets, isEmpty);
+      expect(_sampleReveal.stars, 0);
+
+      await tester.pumpWidget(
+        _localizedApp(
+          Scaffold(body: RevealView(reveal: _sampleReveal, onReplay: () {})),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      expect(find.text('You vs. the index'), findsOneWidget);
+      expect(find.textContaining('−28 points'), findsOneWidget);
+      expect(find.text('Levels to beat'), findsNothing);
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
+    },
+  );
+
+  test(
+    'Reveal.fromJson parses targets + stars (docs/reveal.md §2)',
+    () {
+      const json = '''
+      {
+        "session_id": 1, "score": 10.0, "bonus": 0.0,
+        "benchmark": {"R_m": 0.60, "r_m": 0.0986, "r_f": 0.0155, "alpha_cash": -0.0830},
+        "decision_date": "2014-06-02", "horizon_years": 5,
+        "cards": [],
+        "ideal": {"choices": [], "score": 0.0},
+        "targets": [
+          {"key": "index", "stars": 1, "score": 0.0, "persona": null},
+          {"key": "oracle", "stars": 2, "score": 8.0, "persona": null},
+          {"key": "lucky", "stars": 3, "score": 16.0, "persona": "redditor"}
+        ],
+        "stars": 2
+      }
+      ''';
+      final reveal = Reveal.fromJson(jsonDecode(json) as Map<String, dynamic>);
+      expect(reveal.stars, 2);
+      expect(reveal.targets, hasLength(3));
+      expect(reveal.targets[2].persona, 'redditor');
+      expect(reveal.targets[2].stars, 3);
+    },
+  );
 
   test('MeStats.fromJson maps snake_case and null today_score', () {
     const statsJson = '''

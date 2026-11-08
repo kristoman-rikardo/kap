@@ -108,7 +108,10 @@ def writer_b(card: dict, outcome: dict) -> Request:
         f"Fasit: totalavkastning {outcome['ret_cum'] * 100:+.0f} %, annualisert alpha mot indeks "
         f"{outcome['alpha_ann'] * 100:+.1f} % per år. Hendelse: {ev}.\n"
         f"Tallene spilleren så: {_numbers(card)}\n\n"
-        "Skriv `clue`: én setning som røper selskapet på en gjenkjennelig måte («Det var …»). "
+        "Skriv `clue`: én setning som beskriver selskapet gjenkjennelig, uten å åpne med «Det var "
+        "{navn}» (avsløringen viser navnet i overskriften allerede). Start rett på beskrivelsen; "
+        "bruk navnet senere i setningen bare hvis det bærer informasjon, som et tidligere eller "
+        "senere navn. "
         "Skriv `result_explanation`: to–tre setninger om hva som faktisk skjedde med selskapet i "
         "horisonten og hvorfor det ga dette utfallet, pedagogisk, uten moralisering."
     )
@@ -262,7 +265,7 @@ _TRANSLATOR_SYSTEM = """You translate Norwegian (bokmål) text from a blind stoc
 
 Translate faithfully: the same facts, the same level of certainty, the same tense. Add nothing. Never add a name, product, place, year, number or any detail that is not in the Norwegian text, and never make a vague description more specific than the source. Where the source describes a situation as still open, keep it open. In the card text (`narrative`, intro, macro) the company and the period must stay as anonymous as in the source.
 
-In `clue` and `result_explanation` names are allowed; keep exactly the names the source uses. `clue` starts with "It was".
+In `clue` and `result_explanation` names are allowed; keep exactly the names the source uses. `clue` does not open with "It was <name>": the reveal already shows the name as a heading, so start directly with the description, and use the name later in the sentence only if it carries information, such as a former or later name.
 
 Write plain, direct English, the way a good financial journalist writes: short concrete sentences, US financial terms (revenue, operating margin, return on invested capital, balance sheet, leverage only as a balance-sheet term). No em dashes. No filler ("notably", "it is worth noting", "in today's market"), no stacked hedges, no padding into lists of three, and none of these words: delve, robust, landscape, navigate, pivotal, underscore, testament, tapestry, realm, seamless.
 

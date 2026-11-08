@@ -137,6 +137,15 @@ class MeStats(BaseModel):
     recent: list[SessionSummary]
 
 
+class RevealTarget(BaseModel):
+    """A level to beat (docs/reveal.md §2)."""
+
+    key: Literal["index", "oracle", "lucky"]
+    stars: int
+    score: float
+    persona: str | None = None
+
+
 class Reveal(BaseModel):
     session_id: int
     score: float
@@ -147,6 +156,8 @@ class Reveal(BaseModel):
     horizon_years: int
     cards: list[RevealCard]
     ideal: Ideal
+    targets: list[RevealTarget] = []
+    stars: int = 0
 
 
 class DailyBatch(BaseModel):

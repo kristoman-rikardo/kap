@@ -185,6 +185,11 @@ class AppLocalizationsNb extends AppLocalizations {
   String get revealEventDelisted => 'Avnotert';
 
   @override
+  String revealPerYear(String pct) {
+    return '$pct/år';
+  }
+
+  @override
   String revealStockLine(String returnPct, String alphaPct) {
     return 'Aksjen: $returnPct/år · alpha $alphaPct/år';
   }
@@ -194,6 +199,34 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get revealCashMissedGain => 'Gikk glipp av en oppgang';
+
+  @override
+  String get revealLevelsTitle => 'Nivåer å slå';
+
+  @override
+  String get revealStarsCaption =>
+      'Slå indeksen for én stjerne, Orakelet for to, og den heldige for tre.';
+
+  @override
+  String get revealTargetIndex => 'Indeksen';
+
+  @override
+  String get revealTargetOracle => 'Orakelet';
+
+  @override
+  String get revealPersonaKidProdigy => 'Et 12 år gammelt vidunderbarn';
+
+  @override
+  String get revealPersonaMonkeyTerminal => 'En ape med handelsterminal';
+
+  @override
+  String get revealPersonaDayTrader => 'En daytrader på en heldig dag';
+
+  @override
+  String get revealPersonaRedditor => 'En redditor som satset alt';
+
+  @override
+  String get revealPersonaGeneric => 'En som hadde flaks';
 
   @override
   String get revealPlayAgainButton => 'Spill igjen';

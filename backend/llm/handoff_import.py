@@ -16,6 +16,9 @@ LLM call:
   translations_en  narratives/period_intro/macro_context `*_en` columns
                     (docs/i18n.md; translator_en — never leak-checked, 04 §5.7
                     doesn't apply to translations by product decision)
+  clues       narratives.clue / clue_en + matching batch_cards rows
+              (docs/reveal.md §1; the "It was {name}" / "Det var {name}"
+              rewrite — the one part below that overwrites existing text)
 
 Simulated plays are scored only against batches whose rendered text still
 hashes to what the players saw; a batch re-sealed since the export is skipped.
@@ -24,7 +27,10 @@ Dry run by default: everything runs in one transaction that is rolled back.
 Rows that are already done (a clue already set, an intro already passed, a
 narrative already passed) are never overwritten, so a re-run is safe.
 `translations_en` follows the same never-overwrite rule per `*_en` field,
-except with `--force`.
+except with `--force`. `clues` is the exception: it *is* a rewrite of text
+already there, but it only overwrites a `clue`/`clue_en` value that still
+equals the `source_clue`/`source_clue_en` the rewrite started from, so a
+later manual edit is never clobbered.
 
 The epoch judge's verdict is always recorded. Whether it also blocks is the
 open decision in 04 §5.7 (NEXT_RUN.md): --epoch-rule log (default, as the
@@ -42,6 +48,14 @@ the usual part structure):
       --bundle docs/handoff/results/translations_en.json --only translations_en
   uv run python -m backend.llm.handoff_import \\
       --bundle docs/handoff/results/translations_en.json --only translations_en --apply
+
+`clues` bundle (docs/handoff/results/clues_rewrite.json) is also a separate file, shaped
+like the other parts (`bundle["clues"]`, keyed by `narratives.id`):
+
+  uv run python -m backend.llm.handoff_import \\
+      --bundle docs/handoff/results/clues_rewrite.json --only clues
+  uv run python -m backend.llm.handoff_import \\
+      --bundle docs/handoff/results/clues_rewrite.json --only clues --apply
 """
 
 from __future__ import annotations
@@ -62,7 +76,7 @@ from backend.llm.aliases import aliases_for, clean_aliases
 from backend.llm.judge import regex_hits
 
 BUNDLE = pathlib.Path(__file__).resolve().parent.parent.parent / "docs" / "handoff" / "results" / "import_bundle.json"
-PARTS = ("reveal", "intro", "macro", "aliases", "narratives", "sim", "translations_en")
+PARTS = ("reveal", "intro", "macro", "aliases", "narratives", "sim", "translations_en", "clues")
 # Parts whose bundle *is* the whole file (not `bundle[part]`) — only
 # `translations_en` so far (docs/i18n.md's dedicated bundle shape).
 WHOLE_BUNDLE_PARTS = frozenset({"translations_en"})
@@ -350,9 +364,71 @@ def import_translations_en(conn, bundle: dict, *, force: bool = False, **_) -> C
     return c
 
 
+def import_clues(conn, clues: dict, **_) -> Counter:
+    """`clues` (docs/handoff/results/clues_rewrite.json, docs/reveal.md §1): the
+    one-off rewrite that drops the "It was {name}" / "Det var {name}" opening
+    from every existing `clue`/`clue_en`. Unlike the other parts this one
+    *does* overwrite already-passed text — it is a rewrite, not a first
+    write — but a field is only overwritten while its current DB value still
+    equals the `source_clue`/`source_clue_en` text the rewrite started from,
+    so a later manual edit is never clobbered. Writes `narratives.clue` and
+    `narratives.clue_en` by id, then the matching `batch_cards` rows (same
+    `company_id`, joined via `game_batches` on `decision_date`/`horizon_years`)
+    in `sealed` and `live` batches too — text only, nothing else touched."""
+    c = Counter()
+    for nid, o in clues.items():
+        row = conn.execute(
+            "select company_id, decision_date, horizon_years, clue, clue_en from narratives where id=%s",
+            (int(nid),),
+        ).fetchone()
+        if row is None:
+            c["skip_missing_narrative"] += 1
+            continue
+        cid, d, h, cur_clue, cur_clue_en = row
+
+        if cur_clue == o["source_clue"]:
+            conn.execute(
+                "update narratives set clue=%s where id=%s and clue=%s",
+                (o["clue"], int(nid), o["source_clue"]),
+            )
+            c["narrative_clue_written"] += 1
+        else:
+            c["narrative_clue_skip_changed"] += 1
+
+        if cur_clue_en == o["source_clue_en"]:
+            conn.execute(
+                "update narratives set clue_en=%s where id=%s and clue_en=%s",
+                (o["clue_en"], int(nid), o["source_clue_en"]),
+            )
+            c["narrative_clue_en_written"] += 1
+        else:
+            c["narrative_clue_en_skip_changed"] += 1
+
+        n = conn.execute(
+            """update batch_cards bc set clue=%s
+               from game_batches gb
+               where bc.batch_id = gb.id and gb.status in ('sealed', 'live')
+                 and bc.company_id = %s and gb.decision_date = %s and gb.horizon_years = %s
+                 and bc.clue = %s""",
+            (o["clue"], cid, d, h, o["source_clue"]),
+        ).rowcount
+        c["batch_cards_clue_written"] += n
+
+        n = conn.execute(
+            """update batch_cards bc set clue_en=%s
+               from game_batches gb
+               where bc.batch_id = gb.id and gb.status in ('sealed', 'live')
+                 and bc.company_id = %s and gb.decision_date = %s and gb.horizon_years = %s
+                 and bc.clue_en = %s""",
+            (o["clue_en"], cid, d, h, o["source_clue_en"]),
+        ).rowcount
+        c["batch_cards_clue_en_written"] += n
+    return c
+
+
 IMPORTERS = {"reveal": import_reveal, "intro": import_intro, "macro": import_macro,
              "aliases": import_aliases, "narratives": import_narratives, "sim": import_sim,
-             "translations_en": import_translations_en}
+             "translations_en": import_translations_en, "clues": import_clues}
 
 
 def run(conn, bundle: dict, parts: list[str], epoch_rule: str, skip: set[str] = frozenset(),

@@ -76,6 +76,17 @@ def test_submit_scores_the_golden_round(auth_headers):
     # The ideal round earns the perfect bonus on top of five positive cards.
     assert reveal["ideal"]["score"] > 100
 
+    # docs/reveal.md §2: three levels; -32 beats none of them.
+    ideal = reveal["ideal"]["score"]
+    assert [(t["key"], t["stars"]) for t in reveal["targets"]] == [
+        ("index", 1), ("oracle", 2), ("lucky", 3)]
+    assert reveal["targets"][0]["score"] == 0.0
+    assert reveal["targets"][1]["score"] == round(0.4 * ideal)
+    assert reveal["targets"][2]["score"] == round(0.8 * ideal)
+    assert reveal["targets"][2]["persona"] in (
+        "kid_prodigy", "monkey_terminal", "day_trader", "redditor")
+    assert reveal["stars"] == 0
+
 
 def test_submit_rejects_incomplete_choices(auth_headers):
     response = client.post(

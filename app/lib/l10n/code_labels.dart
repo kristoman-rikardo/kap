@@ -5,6 +5,7 @@
 library;
 
 import '../models/choice.dart';
+import '../models/reveal.dart';
 import 'app_localizations.dart';
 
 String macroRateLevelLabel(AppLocalizations l10n, String code) =>
@@ -91,3 +92,25 @@ String choiceLabel(AppLocalizations l10n, Choice choice) => switch (choice) {
   Choice.short => l10n.choiceShort,
   Choice.cash => l10n.choiceCash,
 };
+
+/// The rotating `lucky` persona (docs/reveal.md §2). An unrecognised key
+/// (a persona added on the backend before the app catches up) falls back to
+/// a generic label instead of showing the raw code.
+String revealPersonaLabel(AppLocalizations l10n, String? persona) =>
+    switch (persona) {
+      'kid_prodigy' => l10n.revealPersonaKidProdigy,
+      'monkey_terminal' => l10n.revealPersonaMonkeyTerminal,
+      'day_trader' => l10n.revealPersonaDayTrader,
+      'redditor' => l10n.revealPersonaRedditor,
+      _ => l10n.revealPersonaGeneric,
+    };
+
+/// Display label for one of the three levels to beat: the index, the
+/// Oracle, or the lucky persona (via [revealPersonaLabel]).
+String revealTargetLabel(AppLocalizations l10n, RevealTarget target) =>
+    switch (target.key) {
+      'index' => l10n.revealTargetIndex,
+      'oracle' => l10n.revealTargetOracle,
+      'lucky' => revealPersonaLabel(l10n, target.persona),
+      _ => target.key,
+    };

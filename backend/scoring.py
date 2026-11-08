@@ -24,6 +24,10 @@ class ScoringConfig:
 
     tau: float = 0.15
     perfect_bonus: float = 25.0
+    # docs/reveal.md §2: the Oracle and the lucky persona as shares of the
+    # hindsight score. Tune against simulation data.
+    oracle_share: float = 0.40
+    lucky_share: float = 0.80
 
 
 DEFAULT_CONFIG = ScoringConfig()
@@ -167,3 +171,34 @@ def ideal_junior_choices(
         else "short"
         for c in cards
     }
+
+
+LUCKY_PERSONAS = ("kid_prodigy", "monkey_terminal", "day_trader", "redditor")
+
+
+@dataclass(frozen=True)
+class Target:
+    key: str
+    stars: int
+    score: float
+    persona: str | None = None
+
+
+def round_targets(
+    ideal_score: float, batch_id: int, config: ScoringConfig = DEFAULT_CONFIG
+) -> list[Target]:
+    """Three levels to beat (docs/reveal.md §2): the index (0 points), the
+    Oracle and a lucky persona, the last two as shares of the hindsight
+    score so they scale with what the round could pay."""
+    ideal = max(0.0, ideal_score)
+    return [
+        Target("index", 1, 0.0),
+        Target("oracle", 2, float(round(config.oracle_share * ideal))),
+        Target("lucky", 3, float(round(config.lucky_share * ideal)),
+               LUCKY_PERSONAS[batch_id % len(LUCKY_PERSONAS)]),
+    ]
+
+
+def stars_earned(score: float, targets: list[Target]) -> int:
+    """One star per target the score strictly beats."""
+    return sum(1 for t in targets if score > t.score)

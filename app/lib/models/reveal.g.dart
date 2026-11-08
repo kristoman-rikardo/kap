@@ -81,6 +81,22 @@ Map<String, dynamic> _$IdealToJson(_Ideal instance) => <String, dynamic>{
   'score': instance.score,
 };
 
+_RevealTarget _$RevealTargetFromJson(Map<String, dynamic> json) =>
+    _RevealTarget(
+      key: json['key'] as String,
+      stars: (json['stars'] as num).toInt(),
+      score: (json['score'] as num).toDouble(),
+      persona: json['persona'] as String?,
+    );
+
+Map<String, dynamic> _$RevealTargetToJson(_RevealTarget instance) =>
+    <String, dynamic>{
+      'key': instance.key,
+      'stars': instance.stars,
+      'score': instance.score,
+      'persona': instance.persona,
+    };
+
 _Reveal _$RevealFromJson(Map<String, dynamic> json) => _Reveal(
   sessionId: (json['session_id'] as num).toInt(),
   score: (json['score'] as num).toDouble(),
@@ -93,6 +109,12 @@ _Reveal _$RevealFromJson(Map<String, dynamic> json) => _Reveal(
       .map((e) => RevealCard.fromJson(e as Map<String, dynamic>))
       .toList(),
   ideal: Ideal.fromJson(json['ideal'] as Map<String, dynamic>),
+  targets:
+      (json['targets'] as List<dynamic>?)
+          ?.map((e) => RevealTarget.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <RevealTarget>[],
+  stars: (json['stars'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$RevealToJson(_Reveal instance) => <String, dynamic>{
@@ -105,4 +127,6 @@ Map<String, dynamic> _$RevealToJson(_Reveal instance) => <String, dynamic>{
   'horizon_years': instance.horizonYears,
   'cards': instance.cards.map((e) => e.toJson()).toList(),
   'ideal': instance.ideal.toJson(),
+  'targets': instance.targets.map((e) => e.toJson()).toList(),
+  'stars': instance.stars,
 };

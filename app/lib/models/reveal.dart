@@ -66,6 +66,22 @@ abstract class Ideal with _$Ideal {
   factory Ideal.fromJson(Map<String, dynamic> json) => _$IdealFromJson(json);
 }
 
+/// One of the three levels to beat (docs/reveal.md §2): the index (1 star),
+/// the Oracle (2 stars), and a rotating lucky persona (3 stars). [persona]
+/// is only set on the `lucky` target; `key` is `index` | `oracle` | `lucky`.
+@freezed
+abstract class RevealTarget with _$RevealTarget {
+  const factory RevealTarget({
+    required String key,
+    required int stars,
+    required double score,
+    String? persona,
+  }) = _RevealTarget;
+
+  factory RevealTarget.fromJson(Map<String, dynamic> json) =>
+      _$RevealTargetFromJson(json);
+}
+
 @freezed
 abstract class Reveal with _$Reveal {
   const factory Reveal({
@@ -78,6 +94,10 @@ abstract class Reveal with _$Reveal {
     required int horizonYears,
     required List<RevealCard> cards,
     required Ideal ideal,
+    // Both default empty/zero so a payload from before docs/reveal.md §2
+    // still parses (old daily rounds, cached already_played responses).
+    @Default(<RevealTarget>[]) List<RevealTarget> targets,
+    @Default(0) int stars,
   }) = _Reveal;
 
   factory Reveal.fromJson(Map<String, dynamic> json) => _$RevealFromJson(json);

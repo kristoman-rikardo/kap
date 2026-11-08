@@ -8,6 +8,7 @@ import '../l10n/code_labels.dart';
 import '../l10n/number_format.dart';
 import '../models/choice.dart';
 import '../models/reveal.dart';
+import 'reveal_chart_math.dart';
 
 /// The reveal — the only place truth (names, alpha, points) is shown (06 §10).
 ///
@@ -45,6 +46,8 @@ class RevealView extends StatelessWidget {
         _ChartCard(reveal: reveal),
         const SizedBox(height: 12),
         _ScoreStrip(reveal: reveal),
+        const SizedBox(height: 12),
+        _LevelsCard(reveal: reveal),
         const SizedBox(height: 16),
         for (final (i, card) in reveal.cards.indexed)
           Padding(
@@ -105,15 +108,27 @@ class _ChartCard extends StatelessWidget {
     final b = reveal.benchmark;
     final meanA =
         reveal.cards.fold(0.0, (sum, c) => sum + c.a) / reveal.cards.length;
-    final rYou = b.rm + meanA;
     final years = reveal.horizonYears;
     final youColor = _outcomeColor(context, meanA);
     final indexColor = theme.colorScheme.onSurfaceVariant;
 
-    List<FlSpot> series(double r) => [
-      for (var t = 0; t <= years; t++)
-        FlSpot(t.toDouble(), 100.0 * math.pow(1 + r, t).toDouble()),
-    ];
+    // Segment-by-segment compounding + deterministic bridge noise
+    // (docs/reveal.md §3), not the old smooth 100·(1+r)^t curve.
+    final growthRates = segmentGrowthRates(reveal.cards, b.rm);
+    final youEnd = youEndValue(growthRates, years);
+    final indexEnd = indexEndValue(b.rm, years);
+    final youSpots = youChartPath(
+      cards: reveal.cards,
+      rm: b.rm,
+      horizonYears: years,
+      sessionId: reveal.sessionId,
+    );
+    final indexSpots = indexChartPath(
+      rm: b.rm,
+      horizonYears: years,
+      sessionId: reveal.sessionId,
+    );
+    final boundaryYears = segmentBoundaryYears(years);
 
     return Container(
       width: double.infinity,
@@ -128,7 +143,7 @@ class _ChartCard extends StatelessWidget {
           Text(l10n.revealChartTitle, style: theme.textTheme.labelLarge),
           const SizedBox(height: 2),
           Text(
-            '${format.signedPercent(meanA)}/yr',
+            l10n.revealPerYear(format.signedPercent(meanA)),
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: youColor,
@@ -177,16 +192,28 @@ class _ChartCard extends StatelessWidget {
                 ),
                 borderData: FlBorderData(show: false),
                 lineTouchData: const LineTouchData(enabled: false),
+                extraLinesData: ExtraLinesData(
+                  verticalLines: [
+                    for (final x in boundaryYears)
+                      VerticalLine(
+                        x: x,
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: 0.5,
+                        ),
+                        strokeWidth: 1,
+                      ),
+                  ],
+                ),
                 lineBarsData: [
                   LineChartBarData(
-                    spots: series(b.rm),
+                    spots: indexSpots,
                     color: indexColor,
                     barWidth: 2,
                     dashArray: [6, 4],
                     dotData: const FlDotData(show: false),
                   ),
                   LineChartBarData(
-                    spots: series(rYou),
+                    spots: youSpots,
                     color: youColor,
                     barWidth: 3,
                     dotData: const FlDotData(show: false),
@@ -202,13 +229,13 @@ class _ChartCard extends StatelessWidget {
               _LegendEntry(
                 color: youColor,
                 label: l10n.revealLegendYouTotal(
-                  format.signedPercent(math.pow(1 + rYou, years) - 1.0),
+                  format.signedPercent(youEnd / 100.0 - 1.0),
                 ),
               ),
               _LegendEntry(
                 color: indexColor,
                 label: l10n.revealLegendIndexTotal(
-                  format.signedPercent(math.pow(1 + b.rm, years) - 1.0),
+                  format.signedPercent(indexEnd / 100.0 - 1.0),
                 ),
                 dashed: true,
               ),
@@ -301,6 +328,134 @@ class _ScoreStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The three levels to beat (docs/reveal.md §2): the index, the Oracle, and
+/// a rotating lucky persona, each worth one more star than the last. Hidden
+/// entirely for a payload from before targets existed (`targets` empty) so
+/// an old cached reveal still renders cleanly.
+class _LevelsCard extends StatelessWidget {
+  const _LevelsCard({required this.reveal});
+
+  final Reveal reveal;
+
+  @override
+  Widget build(BuildContext context) {
+    if (reveal.targets.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final format = AppNumberFormat(Localizations.localeOf(context).toString());
+    final targets = [...reveal.targets]
+      ..sort((a, b) => a.stars.compareTo(b.stars));
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                l10n.revealLevelsTitle,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              _StarRow(filled: reveal.stars, total: 3, size: 20),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.revealStarsCaption,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final target in targets)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: _LevelRow(target: target, reveal: reveal, format: format),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One row: the target's star count, who it is, its target score, and
+/// whether this round's score strictly beat it (docs/reveal.md §2).
+class _LevelRow extends StatelessWidget {
+  const _LevelRow({required this.target, required this.reveal, required this.format});
+
+  final RevealTarget target;
+  final Reveal reveal;
+  final AppNumberFormat format;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final beaten = reveal.score > target.score;
+    final scoreText = l10n.homeScorePointsShort(
+      format.decimal(target.score, decimals: 0),
+    );
+    return Row(
+      children: [
+        _StarRow(filled: target.stars, total: 3, size: 13),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            revealTargetLabel(l10n, target),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+        Text(
+          beaten ? '$scoreText ✓' : scoreText,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: beaten ? FontWeight.w700 : FontWeight.w400,
+            color: beaten
+                ? _outcomeColor(context, 1)
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// [filled] of [total] stars, filled left to right — used both for the
+/// round's earned stars and for a level's star count.
+class _StarRow extends StatelessWidget {
+  const _StarRow({required this.filled, required this.total, this.size = 18});
+
+  final int filled;
+  final int total;
+  final double size;
+
+  static const _starColor = Color(0xFFF2A900);
+
+  @override
+  Widget build(BuildContext context) {
+    final emptyColor = Theme.of(context).colorScheme.outlineVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < total; i++)
+          Icon(
+            i < filled ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: size,
+            color: i < filled ? _starColor : emptyColor,
+          ),
+      ],
     );
   }
 }

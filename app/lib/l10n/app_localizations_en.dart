@@ -184,6 +184,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get revealEventDelisted => 'Delisted';
 
   @override
+  String revealPerYear(String pct) {
+    return '$pct/yr';
+  }
+
+  @override
   String revealStockLine(String returnPct, String alphaPct) {
     return 'Stock: $returnPct/yr · alpha $alphaPct/yr';
   }
@@ -193,6 +198,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get revealCashMissedGain => 'Missed a gain';
+
+  @override
+  String get revealLevelsTitle => 'Levels to beat';
+
+  @override
+  String get revealStarsCaption =>
+      'Beat the index for one star, the Oracle for two, and the lucky one for three.';
+
+  @override
+  String get revealTargetIndex => 'The index';
+
+  @override
+  String get revealTargetOracle => 'The Oracle';
+
+  @override
+  String get revealPersonaKidProdigy => 'A 12-year-old prodigy';
+
+  @override
+  String get revealPersonaMonkeyTerminal => 'A monkey with a trading terminal';
+
+  @override
+  String get revealPersonaDayTrader => 'A day trader on a hot streak';
+
+  @override
+  String get revealPersonaRedditor => 'A redditor who went all in';
+
+  @override
+  String get revealPersonaGeneric => 'Someone who got lucky';
 
   @override
   String get revealPlayAgainButton => 'Play again';

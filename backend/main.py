@@ -37,6 +37,7 @@ from backend.schemas import (
     MeStats,
     Reveal,
     RevealCard,
+    RevealTarget,
     SessionSummary,
     SubmitRequest,
 )
@@ -45,7 +46,9 @@ from backend.scoring import (
     BenchmarkTruth,
     CardTruth,
     ideal_junior_choices,
+    round_targets,
     score_junior,
+    stars_earned,
 )
 
 app = FastAPI(title="KAP API", version="0.1.0")
@@ -283,6 +286,7 @@ def _build_reveal(
 ) -> Reveal:
     """01 §7-kontrakten fra frosne truth-rader + scoringmotorens output."""
     truth_by_no = {t.card_no: t for t in truth}
+    targets = round_targets(ideal_result.score, meta.batch_id)
     return Reveal(
         session_id=session_id,
         score=result.score,
@@ -326,4 +330,9 @@ def _build_reveal(
             ],
             score=ideal_result.score,
         ),
+        targets=[
+            RevealTarget(key=t.key, stars=t.stars, score=t.score, persona=t.persona)  # type: ignore[arg-type]
+            for t in targets
+        ],
+        stars=stars_earned(result.score, targets),
     )

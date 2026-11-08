@@ -386,6 +386,12 @@ abstract class AppLocalizations {
   /// **'Delisted'**
   String get revealEventDelisted;
 
+  /// No description provided for @revealPerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}/yr'**
+  String revealPerYear(String pct);
+
   /// No description provided for @revealStockLine.
   ///
   /// In en, this message translates to:
@@ -403,6 +409,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missed a gain'**
   String get revealCashMissedGain;
+
+  /// No description provided for @revealLevelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Levels to beat'**
+  String get revealLevelsTitle;
+
+  /// No description provided for @revealStarsCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat the index for one star, the Oracle for two, and the lucky one for three.'**
+  String get revealStarsCaption;
+
+  /// No description provided for @revealTargetIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'The index'**
+  String get revealTargetIndex;
+
+  /// No description provided for @revealTargetOracle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Oracle'**
+  String get revealTargetOracle;
+
+  /// No description provided for @revealPersonaKidProdigy.
+  ///
+  /// In en, this message translates to:
+  /// **'A 12-year-old prodigy'**
+  String get revealPersonaKidProdigy;
+
+  /// No description provided for @revealPersonaMonkeyTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'A monkey with a trading terminal'**
+  String get revealPersonaMonkeyTerminal;
+
+  /// No description provided for @revealPersonaDayTrader.
+  ///
+  /// In en, this message translates to:
+  /// **'A day trader on a hot streak'**
+  String get revealPersonaDayTrader;
+
+  /// No description provided for @revealPersonaRedditor.
+  ///
+  /// In en, this message translates to:
+  /// **'A redditor who went all in'**
+  String get revealPersonaRedditor;
+
+  /// No description provided for @revealPersonaGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone who got lucky'**
+  String get revealPersonaGeneric;
 
   /// No description provided for @revealPlayAgainButton.
   ///

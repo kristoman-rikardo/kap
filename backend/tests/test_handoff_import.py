@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from backend.llm.handoff_import import WHOLE_BUNDLE_PARTS, import_translations_en, run
+from backend.llm.handoff_import import WHOLE_BUNDLE_PARTS, import_clues, import_translations_en, run
 
 
 class _Cursor:
@@ -156,3 +156,157 @@ def test_run_omits_empty_result_for_translations_en():
     # Counter() with only skip_* keys is still truthy-checked by `if counts`;
     # a Counter with entries is truthy, so it is still reported.
     assert "translations_en" in results
+
+
+# --- import_clues (docs/reveal.md §1, docs/handoff/results/clues_rewrite.json) ----
+
+class _CursorRC:
+    """Like _Cursor, plus `.rowcount` for the batch_cards UPDATE ... FROM
+    statements import_clues issues."""
+
+    def __init__(self, rows=(), rowcount=0):
+        self._rows = list(rows)
+        self.rowcount = rowcount
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+    def fetchall(self):
+        return list(self._rows)
+
+
+class FakeConnClues:
+    """narratives: {id: (company_id, decision_date, horizon_years, clue, clue_en)}
+    batch_cards: list of mutable dicts {"status", "company_id", "decision_date",
+    "horizon_years", "clue", "clue_en"} — one per sealed/live card row."""
+
+    def __init__(self, narratives=None, batch_cards=None):
+        self.narratives = dict(narratives or {})
+        self.batch_cards = [dict(r) for r in (batch_cards or [])]
+        self.writes: list[tuple[str, tuple]] = []
+
+    def execute(self, sql, params=None):
+        s = " ".join(sql.split())
+        if s.startswith("select company_id, decision_date, horizon_years, clue, clue_en from narratives"):
+            row = self.narratives.get(params[0])
+            return _CursorRC([row] if row is not None else [])
+        if s.startswith("update narratives set clue=%s where id=%s and clue=%s"):
+            new_clue, nid, old_clue = params
+            self.writes.append(("narratives.clue", params))
+            row = self.narratives.get(nid)
+            if row is not None and row[3] == old_clue:
+                self.narratives[nid] = (*row[:3], new_clue, row[4])
+                return _CursorRC(rowcount=1)
+            return _CursorRC(rowcount=0)
+        if s.startswith("update narratives set clue_en=%s where id=%s and clue_en=%s"):
+            new_clue_en, nid, old_clue_en = params
+            self.writes.append(("narratives.clue_en", params))
+            row = self.narratives.get(nid)
+            if row is not None and row[4] == old_clue_en:
+                self.narratives[nid] = (*row[:4], new_clue_en)
+                return _CursorRC(rowcount=1)
+            return _CursorRC(rowcount=0)
+        if s.startswith("update batch_cards bc set clue=%s"):
+            new_clue, cid, d, h, old_clue = params
+            self.writes.append(("batch_cards.clue", params))
+            n = 0
+            for bc in self.batch_cards:
+                if (bc["status"] in ("sealed", "live") and bc["company_id"] == cid
+                        and bc["decision_date"] == d and bc["horizon_years"] == h
+                        and bc["clue"] == old_clue):
+                    bc["clue"] = new_clue
+                    n += 1
+            return _CursorRC(rowcount=n)
+        if s.startswith("update batch_cards bc set clue_en=%s"):
+            new_clue_en, cid, d, h, old_clue_en = params
+            self.writes.append(("batch_cards.clue_en", params))
+            n = 0
+            for bc in self.batch_cards:
+                if (bc["status"] in ("sealed", "live") and bc["company_id"] == cid
+                        and bc["decision_date"] == d and bc["horizon_years"] == h
+                        and bc["clue_en"] == old_clue_en):
+                    bc["clue_en"] = new_clue_en
+                    n += 1
+            return _CursorRC(rowcount=n)
+        raise AssertionError(f"unexpected SQL: {s}")
+
+
+CLUES_BUNDLE = {
+    "613": {"clue": "Legemiddelgiganten fra Indianapolis.", "clue_en": "The pharma giant from Indianapolis.",
+            "source_clue": "Det var Eli Lilly, legemiddelgiganten fra Indianapolis.",
+            "source_clue_en": "It was Eli Lilly, the pharma giant from Indianapolis."},
+}
+
+
+def test_clues_writes_narrative_and_matching_batch_cards_when_text_unchanged():
+    conn = FakeConnClues(
+        narratives={613: (42, dt.date(2014, 6, 2), 5,
+                           "Det var Eli Lilly, legemiddelgiganten fra Indianapolis.",
+                           "It was Eli Lilly, the pharma giant from Indianapolis.")},
+        batch_cards=[
+            {"status": "sealed", "company_id": 42, "decision_date": dt.date(2014, 6, 2), "horizon_years": 5,
+             "clue": "Det var Eli Lilly, legemiddelgiganten fra Indianapolis.",
+             "clue_en": "It was Eli Lilly, the pharma giant from Indianapolis."},
+            {"status": "live", "company_id": 42, "decision_date": dt.date(2014, 6, 2), "horizon_years": 5,
+             "clue": "Det var Eli Lilly, legemiddelgiganten fra Indianapolis.",
+             "clue_en": "It was Eli Lilly, the pharma giant from Indianapolis."},
+            {"status": "draft", "company_id": 42, "decision_date": dt.date(2014, 6, 2), "horizon_years": 5,
+             "clue": "Det var Eli Lilly, legemiddelgiganten fra Indianapolis.",
+             "clue_en": "It was Eli Lilly, the pharma giant from Indianapolis."},
+        ],
+    )
+    counts = import_clues(conn, CLUES_BUNDLE)
+    assert counts["narrative_clue_written"] == 1
+    assert counts["narrative_clue_en_written"] == 1
+    assert conn.narratives[613][3] == "Legemiddelgiganten fra Indianapolis."
+    assert conn.narratives[613][4] == "The pharma giant from Indianapolis."
+    # Only the sealed + live cards are touched, not the draft one.
+    assert counts["batch_cards_clue_written"] == 2
+    assert counts["batch_cards_clue_en_written"] == 2
+    assert conn.batch_cards[2]["clue"] == "Det var Eli Lilly, legemiddelgiganten fra Indianapolis."
+
+
+def test_clues_never_clobbers_a_manually_edited_clue():
+    """Current DB clue no longer equals the exported source_clue (someone
+    hand-edited it since) -> narratives.clue is left alone, batch_cards too."""
+    conn = FakeConnClues(
+        narratives={613: (42, dt.date(2014, 6, 2), 5,
+                           "A human already rewrote this one.",
+                           "It was Eli Lilly, the pharma giant from Indianapolis.")},
+        batch_cards=[
+            {"status": "sealed", "company_id": 42, "decision_date": dt.date(2014, 6, 2), "horizon_years": 5,
+             "clue": "A human already rewrote this one.",
+             "clue_en": "It was Eli Lilly, the pharma giant from Indianapolis."},
+        ],
+    )
+    counts = import_clues(conn, CLUES_BUNDLE)
+    assert counts["narrative_clue_skip_changed"] == 1
+    assert counts["narrative_clue_en_written"] == 1  # clue_en still matched source, written
+    assert conn.narratives[613][3] == "A human already rewrote this one."
+    assert conn.narratives[613][4] == "The pharma giant from Indianapolis."
+    assert counts["batch_cards_clue_written"] == 0
+    assert counts["batch_cards_clue_en_written"] == 1
+    assert conn.batch_cards[0]["clue"] == "A human already rewrote this one."
+
+
+def test_clues_skips_missing_narrative():
+    conn = FakeConnClues()
+    counts = import_clues(conn, CLUES_BUNDLE)
+    assert counts["skip_missing_narrative"] == 1
+    assert conn.writes == []
+
+
+def test_clues_is_registered_as_a_normal_bundle_part():
+    assert "clues" not in WHOLE_BUNDLE_PARTS
+
+
+def test_run_dispatches_clues_part():
+    conn = FakeConnClues(
+        narratives={613: (42, dt.date(2014, 6, 2), 5,
+                           "Det var Eli Lilly, legemiddelgiganten fra Indianapolis.",
+                           "It was Eli Lilly, the pharma giant from Indianapolis.")},
+        batch_cards=[],
+    )
+    results = run(conn, {"clues": CLUES_BUNDLE}, ["clues"], epoch_rule="log")
+    assert results["clues"]["narrative_clue_written"] == 1
+    assert results["clues"]["narrative_clue_en_written"] == 1
