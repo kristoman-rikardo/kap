@@ -138,6 +138,7 @@ def test_daily_404_when_no_live_batch(auth_headers, fake_repo):
     fake_repo.status = "archived"
     response = client.get("/v1/daily", headers=auth_headers)
     assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NO_DAILY"
 
 
 def test_stats_requires_auth():
@@ -185,3 +186,184 @@ def test_stats_only_count_own_sessions(auth_headers, fake_repo):
     body = client.get("/v1/me/stats", headers=auth_headers).json()
     assert body["rounds_played"] == 0
     assert body["daily_played_today"] is False
+
+
+# --- CP 4.2: ett forsøk per bruker per daily (02 §9, 05 §4.1/§4.3/§6) --------
+
+
+def test_daily_not_played_has_no_reveal(auth_headers):
+    body = client.get("/v1/daily", headers=auth_headers).json()
+    assert body["already_played"] is False
+    assert body["reveal"] is None
+
+
+def test_second_submit_on_daily_is_409_with_same_reveal(auth_headers, fake_repo):
+    """05 §4.3: «re-submit på en alt-submittet daily → 409 med samme reveal
+    (ikke ny scoring)». Konvolutt per 05 §6 med code DAILY_ALREADY_PLAYED."""
+    first = client.post(
+        "/v1/batches/1/submit", json=GOLDEN_CHOICES, headers=auth_headers
+    )
+    assert first.status_code == 200
+
+    # Andre forsøk med ANDRE valg: skal ikke scores, bare avvises med fasiten.
+    flipped = {"choices": [{**c, "choice": "cash"} for c in GOLDEN_CHOICES["choices"]]}
+    second = client.post(
+        "/v1/batches/1/submit", json=flipped, headers=auth_headers
+    )
+    assert second.status_code == 409
+    error = second.json()["error"]
+    assert error["code"] == "DAILY_ALREADY_PLAYED"
+    assert error["message"]
+    assert error["detail"] == first.json()
+    # Ingen ny sesjon ble logget.
+    assert len(fake_repo.sessions) == 1
+    assert fake_repo.sessions[0]["is_daily"] is True
+
+
+def test_submit_race_loser_gets_409_from_unique_index(auth_headers, fake_repo):
+    """Atomisk vakt: om forhåndssjekken passerer men uq_session_daily avviser
+    innsettingen (samtidig submit), svarer API-et fortsatt 409 + reveal."""
+    first = client.post(
+        "/v1/batches/1/submit", json=GOLDEN_CHOICES, headers=auth_headers
+    )
+    assert first.status_code == 200
+
+    # Skjul sesjonen for forhåndssjekken, men la record_session kollidere.
+    real_lookup = fake_repo.get_user_session_for_batch
+    calls = {"n": 0}
+
+    def flaky_lookup(user_id, batch_id):
+        calls["n"] += 1
+        return None if calls["n"] == 1 else real_lookup(user_id, batch_id)
+
+    fake_repo.get_user_session_for_batch = flaky_lookup
+    second = client.post(
+        "/v1/batches/1/submit", json=GOLDEN_CHOICES, headers=auth_headers
+    )
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "DAILY_ALREADY_PLAYED"
+    assert second.json()["error"]["detail"]["session_id"] == 1
+    assert len(fake_repo.sessions) == 1
+
+
+def test_daily_short_circuits_to_reveal_when_played(auth_headers):
+    """05 §4.1: «Hvis brukeren alt har submittet i dag → returnér resultatet
+    i stedet (felt already_played: true + reveal)»."""
+    reveal = client.post(
+        "/v1/batches/1/submit", json=GOLDEN_CHOICES, headers=auth_headers
+    ).json()
+
+    response = client.get("/v1/daily", headers=auth_headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["already_played"] is True
+    assert body["batch_id"] == 1
+    assert body["reveal"] == reveal
+    assert body["reveal"]["cards"][0]["ticker"] == "CORX"
+
+
+def test_daily_already_played_is_per_user(auth_headers, fake_repo):
+    """En annen brukers sesjon skal ikke kortslutte min daily."""
+    from backend.schemas import ChoiceIn
+
+    fake_repo.record_session(
+        user_id="99999999-0000-0000-0000-000000000000",
+        batch_id=1,
+        mode="junior",
+        score=100.0,
+        bonus=0.0,
+        hit_rate=1.0,
+        choices=[ChoiceIn(card_no=n, choice="long") for n in range(1, 6)],
+        is_daily=True,
+    )
+    body = client.get("/v1/daily", headers=auth_headers).json()
+    assert body["already_played"] is False
+    assert body["reveal"] is None
+    # ... og submit går fortsatt gjennom for meg.
+    assert (
+        client.post(
+            "/v1/batches/1/submit", json=GOLDEN_CHOICES, headers=auth_headers
+        ).status_code
+        == 200
+    )
+
+
+# --- i18n (docs/i18n.md): lang=en default, lang=nb, English fallback -------
+
+
+def test_daily_default_lang_is_en_label_fields_are_codes(auth_headers):
+    body = client.get("/v1/daily", headers=auth_headers).json()
+    card = body["cards"][0]["payload"]
+    assert card["macro"]["rate_level"] in {"low", "neutral", "high", "unknown"}
+    assert card["sector_coarse"] == "technology"  # fake card 1 is "Teknologi"
+
+
+def test_daily_lang_en_falls_back_to_nb_narrative_when_english_missing(auth_headers):
+    """No narrative_en in the fake fixture -> English request still gets the
+    (non-empty) Norwegian narrative, never an empty string."""
+    body = client.get("/v1/daily?lang=en", headers=auth_headers).json()
+    card = body["cards"][0]["payload"]
+    assert card["narrative"]
+    assert "raskt i et marked" in card["narrative"]  # the nb text
+
+
+def test_daily_lang_en_uses_english_narrative_when_present(auth_headers, fake_repo):
+    fake_repo._cards[0]["payload"]["narrative_en"] = "The company is growing fast."
+    body = client.get("/v1/daily?lang=en", headers=auth_headers).json()
+    assert body["cards"][0]["payload"]["narrative"] == "The company is growing fast."
+
+
+def test_daily_lang_nb_keeps_norwegian_narrative_even_if_english_present(
+    auth_headers, fake_repo
+):
+    fake_repo._cards[0]["payload"]["narrative_en"] = "The company is growing fast."
+    body = client.get("/v1/daily?lang=nb", headers=auth_headers).json()
+    assert body["cards"][0]["payload"]["narrative"] != "The company is growing fast."
+    assert "raskt i et marked" in body["cards"][0]["payload"]["narrative"]
+
+
+def test_daily_lang_en_uses_english_intro_when_present(auth_headers, fake_repo):
+    fake_repo._meta_kwargs["intro_en"] = {
+        "market_sentiment": "greedy",
+        "rate_picture": "low, falling rates",
+        "note": "Enter a market marked by optimism and falling rates.",
+    }
+    body = client.get("/v1/daily?lang=en", headers=auth_headers).json()
+    assert body["intro"]["market_sentiment"] == "greedy"
+
+
+def test_daily_lang_unknown_defaults_to_en(auth_headers, fake_repo):
+    fake_repo._meta_kwargs["intro_en"] = {"market_sentiment": "greedy"}
+    body = client.get("/v1/daily?lang=fr", headers=auth_headers).json()
+    assert body["intro"]["market_sentiment"] == "greedy"
+
+
+def test_submit_lang_en_falls_back_to_nb_clue_when_english_missing(auth_headers):
+    response = client.post(
+        "/v1/batches/1/submit?lang=en", json=GOLDEN_CHOICES, headers=auth_headers
+    )
+    assert response.status_code == 200
+    assert response.json()["cards"][0]["clue"]  # non-empty, nb fallback
+
+
+def test_second_submit_409_detail_is_localized_too(auth_headers, fake_repo):
+    first = client.post(
+        "/v1/batches/1/submit?lang=en", json=GOLDEN_CHOICES, headers=auth_headers
+    )
+    assert first.status_code == 200
+    second = client.post(
+        "/v1/batches/1/submit?lang=en", json=GOLDEN_CHOICES, headers=auth_headers
+    )
+    assert second.status_code == 409
+    assert second.json()["error"]["detail"] == first.json()
+
+
+def test_practice_batch_allows_replay(auth_headers, fake_repo):
+    """Ett-forsøk gjelder kun daily (02 §9: «Øvingsbatcher: fri replay»)."""
+    fake_repo._meta_kwargs["is_daily"] = False
+    for _ in range(2):
+        response = client.post(
+            "/v1/batches/1/submit", json=GOLDEN_CHOICES, headers=auth_headers
+        )
+        assert response.status_code == 200
+    assert len(fake_repo.sessions) == 2

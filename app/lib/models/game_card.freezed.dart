@@ -578,7 +578,9 @@ as double,
 mixin _$Growth {
 
 // Explicit keys: snake-casing a digit-suffixed name would drop the '_'.
-@JsonKey(name: 'rev_cagr_3y') double get revCagr3y;@JsonKey(name: 'eps_cagr_3y') double get epsCagr3y;
+@JsonKey(name: 'rev_cagr_3y') double get revCagr3y;// null when EPS was negative/changed sign over the window -> no CAGR
+// (04 §5.2); the card shows «–».
+@JsonKey(name: 'eps_cagr_3y') double? get epsCagr3y;
 /// Create a copy of Growth
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -611,7 +613,7 @@ abstract mixin class $GrowthCopyWith<$Res>  {
   factory $GrowthCopyWith(Growth value, $Res Function(Growth) _then) = _$GrowthCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'rev_cagr_3y') double revCagr3y,@JsonKey(name: 'eps_cagr_3y') double epsCagr3y
+@JsonKey(name: 'rev_cagr_3y') double revCagr3y,@JsonKey(name: 'eps_cagr_3y') double? epsCagr3y
 });
 
 
@@ -628,11 +630,11 @@ class _$GrowthCopyWithImpl<$Res>
 
 /// Create a copy of Growth
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? revCagr3y = null,Object? epsCagr3y = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? revCagr3y = null,Object? epsCagr3y = freezed,}) {
   return _then(_self.copyWith(
 revCagr3y: null == revCagr3y ? _self.revCagr3y : revCagr3y // ignore: cast_nullable_to_non_nullable
-as double,epsCagr3y: null == epsCagr3y ? _self.epsCagr3y : epsCagr3y // ignore: cast_nullable_to_non_nullable
-as double,
+as double,epsCagr3y: freezed == epsCagr3y ? _self.epsCagr3y : epsCagr3y // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 
@@ -717,7 +719,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'rev_cagr_3y')  double revCagr3y, @JsonKey(name: 'eps_cagr_3y')  double epsCagr3y)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'rev_cagr_3y')  double revCagr3y, @JsonKey(name: 'eps_cagr_3y')  double? epsCagr3y)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Growth() when $default != null:
 return $default(_that.revCagr3y,_that.epsCagr3y);case _:
@@ -738,7 +740,7 @@ return $default(_that.revCagr3y,_that.epsCagr3y);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'rev_cagr_3y')  double revCagr3y, @JsonKey(name: 'eps_cagr_3y')  double epsCagr3y)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'rev_cagr_3y')  double revCagr3y, @JsonKey(name: 'eps_cagr_3y')  double? epsCagr3y)  $default,) {final _that = this;
 switch (_that) {
 case _Growth():
 return $default(_that.revCagr3y,_that.epsCagr3y);case _:
@@ -758,7 +760,7 @@ return $default(_that.revCagr3y,_that.epsCagr3y);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'rev_cagr_3y')  double revCagr3y, @JsonKey(name: 'eps_cagr_3y')  double epsCagr3y)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'rev_cagr_3y')  double revCagr3y, @JsonKey(name: 'eps_cagr_3y')  double? epsCagr3y)?  $default,) {final _that = this;
 switch (_that) {
 case _Growth() when $default != null:
 return $default(_that.revCagr3y,_that.epsCagr3y);case _:
@@ -773,12 +775,14 @@ return $default(_that.revCagr3y,_that.epsCagr3y);case _:
 @JsonSerializable()
 
 class _Growth implements Growth {
-  const _Growth({@JsonKey(name: 'rev_cagr_3y') required this.revCagr3y, @JsonKey(name: 'eps_cagr_3y') required this.epsCagr3y});
+  const _Growth({@JsonKey(name: 'rev_cagr_3y') required this.revCagr3y, @JsonKey(name: 'eps_cagr_3y') this.epsCagr3y});
   factory _Growth.fromJson(Map<String, dynamic> json) => _$GrowthFromJson(json);
 
 // Explicit keys: snake-casing a digit-suffixed name would drop the '_'.
 @override@JsonKey(name: 'rev_cagr_3y') final  double revCagr3y;
-@override@JsonKey(name: 'eps_cagr_3y') final  double epsCagr3y;
+// null when EPS was negative/changed sign over the window -> no CAGR
+// (04 §5.2); the card shows «–».
+@override@JsonKey(name: 'eps_cagr_3y') final  double? epsCagr3y;
 
 /// Create a copy of Growth
 /// with the given fields replaced by the non-null parameter values.
@@ -813,7 +817,7 @@ abstract mixin class _$GrowthCopyWith<$Res> implements $GrowthCopyWith<$Res> {
   factory _$GrowthCopyWith(_Growth value, $Res Function(_Growth) _then) = __$GrowthCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'rev_cagr_3y') double revCagr3y,@JsonKey(name: 'eps_cagr_3y') double epsCagr3y
+@JsonKey(name: 'rev_cagr_3y') double revCagr3y,@JsonKey(name: 'eps_cagr_3y') double? epsCagr3y
 });
 
 
@@ -830,11 +834,11 @@ class __$GrowthCopyWithImpl<$Res>
 
 /// Create a copy of Growth
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? revCagr3y = null,Object? epsCagr3y = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? revCagr3y = null,Object? epsCagr3y = freezed,}) {
   return _then(_Growth(
 revCagr3y: null == revCagr3y ? _self.revCagr3y : revCagr3y // ignore: cast_nullable_to_non_nullable
-as double,epsCagr3y: null == epsCagr3y ? _self.epsCagr3y : epsCagr3y // ignore: cast_nullable_to_non_nullable
-as double,
+as double,epsCagr3y: freezed == epsCagr3y ? _self.epsCagr3y : epsCagr3y // ignore: cast_nullable_to_non_nullable
+as double?,
   ));
 }
 

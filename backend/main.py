@@ -4,6 +4,11 @@ CP 2.3: the loop runs against the database. `/v1/daily` serves the live
 daily batch from game_batches/batch_cards, and submit scores from the frozen
 truth rows (02 §8.1) and logs game_sessions + decisions (02 §9). All DB
 access goes through the Repo dependency — tests inject a FakeRepo.
+
+CP 4.2: one attempt per user per daily (02 §9). A second submit on the same
+daily returns 409 DAILY_ALREADY_PLAYED with the existing reveal (05 §4.3,
+§6), and `/v1/daily` short-circuits to `already_played: true` + reveal
+(05 §4.1) when the user already has a session on the live batch.
 """
 
 import datetime as dt
@@ -12,9 +17,19 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from backend.auth import AuthError, current_user
-from backend.repo import BatchMeta, Repo, TruthRow, get_repo
+from backend.i18n import localize_card_payload, localize_intro, localize_text, normalize_lang
+from backend.repo import (
+    AlreadyPlayed,
+    BatchMeta,
+    PlayedSession,
+    Repo,
+    TruthRow,
+    get_repo,
+)
 from backend.schemas import (
     Benchmark,
+    Card,
+    CardPayload,
     DailyBatch,
     Ideal,
     IdealChoice,
@@ -36,6 +51,28 @@ from backend.scoring import (
 app = FastAPI(title="KAP API", version="0.1.0")
 
 
+class ApiError(Exception):
+    """Feil med maskinlesbar 05 §6-konvolutt:
+    `{ "error": { "code", "message", "detail" } }`."""
+
+    def __init__(
+        self, status_code: int, code: str, message: str, detail: dict | None = None
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.detail = detail
+
+
+@app.exception_handler(ApiError)
+def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
+    error: dict = {"code": exc.code, "message": exc.message}
+    if exc.detail is not None:
+        error["detail"] = exc.detail
+    return JSONResponse(status_code=exc.status_code, content={"error": error})
+
+
 @app.exception_handler(AuthError)
 def auth_error_handler(request: Request, exc: AuthError) -> JSONResponse:
     """401 med maskinlesbar 05 §6-konvolutt."""
@@ -53,23 +90,46 @@ def health() -> dict[str, str]:
 
 @app.get("/v1/daily", response_model=DailyBatch)
 def daily(
+    lang: str = "en",
     user_id: str = Depends(current_user),
     repo: Repo = Depends(get_repo),
 ) -> DailyBatch:
-    """Dagens runde fra databasen (05 §4.1). Aldri navn/ticker/epoke."""
+    """Dagens runde fra databasen (05 §4.1). Aldri navn/ticker/epoke i
+    kort-grenen. Har brukeren alt spilt dagens batch, kortsluttes det til
+    `already_played: true` + eksisterende reveal (ingen ny scoring).
+
+    `lang` (docs/i18n.md): `en` (default) or `nb`; missing/unknown -> `en`.
+    Label fields (macro bands, sector_coarse) are always codes; text fields
+    are picked per lang, falling back to Norwegian when English is missing.
+    """
+    lang = normalize_lang(lang)
     live = repo.get_live_daily()
     if live is None:
-        raise HTTPException(status_code=404, detail="Ingen aktiv daglig runde")
+        raise ApiError(404, "NO_DAILY", "Ingen aktiv daglig runde")
     meta, cards = live
+    played = repo.get_user_session_for_batch(user_id, meta.batch_id)
     return DailyBatch(
         batch_id=meta.batch_id,
         mode=meta.mode,
         is_daily=True,
         daily_date=str(meta.daily_date),
         horizon_years=meta.horizon_years,
-        intro=Intro(**meta.intro),
-        cards=cards,
+        intro=Intro(**localize_intro(meta.intro, meta.intro_en, lang)),
+        cards=_localize_cards(cards, lang),
+        already_played=played is not None,
+        reveal=(
+            None
+            if played is None
+            else _reveal_for_session(meta, repo.get_batch_truth(meta.batch_id), played, lang)
+        ),
     )
+
+
+def _localize_cards(cards: list[dict], lang: str) -> list[Card]:
+    return [
+        Card(card_no=c["card_no"], payload=CardPayload(**localize_card_payload(c["payload"], lang)))
+        for c in cards
+    ]
 
 
 @app.get("/v1/me/stats", response_model=MeStats)
@@ -79,8 +139,7 @@ def me_stats(
 ) -> MeStats:
     """Streak, historikk og dagens tilstand (05 §4.5) — hjemskjermens kilde.
 
-    «Spilt i dag» = minst én sesjon på dagens live daily-batch. Fri replay
-    beholdes i denne fasen; ett-forsøk-håndhevelsen er CP 4.2.
+    «Spilt i dag» = sesjonen på dagens live daily-batch (maks én, 02 §9).
     """
     sessions = repo.get_user_sessions(user_id)
     today = dt.date.today()
@@ -113,14 +172,20 @@ def me_stats(
 def submit(
     batch_id: int,
     request: SubmitRequest,
+    lang: str = "en",
     user_id: str = Depends(current_user),
     repo: Repo = Depends(get_repo),
 ) -> Reveal:
     """Scorer valgene mot frossen fasit og logger sesjonen (05 §4.3).
 
-    Ett-forsøk-per-daily (409 + eksisterende reveal) aktiveres i CP 4.2;
-    i CP 2.3 er replay fritt (sesjoner logges som øving, is_daily=false).
+    Daily: ett forsøk per bruker (02 §9). Re-submit gir 409
+    DAILY_ALREADY_PLAYED med den eksisterende revealen i `detail` — samme
+    reveal, ikke ny scoring. Øvingsbatcher (is_daily=false) har fri replay.
+
+    `lang` (docs/i18n.md): localizes the reveal's `clue` text, including in
+    the 409 `detail`.
     """
+    lang = normalize_lang(lang)
     meta = repo.get_batch_meta(batch_id)
     if meta is None:
         raise HTTPException(status_code=404, detail="Ukjent batch")
@@ -128,6 +193,11 @@ def submit(
         raise HTTPException(status_code=409, detail="Batchen er ikke aktiv")
 
     truth = repo.get_batch_truth(batch_id)
+    if meta.is_daily:
+        played = repo.get_user_session_for_batch(user_id, batch_id)
+        if played is not None:
+            raise _already_played(meta, truth, played, lang)
+
     expected = {t.card_no for t in truth}
     got = [c.card_no for c in request.choices]
     if sorted(got) != sorted(expected):
@@ -148,16 +218,58 @@ def submit(
     ideal = ideal_junior_choices(card_truths, benchmark)
     ideal_result = score_junior(card_truths, ideal, benchmark)
 
-    session_id = repo.record_session(
-        user_id=user_id,
-        batch_id=batch_id,
-        mode=meta.mode,
-        score=result.score,
-        bonus=result.bonus,
-        hit_rate=result.hit_rate,
-        choices=request.choices,
+    try:
+        session_id = repo.record_session(
+            user_id=user_id,
+            batch_id=batch_id,
+            mode=meta.mode,
+            score=result.score,
+            bonus=result.bonus,
+            hit_rate=result.hit_rate,
+            choices=request.choices,
+            is_daily=meta.is_daily,
+        )
+    except AlreadyPlayed:
+        # Tapte kappløpet mot en samtidig submit: uq_session_daily avviste
+        # raden. Svar som om den vinnende sesjonen var den første.
+        played = repo.get_user_session_for_batch(user_id, batch_id)
+        if played is None:  # pragma: no cover — kan ikke skje etter en kollisjon
+            raise HTTPException(status_code=409, detail="Dagens runde er alt spilt")
+        raise _already_played(meta, truth, played, lang)
+    return _build_reveal(session_id, meta, truth, result, ideal, ideal_result, lang)
+
+
+def _already_played(
+    meta: BatchMeta, truth: list[TruthRow], played: PlayedSession, lang: str
+) -> ApiError:
+    """409 + eksisterende reveal (05 §4.3, konvolutt 05 §6)."""
+    reveal = _reveal_for_session(meta, truth, played, lang)
+    return ApiError(
+        409,
+        "DAILY_ALREADY_PLAYED",
+        "Dagens runde er allerede spilt — her er resultatet ditt",
+        detail=reveal.model_dump(mode="json"),
     )
-    return _build_reveal(session_id, meta, truth, result, ideal, ideal_result)
+
+
+def _reveal_for_session(
+    meta: BatchMeta, truth: list[TruthRow], played: PlayedSession, lang: str
+) -> Reveal:
+    """Gjenskap revealen for en lagret sesjon. Motoren er deterministisk
+    over frossen truth, så re-scoring av de lagrede valgene gir nøyaktig
+    samme reveal som ved første submit — uten å lagre reveal-JSON."""
+    benchmark = BenchmarkTruth(
+        R_m=meta.R_m_cum, R_f=meta.R_f_cum, horizon_years=meta.horizon_years
+    )
+    card_truths = [CardTruth(card_no=t.card_no, R=t.ret_cum) for t in truth]
+    result = score_junior(
+        card_truths, {c.card_no: c.choice for c in played.choices}, benchmark
+    )
+    ideal = ideal_junior_choices(card_truths, benchmark)
+    ideal_result = score_junior(card_truths, ideal, benchmark)
+    return _build_reveal(
+        played.session_id, meta, truth, result, ideal, ideal_result, lang
+    )
 
 
 def _build_reveal(
@@ -167,6 +279,7 @@ def _build_reveal(
     result,
     ideal: dict[int, str],
     ideal_result,
+    lang: str,
 ) -> Reveal:
     """01 §7-kontrakten fra frosne truth-rader + scoringmotorens output."""
     truth_by_no = {t.card_no: t for t in truth}
@@ -194,7 +307,9 @@ def _build_reveal(
                 alpha=c.alpha,
                 a=c.a,
                 points=c.points,
-                clue=truth_by_no[c.card_no].clue,
+                clue=localize_text(
+                    truth_by_no[c.card_no].clue, truth_by_no[c.card_no].clue_en, lang
+                ),
                 event=(
                     None
                     if truth_by_no[c.card_no].event == "none"

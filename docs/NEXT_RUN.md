@@ -180,3 +180,83 @@ Word filter and judge rules: `backend/llm/judge.py`. Gate thresholds and attempt
 - The Console's "Usage" page lags about 30 minutes; the ledger in
   `backend/.llm_cache/spend_ledger.jsonl` is immediate but ~$1 high (one recovered batch
   was counted twice).
+
+---
+
+## 9. Dagens Runde (CP 4.1): plan-daily -> review -> publish
+
+One global batch per calendar day, `seed = daily_date` as `YYYYMMDD`, decision date rotated
+deterministically over the eleven dates in `backend/config/targets.py` (one full cycle every
+eleven days; if a date cannot be drawn or sealed, the next one in the rotation is tried and the
+failed attempt is rolled back). Planning stops at `sealed`; `live` is always your decision
+(04 §9). Code: `backend/curator/daily.py`.
+
+```bash
+# 1. Seal the next 7 days (today included). Idempotent: days that already have a daily are skipped.
+uv run python -m backend.curator.run_curator --plan-daily                  # [--days 7] [--from YYYY-MM-DD]
+
+# 2. Review: one row per day for the next 14 days (decision_date, status, cards, missing reveal texts).
+uv run python -m backend.curator.run_curator --daily-status
+
+# 3. Approve one day: sealed -> live.
+uv run python -m backend.curator.run_curator --publish --date 2026-11-09   # --date is the daily_date
+```
+
+`--publish` refuses (exit code 2, prints every reason) when the batch is not `sealed`, has
+fewer than 5 cards, a card's narrative has not passed the leak check, or a card lacks clue /
+result explanation. Fix by running `run_llm --reveal` for the decision date and re-sealing, or
+delete the daily row and run `--plan-daily` again (a daily that is not live may be regenerated
+freely). `--unseal-all` leaves daily batches alone. Checkpoint: tomorrow's daily is `sealed`,
+you publish it, `GET /v1/daily` serves it from that date on.
+
+### Reveal-tekst som kommer etter forsegling
+
+En sealed (ikke live) daily har kortsnapshot uten `clue` hvis reveal-teksten ble importert
+etterpå. `--daily-status` viser det som `missing_reveal > 0`. Regenerer den:
+
+```bash
+uv run python -m backend.curator.run_curator --reseal-daily --date 2026-11-08   # daily_date
+```
+
+Kjørt 2026-11-08: r3 (139 narrativer 2000/2001) og r4 (139 reveal) importert, 2000/2001
+forseglet, dailies planlagt 2026-11-08 til 2026-11-14, 08. og 09. november publisert, og
+CP 4.2 bekreftet mot lokal API med anonym bruker (daily -> submit 200 -> submit 409 -> daily
+already_played=true).
+
+## 10. i18n: English (default) + Norwegian (docs/i18n.md)
+
+Contract decided 2026-11-08 — binding, read `docs/i18n.md` first. Migration
+`20261108120000_i18n_en.sql` is applied to the hosted DB (additive `*_en` columns on
+`narratives`, `batch_cards`, `game_batches.intro_en`, `period_intro`, `macro_context`).
+`GET /v1/daily` and `POST /v1/batches/{id}/submit` take `?lang=en|nb` (default `en`); label
+fields (macro bands, `sector_coarse`) are always codes (`backend/i18n.py`), text fields fall
+back to the Norwegian text when English is missing.
+
+For the next run, in order:
+
+```bash
+# 1. Translate narratives/clue/result_explanation/intro/macro that are missing English.
+#    No judge call (translations are not leak-checked, docs/i18n.md) — needs API credits.
+uv run python -m backend.llm.run_llm --translate [--date YYYY-MM-DD]
+
+# 2. Import a translations_en bundle built elsewhere (chat handoff), if that's the source
+#    instead of step 1. Dry run by default; never overwrites a non-null *_en unless --force.
+uv run python -m backend.llm.handoff_import \
+    --bundle docs/handoff/results/translations_en.json --only translations_en --apply
+
+# 3. Backfill already-sealed/live batches whose text predates the translation
+#    (seal.py writes *_en at seal time for new ones; this catches older ones). Idempotent.
+uv run python -m backend.curator.run_curator --backfill-en
+```
+
+Contract points interpreted (not spelled out in docs/i18n.md's table):
+- `sector_coarse` values seen in live data but not in the product owner's table
+  (`Forbruksvarer` — a pre-split legacy label; `Teknologi – annet`) map to a `other` fallback
+  code rather than raising (`backend/i18n.py: SECTOR_COARSE_FALLBACK`).
+- `result_explanation` is translated/stored (`*_en` columns, importer, backfill) per the DB
+  section of docs/i18n.md, but is not localized in the API response because `RevealCard` does
+  not currently send it at all ("if it is ever sent" in the contract) — add it to
+  `localize_text` at the call site in `backend/main.py` if/when it's added to the schema.
+- `backend/tests/test_db_integration.py::test_full_api_against_hosted_db` also hardcoded the
+  CP 2.3 seed fixture's golden score (same root cause as the `test_pg_repo_serves_seeded_batch`
+  fix); loosened to a shape check since a real daily is live now.

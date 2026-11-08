@@ -12,8 +12,12 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_card_swiper: ^7.2.0
+  flutter_localizations:
+    sdk: flutter
   freezed_annotation: ^3.0.0
+  intl: ^0.20.2
   json_annotation: ^4.12.0
+  shared_preferences: ^2.5.3
   supabase_flutter: ^2.15.4
 
 dev_dependencies:
@@ -26,3 +30,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true

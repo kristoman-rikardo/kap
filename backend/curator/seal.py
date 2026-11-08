@@ -101,11 +101,13 @@ def build_intro(macro_row: dict, intro_row: dict | None) -> Intro:
 
 def load_narratives(conn, company_ids: list[int], target: Target) -> dict[int, dict]:
     rows = conn.execute(
-        """select company_id, narrative, sector_sentiment, clue, result_explanation, status
+        """select company_id, narrative, sector_sentiment, clue, result_explanation, status,
+                  narrative_en, clue_en, result_explanation_en
            from narratives where decision_date=%s and horizon_years=%s and company_id = any(%s)""",
         (target.decision_date, target.horizon_years, company_ids),
     ).fetchall()
-    keys = ["company_id", "narrative", "sector_sentiment", "clue", "result_explanation", "status"]
+    keys = ["company_id", "narrative", "sector_sentiment", "clue", "result_explanation", "status",
+            "narrative_en", "clue_en", "result_explanation_en"]
     return {r[0]: dict(zip(keys, r)) for r in rows}
 
 
@@ -116,11 +118,23 @@ def load_intro_row(conn, target: Target) -> dict | None:
     if not exists:
         return None
     row = conn.execute(
-        """select market_sentiment, rate_picture, note from period_intro
-           where decision_date=%s and status='passed'""",
+        """select market_sentiment, rate_picture, note,
+                  market_sentiment_en, rate_picture_en, note_en
+           from period_intro where decision_date=%s and status='passed'""",
         (target.decision_date,),
     ).fetchone()
-    return dict(zip(["market_sentiment", "rate_picture", "note"], row)) if row else None
+    keys = ["market_sentiment", "rate_picture", "note",
+            "market_sentiment_en", "rate_picture_en", "note_en"]
+    return dict(zip(keys, row)) if row else None
+
+
+def build_intro_en(intro_row: dict | None) -> dict | None:
+    """English intro (i18n.md `game_batches.intro_en`), when seal has it.
+    None when no English field is set — never a dict of empty strings."""
+    if not intro_row:
+        return None
+    en = {f: intro_row.get(f"{f}_en") for f in ("market_sentiment", "rate_picture", "note")}
+    return en if any(en.values()) else None
 
 
 def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
@@ -205,30 +219,40 @@ def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
             sector_coarse=c.sector_coarse,
             narrative=n.get("narrative") or "",
         )
+        # i18n.md: narrative_en lives in public_payload next to narrative (no
+        # re-seal needed when a translation lands later) — not a CardPayload
+        # field, so it is added to the dict after model_dump, when present.
+        payload_dict = payload.model_dump()
+        if n.get("narrative_en"):
+            payload_dict["narrative_en"] = n["narrative_en"]
         rows.append((
-            batch_id, no, cid, Jsonb(payload.model_dump()),
+            batch_id, no, cid, Jsonb(payload_dict),
             payload.fundamentals.pe, payload.fundamentals.debt_to_equity,
             payload.growth.rev_cagr_3y, c.sector_coarse, c.cap_band,
             c.name, c.alpha_ann, c.ret_cum, c.ret_ann, EVENT_API[c.event],
             n.get("clue"), n.get("result_explanation"),
+            n.get("clue_en"), n.get("result_explanation_en"),
         ))
-    intro = build_intro(macro, load_intro_row(conn, target))
+    intro_row = load_intro_row(conn, target)
+    intro = build_intro(macro, intro_row)
+    intro_en = build_intro_en(intro_row)
     with conn.transaction():
         conn.execute("delete from batch_cards where batch_id=%s", (batch_id,))
         with conn.cursor() as cur:
             cur.executemany(
                 """insert into batch_cards (batch_id, card_no, company_id, public_payload,
                      f_pe, f_debt_to_equity, f_rev_cagr, f_sector, f_cap,
-                     name, alpha, ret_cum, ret_ann, event, clue, result_explanation)
-                   values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                     name, alpha, ret_cum, ret_ann, event, clue, result_explanation,
+                     clue_en, result_explanation_en)
+                   values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                 rows,
             )
         conn.execute(
             """update game_batches set r_m_cum=%s, r_m=%s, r_f_cum=%s, r_f=%s, alpha_cash=%s,
-                 difficulty=%s, intro=%s, status='sealed', sealed_at=now()
+                 difficulty=%s, intro=%s, intro_en=%s, status='sealed', sealed_at=now()
                where id=%s""",
             (*bench, difficulty([cands_by_id[i].alpha_ann for i in ids]),
-             Jsonb(intro.model_dump()), batch_id),
+             Jsonb(intro.model_dump()), Jsonb(intro_en) if intro_en else None, batch_id),
         )
 
 
@@ -282,9 +306,55 @@ def unseal(conn, batch_id: int) -> None:
         )
 
 
+def backfill_en(conn) -> dict:
+    """`run_curator --backfill-en` (docs/i18n.md): copy `*_en` text from
+    `narratives`/`period_intro` into already sealed AND live batches —
+    text only; cards, truth and seeds are untouched. `seal_batch` already
+    writes this for batches sealed after a translation exists; this catches
+    ones sealed earlier. Idempotent: re-running only touches rows whose
+    frozen text differs from the current source, so a no-op run updates 0."""
+    with conn.transaction():
+        cards = conn.execute(
+            """update batch_cards bc
+               set clue_en = n.clue_en,
+                   result_explanation_en = n.result_explanation_en,
+                   public_payload = case when n.narrative_en is not null
+                       then jsonb_set(bc.public_payload, '{narrative_en}', to_jsonb(n.narrative_en))
+                       else bc.public_payload end
+               from game_batches gb, narratives n
+               where bc.batch_id = gb.id and gb.status in ('sealed', 'live')
+                 and n.company_id = bc.company_id and n.decision_date = gb.decision_date
+                 and n.horizon_years = gb.horizon_years
+                 and (n.narrative_en is not null or n.clue_en is not null
+                      or n.result_explanation_en is not null)
+                 and (bc.clue_en is distinct from n.clue_en
+                      or bc.result_explanation_en is distinct from n.result_explanation_en
+                      or (n.narrative_en is not null
+                          and bc.public_payload ->> 'narrative_en' is distinct from n.narrative_en))"""
+        ).rowcount
+        batches = conn.execute(
+            """update game_batches gb
+               set intro_en = jsonb_build_object(
+                     'market_sentiment', pi.market_sentiment_en,
+                     'rate_picture', pi.rate_picture_en,
+                     'note', pi.note_en)
+               from period_intro pi
+               where gb.decision_date = pi.decision_date and gb.status in ('sealed', 'live')
+                 and (pi.market_sentiment_en is not null or pi.rate_picture_en is not null
+                      or pi.note_en is not null)
+                 and gb.intro_en is distinct from jsonb_build_object(
+                       'market_sentiment', pi.market_sentiment_en,
+                       'rate_picture', pi.rate_picture_en,
+                       'note', pi.note_en)"""
+        ).rowcount
+    return {"cards": cards, "batches": batches}
+
+
 def unseal_all(conn) -> int:
+    """Øvingsbatcher bare; en daily (04 §9) regenereres eksplisitt, ikke i bulk."""
     ids = [r[0] for r in conn.execute(
-        "select id from game_batches where status='sealed' and curator_version=%s", (CURATOR_VERSION,))]
+        "select id from game_batches where status='sealed' and not is_daily and curator_version=%s",
+        (CURATOR_VERSION,))]
     for bid in ids:
         unseal(conn, bid)
     return len(ids)

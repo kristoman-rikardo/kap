@@ -16,8 +16,15 @@ from cryptography.hazmat.primitives.asymmetric.ec import (
 
 from backend import auth
 from backend.fake_data import _HORIZON_YEARS, _R_F, _R_M, _TRUTH, fake_daily_batch
-from backend.repo import BatchMeta, SessionRow, TruthRow, get_repo
-from backend.schemas import Card, ChoiceIn
+from backend.repo import (
+    AlreadyPlayed,
+    BatchMeta,
+    PlayedSession,
+    SessionRow,
+    TruthRow,
+    get_repo,
+)
+from backend.schemas import ChoiceIn
 
 KEY = generate_private_key(SECP256R1())
 PUBLIC_KEY = KEY.public_key()
@@ -47,7 +54,12 @@ class FakeRepo:
         self.status = "live"
         self.sessions: list[dict] = []
         batch = fake_daily_batch()
-        self._cards: list[Card] = batch.cards
+        # Raw `{"card_no", "payload"}` dicts, mirroring what PgRepo reads
+        # from `batch_cards.public_payload` (i18n.md: localized at the API
+        # layer, not here) — tests can poke `payload["narrative_en"]` etc.
+        self._cards: list[dict] = [
+            {"card_no": c.card_no, "payload": c.payload.model_dump()} for c in batch.cards
+        ]
         self._meta_kwargs = dict(
             batch_id=1,
             mode="junior",
@@ -57,6 +69,8 @@ class FakeRepo:
             R_m_cum=_R_M,
             R_f_cum=_R_F,
             intro=batch.intro.model_dump(),
+            intro_en=None,
+            is_daily=True,
         )
 
     def _meta(self) -> BatchMeta:
@@ -91,12 +105,20 @@ class FakeRepo:
         bonus: float,
         hit_rate: float | None,
         choices: list[ChoiceIn],
+        is_daily: bool = False,
     ) -> int:
+        # Speiler uq_session_daily (02 §9): (user_id, batch_id) unik når is_daily.
+        if is_daily and any(
+            s["user_id"] == user_id and s["batch_id"] == batch_id and s["is_daily"]
+            for s in self.sessions
+        ):
+            raise AlreadyPlayed()
         self.sessions.append(
             {
                 "user_id": user_id,
                 "batch_id": batch_id,
                 "mode": mode,
+                "is_daily": is_daily,
                 "score": score,
                 "bonus": bonus,
                 "hit_rate": hit_rate,
@@ -104,6 +126,20 @@ class FakeRepo:
             }
         )
         return len(self.sessions)
+
+    def get_user_session_for_batch(
+        self, user_id: str, batch_id: int
+    ) -> PlayedSession | None:
+        for i, s in enumerate(self.sessions):
+            if s["user_id"] == user_id and s["batch_id"] == batch_id:
+                return PlayedSession(
+                    session_id=i + 1,
+                    score=s["score"],
+                    bonus=s["bonus"],
+                    hit_rate=s["hit_rate"],
+                    choices=list(s["choices"]),
+                )
+        return None
 
     def get_user_sessions(
         self, user_id: str, limit: int = 100

@@ -64,16 +64,6 @@ class Intro(BaseModel):
     note: str
 
 
-class DailyBatch(BaseModel):
-    batch_id: int
-    mode: str  # 'junior'
-    is_daily: bool
-    daily_date: str  # ISO date of the round; decision_date (the era) is never sent
-    horizon_years: int
-    intro: Intro
-    cards: list[Card]
-
-
 # --- Submit / reveal (05 §4.3; the response is the 01 §7 contract) -----------
 #
 # Everything below only ever travels in the POST submit response — the single
@@ -157,3 +147,18 @@ class Reveal(BaseModel):
     horizon_years: int
     cards: list[RevealCard]
     ideal: Ideal
+
+
+class DailyBatch(BaseModel):
+    """05 §4.1 / 06 §4: kortene — eller, når brukeren alt har spilt dagens
+    batch, `already_played: true` + `reveal` (kortslutter til reveal)."""
+
+    batch_id: int
+    mode: str  # 'junior'
+    is_daily: bool
+    daily_date: str  # ISO date of the round; decision_date (the era) is never sent
+    horizon_years: int
+    intro: Intro
+    cards: list[Card]
+    already_played: bool = False
+    reveal: Reveal | None = None  # kun satt når already_played (05 §4.1)

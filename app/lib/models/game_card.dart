@@ -39,7 +39,9 @@ abstract class Growth with _$Growth {
   const factory Growth({
     // Explicit keys: snake-casing a digit-suffixed name would drop the '_'.
     @JsonKey(name: 'rev_cagr_3y') required double revCagr3y,
-    @JsonKey(name: 'eps_cagr_3y') required double epsCagr3y,
+    // null when EPS was negative/changed sign over the window -> no CAGR
+    // (04 §5.2); the card shows «–».
+    @JsonKey(name: 'eps_cagr_3y') double? epsCagr3y,
   }) = _Growth;
 
   factory Growth.fromJson(Map<String, dynamic> json) => _$GrowthFromJson(json);
@@ -63,10 +65,8 @@ abstract class CardPayload with _$CardPayload {
 
 @freezed
 abstract class GameCard with _$GameCard {
-  const factory GameCard({
-    required int cardNo,
-    required CardPayload payload,
-  }) = _GameCard;
+  const factory GameCard({required int cardNo, required CardPayload payload}) =
+      _GameCard;
 
   factory GameCard.fromJson(Map<String, dynamic> json) =>
       _$GameCardFromJson(json);

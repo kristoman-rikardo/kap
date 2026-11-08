@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/error_messages.dart';
 import '../models/choice.dart';
 import '../models/daily_batch.dart';
 import '../models/decision.dart';
@@ -9,13 +11,23 @@ import '../services/api_client.dart';
 import '../widgets/game_card_view.dart';
 import 'reveal_screen.dart';
 
-/// Dagens runde — CP 1.2 (the full loop, end to end).
+/// Dagens runde — the full loop, end to end (06 §7).
 ///
-/// Loads the (fake) daily batch and lets you choose per card: swipe left =
-/// Short, right = Long, and Cash via the button (vertical is reserved for
-/// scrolling the card). After the fifth choice the round auto-submits and the
-/// reveal takes over the screen (06 §7: playing → submitting → reveal).
-/// Real scoring in CP 1.3.
+/// Loads the daily batch and lets you choose per card: swipe left = Short,
+/// right = Long, and Cash via the button (vertical is reserved for scrolling
+/// the card). After the fifth choice the round auto-submits and the reveal
+/// takes over the screen (playing → submitting → reveal).
+///
+/// CP 4.2 states (05 §4.1/§4.3, 06 §5):
+/// * `/v1/daily` 404 → «Ingen runde i dag» empty state, not an error.
+/// * `already_played: true` + reveal → straight to the stored reveal.
+/// * submit `409 DAILY_ALREADY_PLAYED` → the stored reveal (from the 409 body
+///   or by re-fetching `/v1/daily`), never a second attempt.
+///
+/// `lang` (docs/i18n.md): the API call carries the player's current UI
+/// language. [didChangeDependencies] keeps [ApiClient.lang] in sync with
+/// [Localizations.localeOf] and re-fetches the batch if the language changed
+/// while this screen was already on screen.
 class DailyScreen extends StatefulWidget {
   const DailyScreen({super.key, this.apiClient});
 
@@ -39,6 +51,18 @@ class _DailyScreenState extends State<DailyScreen> {
   Choice? _pendingChoice; // set by the Cash button so its swipe records Cash
   Reveal? _reveal;
   Object? _submitError;
+  String? _lang; // last language sent to the API, to detect a change
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = Localizations.localeOf(context).languageCode;
+    _api.lang = lang;
+    if (_lang != null && _lang != lang) {
+      _reload();
+    }
+    _lang = lang;
+  }
 
   @override
   void dispose() {
@@ -74,9 +98,24 @@ class _DailyScreenState extends State<DailyScreen> {
       ];
       final reveal = await _api.submitBatch(batch.batchId, decisions);
       if (mounted) setState(() => _reveal = reveal);
+    } on AlreadyPlayedException catch (e) {
+      // One attempt per daily (05 §4.3). Not an error for the player: show
+      // the stored result. If the 409 body carried none, `/v1/daily` returns
+      // the already_played branch with the reveal, so re-fetch.
+      if (!mounted) return;
+      if (e.reveal != null) {
+        setState(() => _reveal = e.reveal);
+      } else {
+        _reload();
+      }
     } catch (error) {
       if (mounted) setState(() => _submitError = error);
     }
+  }
+
+  void _close() {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
   }
 
   Choice? _choiceFor(CardSwiperDirection direction) => switch (direction) {
@@ -102,8 +141,9 @@ class _DailyScreenState extends State<DailyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Dagens runde')),
+      appBar: AppBar(title: Text(l10n.homeDailyRoundTitle)),
       body: SafeArea(
         child: FutureBuilder<DailyBatch>(
           future: _future,
@@ -112,7 +152,11 @@ class _DailyScreenState extends State<DailyScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return _ErrorView(error: snapshot.error!, onRetry: _reload);
+              final error = snapshot.error!;
+              if (error is NoDailyRoundException) {
+                return _EmptyView(onRetry: _reload);
+              }
+              return _ErrorView(error: error, onRetry: _reload);
             }
             return _buildBatch(snapshot.data!);
           },
@@ -122,6 +166,19 @@ class _DailyScreenState extends State<DailyScreen> {
   }
 
   Widget _buildBatch(DailyBatch batch) {
+    final l10n = AppLocalizations.of(context);
+    if (batch.alreadyPlayed) {
+      // 05 §4.1: already submitted today -> the result instead of the cards.
+      // 06 §7: alreadyPlayed short-circuits to reveal.
+      final reveal = batch.reveal;
+      if (reveal != null) return RevealView(reveal: reveal, onClose: _close);
+      return _EmptyView(
+        title: l10n.dailyAlreadyPlayedTitle,
+        message: l10n.dailyAlreadyPlayedMessage,
+        onRetry: _reload,
+      );
+    }
+    if (batch.cards.isEmpty) return _EmptyView(onRetry: _reload);
     if (_done) return _buildAfterPlay(batch);
 
     if (!_cardTimer.isRunning) _cardTimer.start(); // first card is on screen
@@ -137,7 +194,7 @@ class _DailyScreenState extends State<DailyScreen> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Kort ${_swiped + 1} av $total',
+              l10n.dailyCardCounter(_swiped + 1, total),
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ),
@@ -183,7 +240,10 @@ class _DailyScreenState extends State<DailyScreen> {
   Widget _buildAfterPlay(DailyBatch batch) {
     final reveal = _reveal;
     if (reveal != null) {
-      return RevealView(reveal: reveal, onReplay: _reload);
+      // Daily is one attempt (05 §4.1): no replay. Practice may replay.
+      return batch.isDaily
+          ? RevealView(reveal: reveal, onClose: _close)
+          : RevealView(reveal: reveal, onReplay: _reload);
     }
     if (_submitError != null) {
       return _ErrorView(error: _submitError!, onRetry: () => _submit(batch));
@@ -207,6 +267,7 @@ class _ChoiceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Row(
@@ -215,7 +276,7 @@ class _ChoiceBar extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onShort,
               icon: const Icon(Icons.arrow_back),
-              label: const Text('Short'),
+              label: Text(l10n.dailyShortButton),
             ),
           ),
           const SizedBox(width: 12),
@@ -223,7 +284,7 @@ class _ChoiceBar extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onCash,
               icon: const Icon(Icons.arrow_upward),
-              label: const Text('Cash'),
+              label: Text(l10n.dailyCashButton),
             ),
           ),
           const SizedBox(width: 12),
@@ -231,7 +292,7 @@ class _ChoiceBar extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onLong,
               icon: const Icon(Icons.arrow_forward),
-              label: const Text('Long'),
+              label: Text(l10n.dailyLongButton),
             ),
           ),
         ],
@@ -248,6 +309,7 @@ class _DeckBack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Card(
       elevation: 2,
       clipBehavior: Clip.antiAlias,
@@ -255,7 +317,7 @@ class _DeckBack extends StatelessWidget {
         width: double.infinity,
         alignment: Alignment.center,
         child: Text(
-          'KAP',
+          l10n.appTitle,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
             letterSpacing: 4,
@@ -266,6 +328,14 @@ class _DeckBack extends StatelessWidget {
     );
   }
 }
+
+/// Strips trailing `.`/`!`/`?` from [sentence] so composing it with a second
+/// sentence never doubles the punctuation. The API's `intro.market_sentiment`
+/// already ends with its own full stop (e.g. "...kjøpsmuligheter."), and the
+/// banner used to append another one unconditionally, producing "..".
+@visibleForTesting
+String stripTrailingSentencePunctuation(String sentence) =>
+    sentence.trim().replaceAll(RegExp(r'[.!?]+$'), '');
 
 /// Compact batch framing shown before card 1: market sentiment + the one-line
 /// scene-set. The macro regime (rate/inflation/GDP) is intentionally absent —
@@ -279,7 +349,10 @@ class _IntroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final onColor = theme.colorScheme.onPrimaryContainer;
+    final sentiment = stripTrailingSentencePunctuation(intro.marketSentiment);
+    final note = intro.note.trim();
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -302,15 +375,63 @@ class _IntroBanner extends StatelessWidget {
                 ),
                 children: [
                   TextSpan(
-                    text: 'Marked: ${intro.marketSentiment}. ',
+                    text: sentiment.isEmpty
+                        ? '${l10n.dailyIntroMarketLabel}: '
+                        : '${l10n.dailyIntroMarketLabel}: $sentiment. ',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  TextSpan(text: intro.note),
+                  TextSpan(text: note),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// No live daily round (`/v1/daily` 404 «Ingen aktiv daglig runde») — an
+/// expected state with calm copy, not a failure.
+class _EmptyView extends StatelessWidget {
+  const _EmptyView({required this.onRetry, this.title, this.message});
+
+  final VoidCallback onRetry;
+  final String? title;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.hourglass_empty,
+              size: 40,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(title ?? l10n.dailyEmptyTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(
+              message ?? l10n.errorNoDaily,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: onRetry,
+              child: Text(l10n.dailyCheckAgainButton),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -325,21 +446,25 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Noe gikk galt', style: theme.textTheme.titleMedium),
+            Text(l10n.errorTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
-              '$error',
+              localizedErrorMessage(l10n, error),
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Prøv igjen')),
+            FilledButton(
+              onPressed: onRetry,
+              child: Text(l10n.errorRetryButton),
+            ),
           ],
         ),
       ),

@@ -251,5 +251,37 @@ def intro_writer(custom_id: str, bands: dict, feedback: list[str] | None = None)
                    max_tokens=1500, effort="medium", tags={"kind": "intro"})
 
 
+# --- translator (docs/i18n.md, decided 2026-11-08) --------------------------
+#
+# English, default language, is produced by translating the nb (source)
+# text — never re-checked by the leak judges (product decision: the prompt
+# forbids adding information, and a manual read showed the cards stay hard
+# to identify). `run_llm --translate` must not call any judge.
+
+_TRANSLATOR_SYSTEM = """You translate Norwegian (bokmål) text from a blind stock-picking game into English. On the card the player sees an anonymised company and decides long, short or cash; after the round a reveal names the company and explains what happened.
+
+Translate faithfully: the same facts, the same level of certainty, the same tense. Add nothing. Never add a name, product, place, year, number or any detail that is not in the Norwegian text, and never make a vague description more specific than the source. Where the source describes a situation as still open, keep it open. In the card text (`narrative`, intro, macro) the company and the period must stay as anonymous as in the source.
+
+In `clue` and `result_explanation` names are allowed; keep exactly the names the source uses. `clue` starts with "It was".
+
+Write plain, direct English, the way a good financial journalist writes: short concrete sentences, US financial terms (revenue, operating margin, return on invested capital, balance sheet, leverage only as a balance-sheet term). No em dashes. No filler ("notably", "it is worth noting", "in today's market"), no stacked hedges, no padding into lists of three, and none of these words: delve, robust, landscape, navigate, pivotal, underscore, testament, tapestry, realm, seamless.
+
+Answer with JSON only, using the same keys as the input."""
+
+
+def translator_en(custom_id: str, fields: dict[str, str]) -> Request:
+    """`fields` is the subset of {narrative, clue, result_explanation,
+    market_sentiment, rate_picture, note, sentence} present for this item —
+    same keys in, same keys out (docs/i18n.md's bundle shapes)."""
+    schema = {
+        "type": "object",
+        "properties": {k: {"type": "string"} for k in fields},
+        "required": list(fields),
+        "additionalProperties": False,
+    }
+    return Request(custom_id=custom_id, system=_TRANSLATOR_SYSTEM, user=dumps(fields),
+                   schema=schema, max_tokens=2000, effort="medium", tags={"kind": "translator_en"})
+
+
 def dumps(obj) -> str:
     return json.dumps(obj, ensure_ascii=False)

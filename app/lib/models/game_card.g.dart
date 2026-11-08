@@ -46,7 +46,7 @@ Map<String, dynamic> _$FundamentalsToJson(_Fundamentals instance) =>
 
 _Growth _$GrowthFromJson(Map<String, dynamic> json) => _Growth(
   revCagr3y: (json['rev_cagr_3y'] as num).toDouble(),
-  epsCagr3y: (json['eps_cagr_3y'] as num).toDouble(),
+  epsCagr3y: (json['eps_cagr_3y'] as num?)?.toDouble(),
 );
 
 Map<String, dynamic> _$GrowthToJson(_Growth instance) => <String, dynamic>{

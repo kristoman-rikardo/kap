@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/code_labels.dart';
+import '../l10n/number_format.dart';
 import '../models/game_card.dart';
 
 /// Renders one anonymized blind card — the three layers from Instructions §3.
@@ -7,7 +10,7 @@ import '../models/game_card.dart';
 /// The shared batch regime lives in the intro banner (one macro picture per
 /// batch, 04 §5.6), so the card itself only carries a slim, expandable macro
 /// strip — icon chips that unfold to the full grid on tap. That frees the
-/// vertical space for what varies per card: NØKKELTALL and SITUASJON.
+/// vertical space for what varies per card: fundamentals and situation.
 ///
 /// The body scrolls vertically so the full card fits any screen size without
 /// overflow (the card swiper only claims horizontal drags). Term-chips,
@@ -20,6 +23,7 @@ class GameCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final p = card.payload;
 
     return Card(
@@ -36,7 +40,7 @@ class GameCardView extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    p.sectorCoarse,
+                    sectorCoarseLabel(l10n, p.sectorCoarse),
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -49,11 +53,11 @@ class GameCardView extends StatelessWidget {
             const SizedBox(height: 10),
             MacroStrip(macro: p.macro),
             const SizedBox(height: 16),
-            const _SectionLabel('Nøkkeltall'),
+            _SectionLabel(l10n.cardSectionFundamentals),
             const SizedBox(height: 10),
             _MetricsGrid(fundamentals: p.fundamentals, growth: p.growth),
             const SizedBox(height: 16),
-            const _SectionLabel('Situasjon'),
+            _SectionLabel(l10n.cardSectionSituation),
             const SizedBox(height: 6),
             Text(
               p.narrative,
@@ -66,16 +70,19 @@ class GameCardView extends StatelessWidget {
   }
 }
 
-/// Icons shared by the macro strip and the intro banner.
-IconData rateDirectionIcon(String direction) => switch (direction) {
-  'stigende' => Icons.north_east,
-  'fallende' => Icons.south_east,
+/// Icons shared by the macro strip and the intro banner. Keyed off the
+/// language-neutral codes the API sends (docs/i18n.md), not translated
+/// words — the whole point of codes is that this switch never needs a
+/// locale check.
+IconData rateDirectionIcon(String code) => switch (code) {
+  'rising' => Icons.north_east,
+  'falling' => Icons.south_east,
   _ => Icons.east,
 };
 
-IconData sentimentIcon(String sentiment) => switch (sentiment) {
-  'optimistisk' => Icons.sentiment_satisfied,
-  'pessimistisk' => Icons.sentiment_dissatisfied,
+IconData sentimentIcon(String code) => switch (code) {
+  'optimistic' || 'euphoric' => Icons.sentiment_satisfied,
+  'pessimistic' => Icons.sentiment_dissatisfied,
   _ => Icons.sentiment_neutral,
 };
 
@@ -97,6 +104,7 @@ class _MacroStripState extends State<MacroStrip> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     final m = widget.macro;
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
@@ -124,15 +132,23 @@ class _MacroStripState extends State<MacroStrip> {
                           // that's what keeps this to a single line.
                           _MacroChip(
                             icon: rateDirectionIcon(m.rateDirection),
-                            text: '${m.rateLevel} rente',
+                            text: l10n.macroChipRate(
+                              macroRateLevelLabel(l10n, m.rateLevel),
+                            ),
                           ),
                           _MacroChip(
                             icon: Icons.local_fire_department_outlined,
-                            text: m.inflationBand,
+                            text: macroInflationBandLabel(
+                              l10n,
+                              m.inflationBand,
+                            ),
                           ),
                           _MacroChip(
                             icon: sentimentIcon(m.sectorSentiment),
-                            text: m.sectorSentiment,
+                            text: sectorSentimentLabel(
+                              l10n,
+                              m.sectorSentiment,
+                            ),
                           ),
                         ],
                       ),
@@ -206,15 +222,10 @@ class _CapChip extends StatelessWidget {
 
   final String cap;
 
-  static const _labels = {
-    'small': 'Small cap',
-    'mid': 'Mid cap',
-    'large': 'Large cap',
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -222,7 +233,7 @@ class _CapChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        _labels[cap] ?? cap,
+        capLabel(l10n, cap),
         style: theme.textTheme.labelLarge?.copyWith(
           color: theme.colorScheme.onSecondaryContainer,
         ),
@@ -240,27 +251,42 @@ class _MacroGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         Row(
           children: [
             Expanded(
               child: _Cell(
-                label: 'Renter',
-                value: '${macro.rateLevel}, ${macro.rateDirection}',
+                label: l10n.macroCellRatesLabel,
+                value: l10n.macroRateCellValue(
+                  macroRateLevelLabel(l10n, macro.rateLevel),
+                  macroRateDirectionLabel(l10n, macro.rateDirection),
+                ),
               ),
             ),
             Expanded(
-              child: _Cell(label: 'Inflasjon', value: macro.inflationBand),
+              child: _Cell(
+                label: l10n.macroCellInflationLabel,
+                value: macroInflationBandLabel(l10n, macro.inflationBand),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 14),
         Row(
           children: [
-            Expanded(child: _Cell(label: 'BNP', value: macro.gdpBand)),
             Expanded(
-              child: _Cell(label: 'Sektor', value: macro.sectorSentiment),
+              child: _Cell(
+                label: l10n.macroCellGdpLabel,
+                value: macroGdpBandLabel(l10n, macro.gdpBand),
+              ),
+            ),
+            Expanded(
+              child: _Cell(
+                label: l10n.macroCellSectorLabel,
+                value: sectorSentimentLabel(l10n, macro.sectorSentiment),
+              ),
             ),
           ],
         ),
@@ -277,27 +303,30 @@ class _MetricsGrid extends StatelessWidget {
   final Fundamentals fundamentals;
   final Growth growth;
 
-  static String _mult(double v) => '${v.toStringAsFixed(1)}×';
-  static String _pct(double v) => '${(v * 100).toStringAsFixed(0)} %';
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final format = AppNumberFormat(Localizations.localeOf(context).toString());
     final f = fundamentals;
+    String mult(double v) => '${format.decimal(v)}×';
+    String pct(double v) => format.percent(v);
+    String pctOrDash(double? v) => v == null ? l10n.dashPlaceholder : pct(v);
+
     final rows = <List<(String, String)>>[
       [
-        ('P/E', f.pe == null ? 'neg.' : f.pe!.toStringAsFixed(1)),
-        ('P/S', _mult(f.ps)),
-        ('Gjeld/EK', _mult(f.debtToEquity)),
+        (l10n.metricPe, f.pe == null ? l10n.metricPeNegative : format.decimal(f.pe!)),
+        (l10n.metricPs, mult(f.ps)),
+        (l10n.metricDebtEquity, mult(f.debtToEquity)),
       ],
       [
-        ('Bruttomargin', _pct(f.grossMargin)),
-        ('Driftsmargin', _pct(f.operatingMargin)),
-        ('Nettomargin', _pct(f.netMargin)),
+        (l10n.metricGrossMargin, pct(f.grossMargin)),
+        (l10n.metricOperatingMargin, pct(f.operatingMargin)),
+        (l10n.metricNetMargin, pct(f.netMargin)),
       ],
       [
-        ('ROIC', _pct(f.roic)),
-        ('Omsetn.vekst', _pct(growth.revCagr3y)),
-        ('EPS-vekst', _pct(growth.epsCagr3y)),
+        (l10n.metricRoic, pct(f.roic)),
+        (l10n.metricRevenueGrowth, pct(growth.revCagr3y)),
+        (l10n.metricEpsGrowth, pctOrDash(growth.epsCagr3y)),
       ],
     ];
 
@@ -310,7 +339,9 @@ class _MetricsGrid extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final (label, value) in rows[i])
-                  Expanded(child: _Cell(label: label, value: value)),
+                  Expanded(
+                    child: _Cell(label: label, value: value),
+                  ),
               ],
             ),
           ),

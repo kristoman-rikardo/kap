@@ -12,11 +12,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
 
+from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from backend.db import pool
-from backend.schemas import Card, ChoiceIn
+from backend.schemas import ChoiceIn
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,13 @@ class BatchMeta:
     R_m_cum: float
     R_f_cum: float
     intro: dict
+    is_daily: bool = False  # ett forsøk per bruker når True (02 §9)
+    intro_en: dict | None = None  # i18n.md: English intro text, when sealed with it
+
+
+class AlreadyPlayed(Exception):
+    """Reist av record_session når uq_session_daily (02 §9) avviser et
+    andre forsøk på samme daily-batch — håndhevet atomisk i databasen."""
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,7 @@ class TruthRow:
     ret_cum: float
     clue: str
     event: str  # 'none' | 'delisted' | 'acquired' (02 §8)
+    clue_en: str | None = None  # i18n.md: English clue, when sealed with it
 
 
 @dataclass(frozen=True)
@@ -54,8 +63,29 @@ class SessionRow:
     hit_rate: float | None
 
 
+@dataclass(frozen=True)
+class PlayedSession:
+    """En submittet sesjon med valgene sine — nok til å gjenskape revealen
+    deterministisk (05 §4.3: «samme reveal, ikke ny scoring»)."""
+
+    session_id: int
+    score: float
+    bonus: float
+    hit_rate: float | None
+    choices: list[ChoiceIn]
+
+
 class Repo(Protocol):
-    def get_live_daily(self) -> tuple[BatchMeta, list[Card]] | None: ...
+    def get_live_daily(self) -> tuple[BatchMeta, list[dict]] | None:
+        """Cards as raw `{"card_no", "payload"}` dicts — `payload` is the
+        frozen `public_payload` (nb labels, optional `narrative_en`),
+        localized at the API layer (backend.i18n) so lang is a serve-time
+        concern, not a repo one."""
+        ...
+
+    def get_user_session_for_batch(
+        self, user_id: str, batch_id: int
+    ) -> PlayedSession | None: ...
 
     def get_user_sessions(
         self, user_id: str, limit: int = 100
@@ -74,12 +104,16 @@ class Repo(Protocol):
         bonus: float,
         hit_rate: float | None,
         choices: list[ChoiceIn],
-    ) -> int: ...
+        is_daily: bool = False,
+    ) -> int:
+        """Persistér sesjon + valg i én transaksjon. Reiser AlreadyPlayed
+        når is_daily og brukeren alt har en sesjon på batchen."""
+        ...
 
 
 _META_COLS = """
     id, mode, status, decision_date, horizon_years, daily_date,
-    r_m_cum, r_f_cum, intro
+    r_m_cum, r_f_cum, intro, intro_en, is_daily
 """
 
 
@@ -94,13 +128,15 @@ def _meta_from(row: dict) -> BatchMeta:
         R_m_cum=float(row["r_m_cum"]),
         R_f_cum=float(row["r_f_cum"]),
         intro=row["intro"] or {},
+        intro_en=row.get("intro_en"),
+        is_daily=bool(row["is_daily"]),
     )
 
 
 class PgRepo:
     """Postgres implementation. Service role — RLS does not apply here."""
 
-    def get_live_daily(self) -> tuple[BatchMeta, list[Card]] | None:
+    def get_live_daily(self) -> tuple[BatchMeta, list[dict]] | None:
         with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             row = cur.execute(
                 f"""select {_META_COLS} from game_batches
@@ -115,8 +151,41 @@ class PgRepo:
                 (row["id"],),
             ).fetchall()
         return _meta_from(row), [
-            Card(card_no=c["card_no"], payload=c["public_payload"]) for c in cards
+            {"card_no": c["card_no"], "payload": c["public_payload"]} for c in cards
         ]
+
+    def get_user_session_for_batch(
+        self, user_id: str, batch_id: int
+    ) -> PlayedSession | None:
+        with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            row = cur.execute(
+                """select id, score, bonus, hit_rate from game_sessions
+                   where user_id = %s and batch_id = %s and submitted_at is not null
+                   order by submitted_at asc limit 1""",
+                (user_id, batch_id),
+            ).fetchone()
+            if row is None:
+                return None
+            decisions = cur.execute(
+                """select card_no, choice, weight, response_ms from decisions
+                   where session_id = %s order by card_no""",
+                (row["id"],),
+            ).fetchall()
+        return PlayedSession(
+            session_id=row["id"],
+            score=float(row["score"]),
+            bonus=float(row["bonus"]),
+            hit_rate=None if row["hit_rate"] is None else float(row["hit_rate"]),
+            choices=[
+                ChoiceIn(
+                    card_no=d["card_no"],
+                    choice=d["choice"],
+                    weight=None if d["weight"] is None else float(d["weight"]),
+                    response_ms=d["response_ms"],
+                )
+                for d in decisions
+            ],
+        )
 
     def get_user_sessions(
         self, user_id: str, limit: int = 100
@@ -156,7 +225,7 @@ class PgRepo:
         with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             rows = cur.execute(
                 """select bc.card_no, bc.company_id, c.ticker, bc.name,
-                          bc.ret_cum, bc.clue, bc.event
+                          bc.ret_cum, bc.clue, bc.clue_en, bc.event
                    from batch_cards bc join companies c on c.id = bc.company_id
                    where bc.batch_id = %s order by bc.card_no""",
                 (batch_id,),
@@ -170,6 +239,7 @@ class PgRepo:
                 ret_cum=float(r["ret_cum"]),
                 clue=r["clue"] or "",
                 event=r["event"],
+                clue_en=r.get("clue_en"),
             )
             for r in rows
         ]
@@ -183,29 +253,38 @@ class PgRepo:
         bonus: float,
         hit_rate: float | None,
         choices: list[ChoiceIn],
+        is_daily: bool = False,
     ) -> int:
-        # is_daily=False i CP 2.3: fri replay i dev; ett-forsøk-håndhevelsen
-        # (409 + eksisterende reveal, 05 §4.3) aktiveres i CP 4.2.
-        with pool().connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """insert into game_sessions
-                         (user_id, batch_id, mode, is_daily, submitted_at,
-                          score, bonus, hit_rate)
-                       values (%s, %s, %s, false, now(), %s, %s, %s)
-                       returning id""",
-                    (user_id, batch_id, mode, score, bonus, hit_rate),
-                )
-                session_id: int = cur.fetchone()[0]
-                cur.executemany(
-                    """insert into decisions
-                         (session_id, card_no, choice, weight, response_ms)
-                       values (%s, %s, %s, %s, %s)""",
-                    [
-                        (session_id, c.card_no, c.choice, c.weight, c.response_ms)
-                        for c in choices
-                    ],
-                )
+        # CP 4.2: ett forsøk per bruker per daily. Det partielle unike indekset
+        # uq_session_daily (user_id, batch_id) where is_daily (02 §9) er den
+        # atomiske vakten — to samtidige submits kan ikke begge lykkes; den
+        # tapende transaksjonen rulles tilbake og meldes som AlreadyPlayed.
+        # Øvingsbatcher (is_daily=false) har fri replay.
+        try:
+            with pool().connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """insert into game_sessions
+                             (user_id, batch_id, mode, is_daily, submitted_at,
+                              score, bonus, hit_rate)
+                           values (%s, %s, %s, %s, now(), %s, %s, %s)
+                           returning id""",
+                        (user_id, batch_id, mode, is_daily, score, bonus, hit_rate),
+                    )
+                    session_id: int = cur.fetchone()[0]
+                    cur.executemany(
+                        """insert into decisions
+                             (session_id, card_no, choice, weight, response_ms)
+                           values (%s, %s, %s, %s, %s)""",
+                        [
+                            (session_id, c.card_no, c.choice, c.weight, c.response_ms)
+                            for c in choices
+                        ],
+                    )
+        except UniqueViolation as exc:
+            if exc.diag.constraint_name == "uq_session_daily":
+                raise AlreadyPlayed() from exc
+            raise
         return session_id
 
 

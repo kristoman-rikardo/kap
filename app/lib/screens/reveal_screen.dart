@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+import '../l10n/code_labels.dart';
+import '../l10n/number_format.dart';
 import '../models/choice.dart';
 import '../models/reveal.dart';
 
@@ -14,13 +17,25 @@ import '../models/reveal.dart';
 /// fasit so the lesson sits next to the outcome. Outcome colour (green/red)
 /// is deliberately allowed here and only here (06 §1/§14).
 class RevealView extends StatelessWidget {
-  const RevealView({super.key, required this.reveal, required this.onReplay});
+  const RevealView({
+    super.key,
+    required this.reveal,
+    this.onReplay,
+    this.onClose,
+  });
 
   final Reveal reveal;
-  final VoidCallback onReplay;
+
+  /// «Spill igjen» — only offered for practice rounds. The daily round is one
+  /// attempt per user (05 §4.1), so the daily reveal passes null here.
+  final VoidCallback? onReplay;
+
+  /// «Tilbake» — shown when there is nothing to replay.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final idealByCard = {
       for (final c in reveal.ideal.choices) c.cardNo: c.choice,
     };
@@ -42,12 +57,20 @@ class RevealView extends StatelessWidget {
           ),
         _PerfectRoundNote(reveal: reveal),
         const SizedBox(height: 24),
-        Center(
-          child: FilledButton(
-            onPressed: onReplay,
-            child: const Text('Spill igjen'),
+        if (onReplay != null)
+          Center(
+            child: FilledButton(
+              onPressed: onReplay,
+              child: Text(l10n.revealPlayAgainButton),
+            ),
+          )
+        else if (onClose != null)
+          Center(
+            child: FilledButton.tonal(
+              onPressed: onClose,
+              child: Text(l10n.revealBackButton),
+            ),
           ),
-        ),
         const SizedBox(height: 24),
       ],
     );
@@ -63,12 +86,6 @@ Color _outcomeColor(BuildContext context, double value) {
       : Theme.of(context).colorScheme.error;
 }
 
-String _signed(double v, {int decimals = 1}) =>
-    '${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(decimals)}';
-
-/// Annualized fraction -> signed percent string, e.g. 0.13 -> '+13.0 %'.
-String _signedPct(double v) => '${_signed(v * 100)} %';
-
 /// You vs the index over the horizon — the first thing the player sees.
 ///
 /// Junior has no weighting, so "your portfolio" is the equal-weight reading of
@@ -83,6 +100,8 @@ class _ChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final format = AppNumberFormat(Localizations.localeOf(context).toString());
     final b = reveal.benchmark;
     final meanA =
         reveal.cards.fold(0.0, (sum, c) => sum + c.a) / reveal.cards.length;
@@ -106,17 +125,17 @@ class _ChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Deg mot indeksen', style: theme.textTheme.labelLarge),
+          Text(l10n.revealChartTitle, style: theme.textTheme.labelLarge),
           const SizedBox(height: 2),
           Text(
-            '${_signedPct(meanA)}/år',
+            '${format.signedPercent(meanA)}/yr',
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
               color: youColor,
             ),
           ),
           Text(
-            'gjennomsnittlig alpha på valgene dine',
+            l10n.revealAlphaCaption,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -147,7 +166,7 @@ class _ChartCard extends StatelessWidget {
                       getTitlesWidget: (value, meta) => SideTitleWidget(
                         meta: meta,
                         child: Text(
-                          'år ${value.toInt()}',
+                          l10n.revealChartYearLabel(value.toInt()),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -182,13 +201,15 @@ class _ChartCard extends StatelessWidget {
             children: [
               _LegendEntry(
                 color: youColor,
-                label:
-                    'Du ${_signedPct(math.pow(1 + rYou, years) - 1.0)} totalt',
+                label: l10n.revealLegendYouTotal(
+                  format.signedPercent(math.pow(1 + rYou, years) - 1.0),
+                ),
               ),
               _LegendEntry(
                 color: indexColor,
-                label:
-                    'Indeks ${_signedPct(math.pow(1 + b.rm, years) - 1.0)} totalt',
+                label: l10n.revealLegendIndexTotal(
+                  format.signedPercent(math.pow(1 + b.rm, years) - 1.0),
+                ),
                 dashed: true,
               ),
             ],
@@ -246,12 +267,14 @@ class _ScoreStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final format = AppNumberFormat(Localizations.localeOf(context).toString());
     final hitRate = reveal.hitRate;
     final parts = [
-      '${_signed(reveal.score, decimals: 0)} poeng',
-      if (hitRate != null) 'treff ${(hitRate * 100).toStringAsFixed(0)} %',
+      l10n.revealScorePoints(format.signedDecimal(reveal.score)),
+      if (hitRate != null) l10n.homeHitRate(format.percent(hitRate)),
       if (reveal.bonus > 0)
-        'perfekt runde +${reveal.bonus.toStringAsFixed(0)}',
+        l10n.revealPerfectRoundBonus(format.decimal(reveal.bonus, decimals: 0)),
     ];
     return Container(
       width: double.infinity,
@@ -360,6 +383,7 @@ class _TileFaceDown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
       height: 96,
@@ -369,7 +393,7 @@ class _TileFaceDown extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
-        'Kort $cardNo',
+        l10n.revealCardLabel(cardNo),
         style: theme.textTheme.titleMedium?.copyWith(
           color: theme.colorScheme.onPrimaryContainer,
         ),
@@ -384,15 +408,11 @@ class _TileFaceUp extends StatelessWidget {
   final RevealCard card;
   final Choice? idealChoice;
 
-  static const _choiceLabels = {
-    Choice.long: 'Long',
-    Choice.short: 'Short',
-    Choice.cash: 'Cash',
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final format = AppNumberFormat(Localizations.localeOf(context).toString());
     final pointsColor = _outcomeColor(context, card.points);
     return Container(
       width: double.infinity,
@@ -409,7 +429,7 @@ class _TileFaceUp extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Det var ${card.name} (${card.ticker})',
+                  l10n.revealItWas(card.name, card.ticker),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -417,7 +437,7 @@ class _TileFaceUp extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                _signed(card.points, decimals: 0),
+                format.signedDecimal(card.points),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: pointsColor,
@@ -431,19 +451,23 @@ class _TileFaceUp extends StatelessWidget {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _Tag(text: 'Du valgte ${_choiceLabels[card.choice]}'),
-              ..._fasitTags(context),
+              _Tag(text: l10n.revealYouPicked(choiceLabel(l10n, card.choice))),
+              ..._fasitTags(context, l10n),
               Text(
-                'Aksjen: ${_signedPct(card.r)}/år · '
-                'alpha ${_signedPct(card.alpha)}/år',
+                l10n.revealStockLine(
+                  format.signedPercent(card.r),
+                  format.signedPercent(card.alpha),
+                ),
                 style: theme.textTheme.bodySmall,
               ),
               if (card.event != null)
                 _Tag(
-                  text: card.event == 'acquired' ? 'Oppkjøpt' : 'Avnotert',
+                  text: card.event == 'acquired'
+                      ? l10n.revealEventAcquired
+                      : l10n.revealEventDelisted,
                   emphasized: true,
                 ),
-              ..._cashTags(),
+              ..._cashTags(l10n),
             ],
           ),
           const SizedBox(height: 10),
@@ -463,29 +487,29 @@ class _TileFaceUp extends StatelessWidget {
   /// outcome is. Cash is named as a valid alternative when the stock actually
   /// fell (01 §8's two-way cash nuance) — alpha-wise short beat it, but
   /// capital preservation was a defensible call.
-  List<Widget> _fasitTags(BuildContext context) {
+  List<Widget> _fasitTags(BuildContext context, AppLocalizations l10n) {
     final ideal = idealChoice;
     if (ideal == null) return const [];
     final hit = card.choice == ideal;
     final cashWasDecent = card.rCum < 0 && card.choice != Choice.cash;
     return [
       _Tag(
-        text: 'Fasit: ${_choiceLabels[ideal]}${hit ? ' ✓' : ''}',
+        text: '${l10n.revealBestCall(choiceLabel(l10n, ideal))}${hit ? ' ✓' : ''}',
         emphasized: true,
         outline: hit ? _outcomeColor(context, 1) : null,
       ),
-      if (cashWasDecent) const _Tag(text: 'cash var også ok her'),
+      if (cashWasDecent) _Tag(text: l10n.revealCashAlsoFine),
     ];
   }
 
   /// Cash gets a psychological marker separate from its (alpha) score:
   /// avoided a real loss vs missed a rise (01 §3.2 / 06 §10).
-  List<Widget> _cashTags() {
+  List<Widget> _cashTags(AppLocalizations l10n) {
     if (card.choice != Choice.cash) return const [];
     return [
       card.rCum < 0
-          ? const _Tag(text: '✓ Unngått tap', emphasized: true)
-          : const _Tag(text: 'Mistet oppgang'),
+          ? _Tag(text: l10n.revealCashAvoidedLoss, emphasized: true)
+          : _Tag(text: l10n.revealCashMissedGain),
     ];
   }
 }
@@ -534,13 +558,12 @@ class _PerfectRoundNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final format = AppNumberFormat(Localizations.localeOf(context).toString());
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
-        'Fasit på alle kort hadde gitt '
-        '${_signed(reveal.ideal.score, decimals: 0)} poeng. Fasiten er '
-        'etterpåklokskap — cash kan være et godt valg før svaret er kjent, '
-        'selv når det koster mot indeksen i ettertid.',
+        l10n.revealFooterNote(format.signedDecimal(reveal.ideal.score)),
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
           height: 1.4,

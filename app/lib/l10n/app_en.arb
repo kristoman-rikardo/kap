@@ -1,0 +1,202 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "KAP",
+  "@appTitle": {"description": "Brand name, shown as-is in every locale."},
+
+  "languageMenuTooltip": "Language",
+  "languageEnglish": "English",
+  "languageNorwegian": "Norsk (bokmål)",
+
+  "errorTitle": "Something went wrong",
+  "errorRetryButton": "Try again",
+  "errorNoDaily": "No round is live right now. Check back soon.",
+  "errorDailyAlreadyPlayed": "You already played today's round.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorNetwork": "Could not reach the server. Check your connection and try again.",
+
+  "choiceLong": "Long",
+  "choiceShort": "Short",
+  "choiceCash": "Cash",
+
+  "homeStreakLabel": "streak",
+  "homeRoundsPlayedLabel": "rounds played",
+  "homeTodayLabel": "today",
+  "homeDailyRoundTitle": "Daily round",
+  "homePlayedTodayMessage": "Played today: {score} points. New round tomorrow.",
+  "@homePlayedTodayMessage": {
+    "placeholders": {"score": {"type": "String"}}
+  },
+  "homeNotPlayedMessage": "5 anonymized companies are waiting. Long, short, or cash?",
+  "homeSeeResultButton": "See the result",
+  "homePlayButton": "Play today's round",
+  "homeRecentRoundsTitle": "Recent rounds",
+  "homeRoundNumber": "round #{id}",
+  "@homeRoundNumber": {
+    "placeholders": {"id": {"type": "int"}}
+  },
+  "homeHitRate": "hit rate {pct}",
+  "@homeHitRate": {
+    "placeholders": {"pct": {"type": "String"}}
+  },
+  "homeScorePointsShort": "{score} pts",
+  "@homeScorePointsShort": {
+    "placeholders": {"score": {"type": "String"}}
+  },
+
+  "dailyCardCounter": "Card {current} of {total}",
+  "@dailyCardCounter": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "dailyIntroMarketLabel": "Market",
+  "dailyShortButton": "Short",
+  "dailyCashButton": "Cash",
+  "dailyLongButton": "Long",
+  "dailyEmptyTitle": "No round today",
+  "dailyAlreadyPlayedTitle": "You've played today's round",
+  "dailyAlreadyPlayedMessage": "Your result is saved. New round tomorrow.",
+  "dailyCheckAgainButton": "Check again",
+
+  "revealChartTitle": "You vs. the index",
+  "revealAlphaCaption": "average alpha across your picks",
+  "revealChartYearLabel": "yr {year}",
+  "@revealChartYearLabel": {
+    "placeholders": {"year": {"type": "int"}}
+  },
+  "revealLegendYouTotal": "You {pct} total",
+  "@revealLegendYouTotal": {
+    "placeholders": {"pct": {"type": "String"}}
+  },
+  "revealLegendIndexTotal": "Index {pct} total",
+  "@revealLegendIndexTotal": {
+    "placeholders": {"pct": {"type": "String"}}
+  },
+  "revealScorePoints": "{score} points",
+  "@revealScorePoints": {
+    "placeholders": {"score": {"type": "String"}}
+  },
+  "revealPerfectRoundBonus": "perfect round +{bonus}",
+  "@revealPerfectRoundBonus": {
+    "placeholders": {"bonus": {"type": "String"}}
+  },
+  "revealCardLabel": "Card {number}",
+  "@revealCardLabel": {
+    "placeholders": {"number": {"type": "int"}}
+  },
+  "revealItWas": "It was {name} ({ticker})",
+  "@revealItWas": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "ticker": {"type": "String"}
+    }
+  },
+  "revealYouPicked": "You picked {choice}",
+  "@revealYouPicked": {
+    "placeholders": {"choice": {"type": "String"}}
+  },
+  "revealBestCall": "Best call: {choice}",
+  "@revealBestCall": {
+    "placeholders": {"choice": {"type": "String"}}
+  },
+  "revealCashAlsoFine": "cash was fine here too",
+  "revealEventAcquired": "Acquired",
+  "revealEventDelisted": "Delisted",
+  "revealStockLine": "Stock: {returnPct}/yr · alpha {alphaPct}/yr",
+  "@revealStockLine": {
+    "placeholders": {
+      "returnPct": {"type": "String"},
+      "alphaPct": {"type": "String"}
+    }
+  },
+  "revealCashAvoidedLoss": "✓ Avoided a loss",
+  "revealCashMissedGain": "Missed a gain",
+  "revealPlayAgainButton": "Play again",
+  "revealBackButton": "Back",
+  "revealFooterNote": "Getting every card right would have earned {score} points. The ideal portfolio is hindsight: cash can be a good call before the answer is known, even when it costs you against the index later.",
+  "@revealFooterNote": {
+    "placeholders": {"score": {"type": "String"}}
+  },
+
+  "cardSectionFundamentals": "Fundamentals",
+  "cardSectionSituation": "Situation",
+
+  "capMega": "Mega cap",
+  "capLarge": "Large cap",
+  "capMid": "Mid cap",
+  "capSmall": "Small cap",
+
+  "macroCellRatesLabel": "Rates",
+  "macroCellInflationLabel": "Inflation",
+  "macroCellGdpLabel": "GDP",
+  "macroCellSectorLabel": "Sector",
+  "macroRateCellValue": "{level}, {direction}",
+  "@macroRateCellValue": {
+    "placeholders": {
+      "level": {"type": "String"},
+      "direction": {"type": "String"}
+    }
+  },
+  "macroChipRate": "{level} rate",
+  "@macroChipRate": {
+    "placeholders": {"level": {"type": "String"}}
+  },
+
+  "metricPe": "P/E",
+  "metricPs": "P/S",
+  "metricDebtEquity": "Debt/equity",
+  "metricGrossMargin": "Gross margin",
+  "metricOperatingMargin": "Operating margin",
+  "metricNetMargin": "Net margin",
+  "metricRoic": "ROIC",
+  "metricRevenueGrowth": "Revenue growth",
+  "metricEpsGrowth": "EPS growth",
+  "metricPeNegative": "neg.",
+  "dashPlaceholder": "–",
+
+  "macroRateLevelLow": "low",
+  "macroRateLevelNeutral": "neutral",
+  "macroRateLevelHigh": "high",
+
+  "macroRateDirectionRising": "rising",
+  "macroRateDirectionFlat": "flat",
+  "macroRateDirectionFalling": "falling",
+
+  "macroInflationBandLow": "low",
+  "macroInflationBandModerate": "moderate",
+  "macroInflationBandElevated": "elevated",
+  "macroInflationBandHigh": "high",
+
+  "macroGdpBandContraction": "contraction",
+  "macroGdpBandWeak": "weak",
+  "macroGdpBandHealthy": "healthy",
+  "macroGdpBandStrong": "strong",
+
+  "macroBandUnknown": "unknown",
+
+  "sectorSentimentPessimistic": "pessimistic",
+  "sectorSentimentCautious": "cautious",
+  "sectorSentimentNeutral": "neutral",
+  "sectorSentimentOptimistic": "optimistic",
+  "sectorSentimentEuphoric": "euphoric",
+
+  "sectorCoarseMaterials": "Materials",
+  "sectorCoarseCommunication": "Communication",
+  "sectorCoarseConsumerCyclical": "Consumer cyclical",
+  "sectorCoarseConsumerDefensive": "Consumer defensive",
+  "sectorCoarseEnergy": "Energy",
+  "sectorCoarseFinancials": "Financials",
+  "sectorCoarseHealthcare": "Healthcare",
+  "sectorCoarseIndustrials": "Industrials",
+  "sectorCoarseRealEstate": "Real estate",
+  "sectorCoarseTechnology": "Technology",
+  "sectorCoarseTechSemiconductors": "Semiconductors",
+  "sectorCoarseTechSoftware": "Software",
+  "sectorCoarseTechServices": "Tech services",
+  "sectorCoarseTechHardware": "Tech hardware",
+  "sectorCoarseUtilities": "Utilities",
+  "sectorCoarseTechOther": "Technology – other",
+  "sectorCoarseOther": "Other"
+}

@@ -13,6 +13,9 @@ LLM call:
   aliases     company_aliases                           (aliases.ingest_aliases)
   narratives  narratives + leak_checks                  (narratives.generate)
   sim         sim_runs + sim_plays, then the report     (sim.play.run + sim.report)
+  translations_en  narratives/period_intro/macro_context `*_en` columns
+                    (docs/i18n.md; translator_en — never leak-checked, 04 §5.7
+                    doesn't apply to translations by product decision)
 
 Simulated plays are scored only against batches whose rendered text still
 hashes to what the players saw; a batch re-sealed since the export is skipped.
@@ -20,6 +23,8 @@ hashes to what the players saw; a batch re-sealed since the export is skipped.
 Dry run by default: everything runs in one transaction that is rolled back.
 Rows that are already done (a clue already set, an intro already passed, a
 narrative already passed) are never overwritten, so a re-run is safe.
+`translations_en` follows the same never-overwrite rule per `*_en` field,
+except with `--force`.
 
 The epoch judge's verdict is always recorded. Whether it also blocks is the
 open decision in 04 §5.7 (NEXT_RUN.md): --epoch-rule log (default, as the
@@ -28,6 +33,15 @@ handoff specifies) or --epoch-rule reject (the code's current behaviour).
   uv run python -m backend.llm.handoff_import                          # dry run, every part
   uv run python -m backend.llm.handoff_import --only reveal,intro --apply
   uv run python -m backend.llm.handoff_import --only reveal --skip reveal:613,reveal:614
+
+`translations_en` bundle (docs/i18n.md) is a separate file, shaped
+differently from `import_bundle.json` (keyed by `narratives.id`/date, not by
+the usual part structure):
+
+  uv run python -m backend.llm.handoff_import \\
+      --bundle docs/handoff/results/translations_en.json --only translations_en
+  uv run python -m backend.llm.handoff_import \\
+      --bundle docs/handoff/results/translations_en.json --only translations_en --apply
 """
 
 from __future__ import annotations
@@ -48,7 +62,10 @@ from backend.llm.aliases import aliases_for, clean_aliases
 from backend.llm.judge import regex_hits
 
 BUNDLE = pathlib.Path(__file__).resolve().parent.parent.parent / "docs" / "handoff" / "results" / "import_bundle.json"
-PARTS = ("reveal", "intro", "macro", "aliases", "narratives", "sim")
+PARTS = ("reveal", "intro", "macro", "aliases", "narratives", "sim", "translations_en")
+# Parts whose bundle *is* the whole file (not `bundle[part]`) — only
+# `translations_en` so far (docs/i18n.md's dedicated bundle shape).
+WHOLE_BUNDLE_PARTS = frozenset({"translations_en"})
 
 
 # --- pure --------------------------------------------------------------------
@@ -261,15 +278,94 @@ def import_sim(conn, sim: dict, **_) -> Counter:
     return c
 
 
+def import_translations_en(conn, bundle: dict, *, force: bool = False, **_) -> Counter:
+    """`translations_en` (docs/i18n.md): English text keyed by
+    `narratives.id`, by intro decision_date, and by macro month. Never
+    overwrites a non-null `*_en` value unless `force` — checked per field,
+    so e.g. a narrative with `clue_en` already set but no `narrative_en` yet
+    still gets `narrative_en` written. Not leak-checked (product decision,
+    docs/i18n.md): the translator prompt forbids adding information."""
+    c = Counter()
+    for nid, o in (bundle.get("narratives") or {}).items():
+        row = conn.execute(
+            "select narrative_en, clue_en, result_explanation_en from narratives where id=%s",
+            (int(nid),),
+        ).fetchone()
+        if row is None:
+            c["skip_missing_narrative"] += 1
+            continue
+        cur_narrative_en, cur_clue_en, cur_result_en = row
+        narrative_en, clue_en, result_en = o.get("narrative"), o.get("clue"), o.get("result_explanation")
+        set_narrative = narrative_en is not None and (force or not cur_narrative_en)
+        set_clue = clue_en is not None and (force or not cur_clue_en)
+        set_result = result_en is not None and (force or not cur_result_en)
+        if not (set_narrative or set_clue or set_result):
+            c["skip_already_set"] += 1
+            continue
+        conn.execute(
+            """update narratives set
+                 narrative_en = case when %s then %s else narrative_en end,
+                 clue_en = case when %s then %s else clue_en end,
+                 result_explanation_en = case when %s then %s else result_explanation_en end
+               where id=%s""",
+            (set_narrative, narrative_en, set_clue, clue_en, set_result, result_en, int(nid)),
+        )
+        c["written"] += 1
+    for key, o in (bundle.get("intro") or {}).items():
+        d = dt.date.fromisoformat(key)
+        row = conn.execute(
+            "select market_sentiment_en, rate_picture_en, note_en from period_intro where decision_date=%s",
+            (d,),
+        ).fetchone()
+        if row is None:
+            c["skip_no_intro_row"] += 1
+            continue
+        cur = dict(zip(("market_sentiment", "rate_picture", "note"), row))
+        updates = {f: o[f] for f in ("market_sentiment", "rate_picture", "note")
+                   if o.get(f) is not None and (force or not cur[f])}
+        if not updates:
+            c["skip_already_set"] += 1
+            continue
+        conn.execute(
+            f"update period_intro set {', '.join(f'{f}_en=%s' for f in updates)} where decision_date=%s",
+            (*updates.values(), d),
+        )
+        c["written"] += 1
+    for key, sentence in (bundle.get("macro") or {}).items():
+        month = dt.date.fromisoformat(key).replace(day=1)
+        row = conn.execute(
+            "select ai_sentence_en from macro_context where region='US' and date=%s", (month,),
+        ).fetchone()
+        if row is None:
+            c["skip_no_macro_row"] += 1
+            continue
+        if row[0] and not force:
+            c["skip_already_set"] += 1
+            continue
+        conn.execute(
+            "update macro_context set ai_sentence_en=%s where region='US' and date=%s",
+            (sentence, month),
+        )
+        c["written"] += 1
+    return c
+
+
 IMPORTERS = {"reveal": import_reveal, "intro": import_intro, "macro": import_macro,
-             "aliases": import_aliases, "narratives": import_narratives, "sim": import_sim}
+             "aliases": import_aliases, "narratives": import_narratives, "sim": import_sim,
+             "translations_en": import_translations_en}
 
 
-def run(conn, bundle: dict, parts: list[str], epoch_rule: str, skip: set[str] = frozenset()) -> dict[str, Counter]:
+def run(conn, bundle: dict, parts: list[str], epoch_rule: str, skip: set[str] = frozenset(),
+        force: bool = False) -> dict[str, Counter]:
     """`skip` holds "<part>:<key>" entries (e.g. reveal:613) left out of the import."""
     model = bundle.get("meta", {}).get("writer_model", "chat-handoff")
     out = {}
     for p in parts:
+        if p in WHOLE_BUNDLE_PARTS:
+            counts = IMPORTERS[p](conn, bundle, force=force)
+            if counts:
+                out[p] = counts
+            continue
         data = bundle.get(p)
         if isinstance(data, dict):
             data = {k: v for k, v in data.items() if f"{p}:{k}" not in skip}
@@ -285,6 +381,8 @@ def main() -> None:
     ap.add_argument("--only", default=",".join(PARTS), help=f"comma list from {','.join(PARTS)}")
     ap.add_argument("--epoch-rule", choices=["log", "reject"], default="log")
     ap.add_argument("--skip", default="", help="comma list of <part>:<key> to leave out, e.g. reveal:613,reveal:614")
+    ap.add_argument("--force", action="store_true",
+                     help="translations_en only: overwrite a non-null *_en value")
     ap.add_argument("--apply", action="store_true", help="commit (default: dry run, rolled back)")
     args = ap.parse_args()
     parts = [p.strip() for p in args.only.split(",") if p.strip()]
@@ -296,10 +394,10 @@ def main() -> None:
     with pool().connection() as conn:
         try:
             skip = {x.strip() for x in args.skip.split(",") if x.strip()}
-            results = run(conn, bundle, parts, args.epoch_rule, skip)
+            results = run(conn, bundle, parts, args.epoch_rule, skip, force=args.force)
             for p, counts in results.items():
                 print(f"{p}: {dict(counts)}")
-            missing = [p for p in parts if not bundle.get(p)]
+            missing = [p for p in parts if p not in WHOLE_BUNDLE_PARTS and not bundle.get(p)]
             if missing:
                 print("not in bundle:", missing)
             if args.apply:

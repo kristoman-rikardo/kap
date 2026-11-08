@@ -6,6 +6,7 @@
   uv run python -m backend.llm.run_llm --narratives [--date ...] [--dry-run]
   uv run python -m backend.llm.run_llm --macro
   uv run python -m backend.llm.run_llm --reveal [--date ...]
+  uv run python -m backend.llm.run_llm --translate [--date ...]   # docs/i18n.md; no judge call
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from backend.llm.macro_text import generate_macro_text
 from backend.llm.narratives import MAX_ATTEMPTS, card_inputs, drawn_ids, generate, generate_reveal
 from backend.llm.prompts import writer_a
 from backend.llm.sector_fill import fill_sectors
+from backend.llm.translate import translate_all
 from backend.pipeline.macro import macro_for
 
 
@@ -83,7 +85,8 @@ def main() -> None:
     for noisy in ("httpx", "httpx2", "httpcore", "anthropic"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     ap = argparse.ArgumentParser()
-    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors", "export-review", "all-pool"):
+    for flag in ("status", "aliases", "narratives", "macro", "reveal", "dry-run", "sectors",
+                 "export-review", "all-pool", "translate"):
         ap.add_argument(f"--{flag}", action="store_true")
     ap.add_argument("--date", default=None)
     args = ap.parse_args()
@@ -121,6 +124,11 @@ def main() -> None:
                 print(t.decision_date, "narratives:", generate(pool().connection, llm, t, cands, macro), flush=True)
         if args.macro and not args.dry_run:
             print("macro/intro:", generate_macro_text(conn, llm, targets))
+        if args.translate and not args.dry_run:
+            # docs/i18n.md: translations are not leak-checked (no judge call
+            # here) — --date scopes to one decision_date, omitted = everything pending.
+            target = target_for(dt.date.fromisoformat(args.date)) if args.date else None
+            print("translate:", translate_all(pool().connection, llm, target), flush=True)
         if args.reveal and not args.dry_run:
             for t, cands in per_date.items():
                 drawn = {
