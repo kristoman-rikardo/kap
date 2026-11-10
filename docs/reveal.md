@@ -74,3 +74,13 @@ whether long-all ends above or below the index. Measured on all 227 sealed and l
 after the redraw: long-all beats the index in 50 % and never earns two stars except in one
 batch that was already live. Cash cannot be balanced by the draw (it is the same for every
 card), which is why the Oracle also has the blind-strategy floor in §2.
+
+## 5. The short choice is called "Underweight" (decided 2026-11-10)
+
+Junior scores against the index (01 §3.1): the `short` choice earns `−alpha`, so it pays
+whenever the stock lags the index, even when the stock itself rose. About one card in six
+has "short" as the hindsight answer on a stock that went up, which reads wrong to anyone who
+knows that a real short loses money on a rising stock. The scoring stays; the label changes.
+The app shows the choice as "Underweight" / "Undervekt" (hold less than the index weight),
+which is the bet the points actually measure. API and database keep the code `short`.
+A realistic short with borrow cost and losses on rising stocks belongs to Manager mode (01 §4.1).

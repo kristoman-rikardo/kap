@@ -44,7 +44,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get choiceLong => 'Long';
 
   @override
-  String get choiceShort => 'Short';
+  String get choiceShort => 'Undervekt';
 
   @override
   String get choiceCash => 'Kontanter';
@@ -68,7 +68,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get homeNotPlayedMessage =>
-      '5 anonymiserte selskaper venter. Long, short eller kontanter?';
+      'Fem anonymiserte selskaper. Velg long hvis du tror selskapet slår indeksen, undervekt hvis det henger etter, eller kontanter.';
 
   @override
   String get homeSeeResultButton => 'Se resultatet';
@@ -103,7 +103,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get dailyIntroMarketLabel => 'Marked';
 
   @override
-  String get dailyShortButton => 'Short';
+  String get dailyShortButton => 'Undervekt';
 
   @override
   String get dailyCashButton => 'Kontanter';

@@ -16,7 +16,7 @@
   "errorNetwork": "Could not reach the server. Check your connection and try again.",
 
   "choiceLong": "Long",
-  "choiceShort": "Short",
+  "choiceShort": "Underweight",
   "choiceCash": "Cash",
 
   "homeStreakLabel": "streak",
@@ -27,7 +27,7 @@
   "@homePlayedTodayMessage": {
     "placeholders": {"score": {"type": "String"}}
   },
-  "homeNotPlayedMessage": "5 anonymized companies are waiting. Long, short, or cash?",
+  "homeNotPlayedMessage": "Five anonymized companies. Go long if you think one beats the index, underweight if you think it lags, or hold cash.",
   "homeSeeResultButton": "See the result",
   "homePlayButton": "Play today's round",
   "homeRecentRoundsTitle": "Recent rounds",
@@ -52,7 +52,7 @@
     }
   },
   "dailyIntroMarketLabel": "Market",
-  "dailyShortButton": "Short",
+  "dailyShortButton": "Underweight",
   "dailyCashButton": "Cash",
   "dailyLongButton": "Long",
   "dailyEmptyTitle": "No round today",

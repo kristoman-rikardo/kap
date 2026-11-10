@@ -252,7 +252,8 @@ class _DailyScreenState extends State<DailyScreen> {
   }
 }
 
-/// Short / Cash / Long action row. Neutral styling — colour is reserved for the
+/// Underweight / Cash / Long action row (the `short` choice is shown as
+/// «Underweight»: it pays when the stock lags the index, docs/reveal.md §5). Neutral styling — colour is reserved for the
 /// reveal (06 §1/§14), so nothing here implies an outcome during blind play.
 class _ChoiceBar extends StatelessWidget {
   const _ChoiceBar({
@@ -276,7 +277,7 @@ class _ChoiceBar extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onShort,
               icon: const Icon(Icons.arrow_back),
-              label: Text(l10n.dailyShortButton),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.dailyShortButton, maxLines: 1)),
             ),
           ),
           const SizedBox(width: 12),
@@ -284,7 +285,7 @@ class _ChoiceBar extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onCash,
               icon: const Icon(Icons.arrow_upward),
-              label: Text(l10n.dailyCashButton),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.dailyCashButton, maxLines: 1)),
             ),
           ),
           const SizedBox(width: 12),
@@ -292,7 +293,7 @@ class _ChoiceBar extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onLong,
               icon: const Icon(Icons.arrow_forward),
-              label: Text(l10n.dailyLongButton),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(l10n.dailyLongButton, maxLines: 1)),
             ),
           ),
         ],

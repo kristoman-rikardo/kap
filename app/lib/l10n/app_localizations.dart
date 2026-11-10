@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @choiceShort.
   ///
   /// In en, this message translates to:
-  /// **'Short'**
+  /// **'Underweight'**
   String get choiceShort;
 
   /// No description provided for @choiceCash.
@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeNotPlayedMessage.
   ///
   /// In en, this message translates to:
-  /// **'5 anonymized companies are waiting. Long, short, or cash?'**
+  /// **'Five anonymized companies. Go long if you think one beats the index, underweight if you think it lags, or hold cash.'**
   String get homeNotPlayedMessage;
 
   /// No description provided for @homeSeeResultButton.
@@ -263,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @dailyShortButton.
   ///
   /// In en, this message translates to:
-  /// **'Short'**
+  /// **'Underweight'**
   String get dailyShortButton;
 
   /// No description provided for @dailyCashButton.

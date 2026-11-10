@@ -15,7 +15,7 @@
   "errorNetwork": "Fikk ikke kontakt med serveren. Sjekk tilkoblingen og prøv igjen.",
 
   "choiceLong": "Long",
-  "choiceShort": "Short",
+  "choiceShort": "Undervekt",
   "choiceCash": "Kontanter",
 
   "homeStreakLabel": "streak",
@@ -23,7 +23,7 @@
   "homeTodayLabel": "i dag",
   "homeDailyRoundTitle": "Dagens runde",
   "homePlayedTodayMessage": "Spilt i dag: {score} poeng. Ny runde i morgen.",
-  "homeNotPlayedMessage": "5 anonymiserte selskaper venter. Long, short eller kontanter?",
+  "homeNotPlayedMessage": "Fem anonymiserte selskaper. Velg long hvis du tror selskapet slår indeksen, undervekt hvis det henger etter, eller kontanter.",
   "homeSeeResultButton": "Se resultatet",
   "homePlayButton": "Spill dagens runde",
   "homeRecentRoundsTitle": "Siste runder",
@@ -33,7 +33,7 @@
 
   "dailyCardCounter": "Kort {current} av {total}",
   "dailyIntroMarketLabel": "Marked",
-  "dailyShortButton": "Short",
+  "dailyShortButton": "Undervekt",
   "dailyCashButton": "Kontanter",
   "dailyLongButton": "Long",
   "dailyEmptyTitle": "Ingen runde i dag",

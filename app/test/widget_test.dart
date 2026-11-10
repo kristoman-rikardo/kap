@@ -483,6 +483,9 @@ void main() {
         expect(choiceLabel(l10n, Choice.long), l10n.choiceLong);
         expect(choiceLabel(l10n, Choice.short), l10n.choiceShort);
         expect(choiceLabel(l10n, Choice.cash), l10n.choiceCash);
+        // docs/reveal.md §5: the relative bet is never called "Short".
+        expect(l10n.choiceShort, isNot('Short'));
+        expect(l10n.dailyShortButton, l10n.choiceShort);
       }
     },
   );
@@ -577,7 +580,7 @@ void main() {
     expect(find.text('You picked Long'), findsOneWidget);
     // Each card carries its own fasit; a matching call gets the check mark.
     expect(find.text('Best call: Long ✓'), findsOneWidget);
-    expect(find.text('Best call: Short'), findsOneWidget);
+    expect(find.text('Best call: Underweight'), findsOneWidget);
     // Cash on a falling stock earns the avoided-loss marker (01 §3.2).
     expect(find.text('✓ Avoided a loss'), findsOneWidget);
   });
@@ -895,6 +898,24 @@ void main() {
     expect(find.text('inflasjon moderat'), findsNothing);
   });
 
+  for (final locale in const [Locale('en'), Locale('nb')]) {
+    testWidgets('choice buttons fit a 320 pt wide phone (${locale.languageCode})', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _localizedApp(DailyScreen(apiClient: _FakeApi()), locale: locale),
+      );
+      await tester.pumpAndSettle();
+      // A RenderFlex overflow would fail the test with a FlutterError.
+      final l10n = lookupAppLocalizations(locale);
+      expect(find.text(l10n.dailyShortButton), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('full loop: choose on every card, auto-submit, see the reveal', (
     WidgetTester tester,
   ) async {
@@ -905,7 +926,7 @@ void main() {
     expect(find.text('Card 1 of 2'), findsOneWidget);
     await tester.tap(find.text('Long'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Short'));
+    await tester.tap(find.text('Underweight'));
     await tester.pumpAndSettle();
 
     // The round auto-submitted with one decision per card, in card order.
@@ -1174,7 +1195,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Long'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Short'));
+      await tester.tap(find.text('Underweight'));
       await tester.pumpAndSettle(const Duration(seconds: 3));
 
       expect(find.text('Something went wrong'), findsNothing);
@@ -1204,7 +1225,7 @@ void main() {
         alreadyPlayed: true,
         reveal: _sampleReveal,
       );
-      await tester.tap(find.text('Short'));
+      await tester.tap(find.text('Underweight'));
       await tester.pumpAndSettle(const Duration(seconds: 3));
 
       expect(find.text('Something went wrong'), findsNothing);
