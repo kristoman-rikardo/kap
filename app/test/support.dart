@@ -176,8 +176,7 @@ class FakeApi extends ApiClient {
   @override
   Future<DailyBatch> getDaily() async {
     if (dailyError != null) throw dailyError!;
-    return daily ??
-        DailyBatch.fromJson(jsonDecode(dailyJson) as Map<String, dynamic>);
+    return daily ?? DailyBatch.fromJson(jsonDecode(dailyJson) as Map<String, dynamic>);
   }
 
   @override

@@ -15,6 +15,5 @@ abstract class Decision with _$Decision {
     int? responseMs, // time from card shown to choice (analytics, 02 §9)
   }) = _Decision;
 
-  factory Decision.fromJson(Map<String, dynamic> json) =>
-      _$DecisionFromJson(json);
+  factory Decision.fromJson(Map<String, dynamic> json) => _$DecisionFromJson(json);
 }

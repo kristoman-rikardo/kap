@@ -6,6 +6,7 @@ import 'config.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
 import 'services/api_client.dart';
+import 'services/first_time.dart';
 import 'services/locale_controller.dart';
 import 'services/sfx.dart';
 import 'theme/moat.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
     await _signIn();
   }
   await Sfx.init();
+  await FirstTime.load();
   final localeController = await LocaleController.load();
   runApp(MoatApp(localeController: localeController, apiClient: api));
 }

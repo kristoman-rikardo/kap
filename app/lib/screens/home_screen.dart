@@ -4,10 +4,12 @@ import '../l10n/app_localizations.dart';
 import '../l10n/number_format.dart';
 import '../models/me_stats.dart';
 import '../services/api_client.dart';
+import '../services/first_time.dart';
 import '../services/locale_controller.dart';
 import '../services/sfx.dart';
 import '../theme/moat.dart';
 import '../widgets/desk.dart';
+import '../widgets/redaction.dart';
 import 'round_screen.dart';
 
 /// Home is the desk between rounds: today's folder and the logbook. Reloads
@@ -43,6 +45,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!FirstTime.letterRead) {
+      return Desk(
+        child: WelcomeLetter(
+          onDone: () {
+            Sfx.room();
+            Sfx.play('paper');
+            FirstTime.letterDone();
+            setState(() {});
+          },
+        ),
+      );
+    }
     return Desk(
       child: FutureBuilder<MeStats>(
         future: _future,
@@ -68,6 +82,47 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// The one letter a new player reads. What the game is, and nothing about how:
+/// the memo has the rule and the numbers explain themselves.
+class WelcomeLetter extends StatelessWidget {
+  const WelcomeLetter({super.key, required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return PaperWithButton(
+      button: l.letterButton,
+      onPressed: onDone,
+      child: PaperSheet(
+        seed: 77,
+        color: Moat.card,
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.letterTitle, style: Moat.serif(28, weight: 600, height: 1.1)),
+            const SizedBox(height: 14),
+            Text(l.letterBody1, style: Moat.serif(19, height: 1.4)),
+            const SizedBox(height: 12),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(l.letterCompany, style: Moat.serif(19)),
+                const SizedBox(width: 8),
+                const Redacted(width: 150, height: 21),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(l.letterBody2, style: Moat.serif(19, height: 1.4)),
+          ],
+        ),
       ),
     );
   }
@@ -107,7 +162,9 @@ class TopBar extends StatelessWidget {
         ListenableBuilder(
           listenable: locale,
           builder: (context, _) {
-            final next = locale.value.languageCode == 'en' ? const Locale('nb') : const Locale('en');
+            final next = locale.value.languageCode == 'en'
+                ? const Locale('nb')
+                : const Locale('en');
             return Tooltip(
               message: l.languageMenuTooltip,
               child: QuietLink(
@@ -268,7 +325,10 @@ class _Logbook extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(s.dailyDate ?? l.homeRoundNumber(s.sessionId), style: Moat.serif(17)),
+                    child: Text(
+                      s.dailyDate ?? l.homeRoundNumber(s.sessionId),
+                      style: Moat.serif(17),
+                    ),
                   ),
                   Text(
                     s.score == null ? l.dashPlaceholder : f.signedDecimal(s.score!),

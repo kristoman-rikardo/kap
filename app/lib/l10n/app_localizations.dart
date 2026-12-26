@@ -913,6 +913,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Real history, play money. Not investment advice.'**
   String get disclaimer;
+
+  /// No description provided for @numberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a number to see what it means.'**
+  String get numberHint;
+
+  /// No description provided for @shareButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the result'**
+  String get shareButton;
+
+  /// No description provided for @shareCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get shareCopied;
+
+  /// No description provided for @letterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first day'**
+  String get letterTitle;
+
+  /// No description provided for @letterBody1.
+  ///
+  /// In en, this message translates to:
+  /// **'Real companies land on this desk with their numbers, their story and one thing missing:'**
+  String get letterBody1;
+
+  /// No description provided for @letterCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Name:'**
+  String get letterCompany;
+
+  /// No description provided for @letterBody2.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the name there is no hype to follow. There is only the business. Decide, stamp the file, and see what really happened.'**
+  String get letterBody2;
+
+  /// No description provided for @letterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sit down'**
+  String get letterButton;
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,7 @@ import '../l10n/number_format.dart';
 import '../models/choice.dart';
 import '../models/reveal.dart';
 import '../services/sfx.dart';
+import '../services/share.dart';
 import '../theme/moat.dart';
 import '../widgets/desk.dart';
 import '../widgets/redaction.dart';
@@ -93,9 +94,8 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
         return;
       }
       _c.forward();
-      void cue(double at, String sound, [double volume = 0.7]) => _cues.add(
-        Timer(_c.duration! * at, () => Sfx.play(sound, volume: volume)),
-      );
+      void cue(double at, String sound, [double volume = 0.7]) =>
+          _cues.add(Timer(_c.duration! * at, () => Sfx.play(sound, volume: volume)));
       cue(0.16, 'tick', 0.4);
       cue(0.22, 'tick', 0.45);
       cue(0.28, 'tick', 0.5);
@@ -195,21 +195,33 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                               alignment: Alignment.centerLeft,
                               child: Redacted(
                                 progress: ink,
-                                child: Text(card.name, style: Moat.serif(31, weight: 650, height: 1.08)),
+                                child: Text(
+                                  card.name,
+                                  style: Moat.serif(31, weight: 650, height: 1.08),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),
                             // Hidden until the wheels turn: the period is part of the answer.
                             Opacity(
                               opacity: years > 0 ? 1 : 0,
-                              child: Row(children: [
-                                RollingYear(year: start, t: years),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Text(l.revealYearsTo, style: Moat.serif(18, color: Moat.inkSoft)),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Row(
+                                  children: [
+                                    RollingYear(year: start, t: years),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      child: Text(
+                                        l.revealYearsTo,
+                                        style: Moat.serif(18, color: Moat.inkSoft),
+                                      ),
+                                    ),
+                                    RollingYear(year: start + r.horizonYears, t: years),
+                                  ],
                                 ),
-                                RollingYear(year: start + r.horizonYears, t: years),
-                              ]),
+                              ),
                             ),
                             const SizedBox(height: 18),
                             Opacity(
@@ -217,8 +229,15 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _Ledger(l.revealStockRow, f.signedPercent(card.rCum, decimals: 0), bold: true),
-                                  _Ledger(l.revealIndexRow, f.signedPercent(r.benchmark.rmCum, decimals: 0)),
+                                  _Ledger(
+                                    l.revealStockRow,
+                                    f.signedPercent(card.rCum, decimals: 0),
+                                    bold: true,
+                                  ),
+                                  _Ledger(
+                                    l.revealIndexRow,
+                                    f.signedPercent(r.benchmark.rmCum, decimals: 0),
+                                  ),
                                   const SizedBox(height: 14),
                                   Row(
                                     children: [
@@ -241,7 +260,10 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                                     ],
                                   ),
                                   const SizedBox(height: 16),
-                                  Text(card.clue, style: Moat.serif(17, italic: true, color: Moat.inkSoft)),
+                                  Text(
+                                    card.clue,
+                                    style: Moat.serif(17, italic: true, color: Moat.inkSoft),
+                                  ),
                                 ],
                               ),
                             ),
@@ -280,7 +302,9 @@ class _Ledger extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 7),
-    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Moat.paperEdge, width: 1.2))),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Moat.paperEdge, width: 1.2)),
+    ),
     child: Row(
       children: [
         Expanded(child: Text(label, style: Moat.serif(18))),
@@ -330,6 +354,7 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
     value: widget.fresh ? 0 : 1,
   );
   Timer? _cue;
+  bool _copied = false;
 
   @override
   void initState() {
@@ -385,7 +410,12 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                       const SizedBox(height: 4),
                       Text(
                         l.homeScorePointsShort(f.signedDecimal(r.score * count)),
-                        style: Moat.mono(40, bold: true, color: Moat.outcome(r.score), height: 1.15),
+                        style: Moat.mono(
+                          40,
+                          bold: true,
+                          color: Moat.outcome(r.score),
+                          height: 1.15,
+                        ),
                       ),
                       if (r.bonus > 0)
                         Text(
@@ -395,10 +425,7 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                       const SizedBox(height: 14),
                       Standings(reveal: r),
                       const SizedBox(height: 18),
-                      SizedBox(
-                        height: 128,
-                        child: CustomPaint(painter: _InkChart(r, _c.value)),
-                      ),
+                      SizedBox(height: 128, child: CustomPaint(painter: _InkChart(r, _c.value))),
                       const SizedBox(height: 6),
                       _ChartKey(reveal: r),
                     ],
@@ -411,7 +438,13 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                         opacity: land,
                         child: Transform.scale(
                           scale: 2.2 - 1.2 * land,
-                          child: StampMark(text: l.moatAchieved, color: Moat.forest, size: 17, angle: 0.1, seed: 9),
+                          child: StampMark(
+                            text: l.moatAchieved,
+                            color: Moat.forest,
+                            size: 17,
+                            angle: 0.1,
+                            seed: 9,
+                          ),
                         ),
                       ),
                     ),
@@ -427,7 +460,25 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
             child: _CompanyLine(card: c, reveal: r),
           ),
         const SizedBox(height: 14),
-        Center(child: CardButton(label: l.verdictDone, onPressed: widget.onClose)),
+        if (widget.dailyDate != null) ...[
+          Center(
+            child: CardButton(
+              label: _copied ? l.shareCopied : l.shareButton,
+              onPressed: () async {
+                final copied = await shareResult(shareText(l, r, widget.dailyDate!));
+                if (mounted && copied) setState(() => _copied = true);
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        Center(
+          child: CardButton(
+            label: l.verdictDone,
+            primary: widget.dailyDate == null,
+            onPressed: widget.onClose,
+          ),
+        ),
         const SizedBox(height: 14),
         Text(
           l.disclaimer,
@@ -449,14 +500,15 @@ class Standings extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final f = AppNumberFormat(Localizations.localeOf(context).toString());
-    final rows = <(String, double, int?)>[
-      for (final t in reveal.targets) (revealTargetLabel(l, t), t.score, t.stars),
-      (l.standingsYou, reveal.score, null),
-    ]..sort((a, b) {
-        final by = b.$2.compareTo(a.$2);
-        // A level must be strictly beaten, so on a tie the level stays above.
-        return by != 0 ? by : (a.$3 == null ? 1 : -1);
-      });
+    final rows =
+        <(String, double, int?)>[
+          for (final t in reveal.targets) (revealTargetLabel(l, t), t.score, t.stars),
+          (l.standingsYou, reveal.score, null),
+        ]..sort((a, b) {
+          final by = b.$2.compareTo(a.$2);
+          // A level must be strictly beaten, so on a tie the level stays above.
+          return by != 0 ? by : (a.$3 == null ? 1 : -1);
+        });
     return Column(
       children: [
         for (final (name, score, stars) in rows)
@@ -471,7 +523,12 @@ class Standings extends StatelessWidget {
                       ? null
                       : Stars(count: stars, lit: reveal.score > score, size: 14),
                 ),
-                Expanded(child: Text(name, style: Moat.serif(17.5, weight: stars == null ? 700 : 400, height: 1.15))),
+                Expanded(
+                  child: Text(
+                    name,
+                    style: Moat.serif(17.5, weight: stars == null ? 700 : 400, height: 1.15),
+                  ),
+                ),
                 const SizedBox(width: 8),
                 Text(f.signedDecimal(score), style: Moat.mono(16, bold: stars == null)),
               ],
@@ -520,7 +577,10 @@ class _ChartKey extends StatelessWidget {
     return Wrap(
       spacing: 16,
       children: [
-        Text(l.revealLegendYouTotal(f.signedPercent(you, decimals: 0)), style: Moat.mono(13, bold: true)),
+        Text(
+          l.revealLegendYouTotal(f.signedPercent(you, decimals: 0)),
+          style: Moat.mono(13, bold: true),
+        ),
         Text(
           l.revealLegendIndexTotal(f.signedPercent(reveal.benchmark.rmCum, decimals: 0)),
           style: Moat.mono(13, color: Moat.inkSoft),
@@ -553,8 +613,10 @@ class _InkChart extends CustomPainter {
     final all = [...you, ...index].map((p) => p.y);
     final lo = all.reduce((a, b) => a < b ? a : b), hi = all.reduce((a, b) => a > b ? a : b);
     final span = (hi - lo).abs() < 1 ? 1.0 : hi - lo;
-    Offset at(ChartPoint p) =>
-        Offset(p.x / reveal.horizonYears * s.width, s.height - 6 - (p.y - lo) / span * (s.height - 12));
+    Offset at(ChartPoint p) => Offset(
+      p.x / reveal.horizonYears * s.width,
+      s.height - 6 - (p.y - lo) / span * (s.height - 12),
+    );
     final rule = Paint()
       ..color = Moat.paperEdge
       ..strokeWidth = 1;
@@ -633,7 +695,10 @@ class _CompanyLineState extends State<_CompanyLine> {
                       children: [
                         Text(c.name, style: Moat.serif(19, weight: 600, height: 1.15)),
                         Text(
-                          l.companyLine(choiceLabel(l, c.choice), f.signedPercent(c.rCum, decimals: 0)),
+                          l.companyLine(
+                            choiceLabel(l, c.choice),
+                            f.signedPercent(c.rCum, decimals: 0),
+                          ),
                           style: Moat.serif(15.5, color: Moat.inkSoft),
                         ),
                       ],
@@ -644,7 +709,11 @@ class _CompanyLineState extends State<_CompanyLine> {
                     f.signedDecimal(c.points),
                     style: Moat.mono(20, bold: true, color: Moat.outcome(c.points)),
                   ),
-                  Icon(_open ? Icons.expand_less : Icons.expand_more, color: Moat.inkSoft, size: 20),
+                  Icon(
+                    _open ? Icons.expand_less : Icons.expand_more,
+                    color: Moat.inkSoft,
+                    size: 20,
+                  ),
                 ],
               ),
               if (_open) ...[

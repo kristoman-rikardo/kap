@@ -17,8 +17,7 @@ abstract class Benchmark with _$Benchmark {
     required double alphaCash,
   }) = _Benchmark;
 
-  factory Benchmark.fromJson(Map<String, dynamic> json) =>
-      _$BenchmarkFromJson(json);
+  factory Benchmark.fromJson(Map<String, dynamic> json) => _$BenchmarkFromJson(json);
 }
 
 /// Per-card truth + the user's outcome (01 §7). Only ever arrives after
@@ -41,28 +40,20 @@ abstract class RevealCard with _$RevealCard {
     required int companyId,
   }) = _RevealCard;
 
-  factory RevealCard.fromJson(Map<String, dynamic> json) =>
-      _$RevealCardFromJson(json);
+  factory RevealCard.fromJson(Map<String, dynamic> json) => _$RevealCardFromJson(json);
 }
 
 @freezed
 abstract class IdealChoice with _$IdealChoice {
-  const factory IdealChoice({
-    required int cardNo,
-    required Choice choice,
-  }) = _IdealChoice;
+  const factory IdealChoice({required int cardNo, required Choice choice}) = _IdealChoice;
 
-  factory IdealChoice.fromJson(Map<String, dynamic> json) =>
-      _$IdealChoiceFromJson(json);
+  factory IdealChoice.fromJson(Map<String, dynamic> json) => _$IdealChoiceFromJson(json);
 }
 
 /// Hindsight portfolio (01 §8) — explicitly framed as etterpåklokskap in UI.
 @freezed
 abstract class Ideal with _$Ideal {
-  const factory Ideal({
-    required List<IdealChoice> choices,
-    required double score,
-  }) = _Ideal;
+  const factory Ideal({required List<IdealChoice> choices, required double score}) = _Ideal;
 
   factory Ideal.fromJson(Map<String, dynamic> json) => _$IdealFromJson(json);
 }
@@ -79,8 +70,7 @@ abstract class RevealTarget with _$RevealTarget {
     String? persona,
   }) = _RevealTarget;
 
-  factory RevealTarget.fromJson(Map<String, dynamic> json) =>
-      _$RevealTargetFromJson(json);
+  factory RevealTarget.fromJson(Map<String, dynamic> json) => _$RevealTargetFromJson(json);
 }
 
 @freezed

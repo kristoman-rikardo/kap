@@ -14,8 +14,7 @@ abstract class SessionSummary with _$SessionSummary {
     double? hitRate,
   }) = _SessionSummary;
 
-  factory SessionSummary.fromJson(Map<String, dynamic> json) =>
-      _$SessionSummaryFromJson(json);
+  factory SessionSummary.fromJson(Map<String, dynamic> json) => _$SessionSummaryFromJson(json);
 }
 
 /// The home screen's data source: streak, history and today's state.
@@ -29,6 +28,5 @@ abstract class MeStats with _$MeStats {
     required List<SessionSummary> recent,
   }) = _MeStats;
 
-  factory MeStats.fromJson(Map<String, dynamic> json) =>
-      _$MeStatsFromJson(json);
+  factory MeStats.fromJson(Map<String, dynamic> json) => _$MeStatsFromJson(json);
 }

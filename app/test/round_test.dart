@@ -108,7 +108,11 @@ void main() {
   testWidgets('the reveal hides name and years until they are uncovered', (tester) async {
     phone(tester);
     await tester.pumpWidget(
-      localizedApp(Desk(child: RevealFlow(reveal: sampleReveal, onClose: () {}))),
+      localizedApp(
+        Desk(
+          child: RevealFlow(reveal: sampleReveal, onClose: () {}),
+        ),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -144,7 +148,13 @@ void main() {
     Future<void> show(WidgetTester tester, {required double score, required int stars}) async {
       phone(tester);
       final r = sampleReveal.copyWith(targets: revealTargets, stars: stars, score: score);
-      await tester.pumpWidget(localizedApp(Desk(child: VerdictView(reveal: r, onClose: () {}))));
+      await tester.pumpWidget(
+        localizedApp(
+          Desk(
+            child: VerdictView(reveal: r, onClose: () {}),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -178,7 +188,13 @@ void main() {
       final r = sampleReveal.copyWith(
         cards: [sampleReveal.cards.first.copyWith(story: 'the whole story')],
       );
-      await tester.pumpWidget(localizedApp(Desk(child: VerdictView(reveal: r, onClose: () {}))));
+      await tester.pumpWidget(
+        localizedApp(
+          Desk(
+            child: VerdictView(reveal: r, onClose: () {}),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('the whole story'), findsNothing);
       await tester.tap(find.text('Corex Systems'));
@@ -193,11 +209,23 @@ void main() {
     expect(outcomeLine(l, c.copyWith(choice: Choice.long, alpha: 0.1)), l.outcomeBuyRight);
     expect(outcomeLine(l, c.copyWith(choice: Choice.long, alpha: -0.1)), l.outcomeBuyWrong);
     expect(outcomeLine(l, c.copyWith(choice: Choice.short, alpha: 0.1)), l.outcomeSellWrong);
-    expect(outcomeLine(l, c.copyWith(choice: Choice.short, alpha: -0.1, rCum: 0.2)), l.outcomeSellRightRose);
-    expect(outcomeLine(l, c.copyWith(choice: Choice.short, alpha: -0.1, rCum: -0.2)), l.outcomeSellRight);
+    expect(
+      outcomeLine(l, c.copyWith(choice: Choice.short, alpha: -0.1, rCum: 0.2)),
+      l.outcomeSellRightRose,
+    );
+    expect(
+      outcomeLine(l, c.copyWith(choice: Choice.short, alpha: -0.1, rCum: -0.2)),
+      l.outcomeSellRight,
+    );
     expect(outcomeLine(l, c.copyWith(choice: Choice.cash, points: 5)), l.outcomeCashGood);
-    expect(outcomeLine(l, c.copyWith(choice: Choice.cash, points: -5, rCum: -0.2)), l.outcomeCashSaved);
-    expect(outcomeLine(l, c.copyWith(choice: Choice.cash, points: -5, rCum: 0.2)), l.outcomeCashMissed);
+    expect(
+      outcomeLine(l, c.copyWith(choice: Choice.cash, points: -5, rCum: -0.2)),
+      l.outcomeCashSaved,
+    );
+    expect(
+      outcomeLine(l, c.copyWith(choice: Choice.cash, points: -5, rCum: 0.2)),
+      l.outcomeCashMissed,
+    );
   });
 
   group('round states', () {
@@ -298,9 +326,12 @@ void main() {
   group('home', () {
     testWidgets('shows today\'s folder and the logbook, and reloads after a round', (tester) async {
       phone(tester);
-      const before = MeStats(streak: 1, roundsPlayed: 1, dailyPlayedToday: false, recent: [
-        SessionSummary(sessionId: 7, dailyDate: '2026-12-26', score: 41),
-      ]);
+      const before = MeStats(
+        streak: 1,
+        roundsPlayed: 1,
+        dailyPlayedToday: false,
+        recent: [SessionSummary(sessionId: 7, dailyDate: '2026-12-26', score: 41)],
+      );
       final after = before.copyWith(dailyPlayedToday: true, todayScore: -28, streak: 2);
       final api = FakeApi(statsSequence: [before, after]);
       await tester.pumpWidget(localizedApp(HomeScreen(apiClient: api)));

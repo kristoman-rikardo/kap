@@ -87,8 +87,7 @@ class RollingYear extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (i, d) in digits.indexed)
-            _Wheel(digit: d, turns: 1 + i, t: t, size: size),
+          for (final (i, d) in digits.indexed) _Wheel(digit: d, turns: 1 + i, t: t, size: size),
         ],
       ),
     );

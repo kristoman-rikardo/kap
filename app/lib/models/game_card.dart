@@ -14,8 +14,7 @@ abstract class MacroBox with _$MacroBox {
     required String sectorSentiment,
   }) = _MacroBox;
 
-  factory MacroBox.fromJson(Map<String, dynamic> json) =>
-      _$MacroBoxFromJson(json);
+  factory MacroBox.fromJson(Map<String, dynamic> json) => _$MacroBoxFromJson(json);
 }
 
 @freezed
@@ -30,8 +29,7 @@ abstract class Fundamentals with _$Fundamentals {
     required double roic,
   }) = _Fundamentals;
 
-  factory Fundamentals.fromJson(Map<String, dynamic> json) =>
-      _$FundamentalsFromJson(json);
+  factory Fundamentals.fromJson(Map<String, dynamic> json) => _$FundamentalsFromJson(json);
 }
 
 @freezed
@@ -59,15 +57,12 @@ abstract class CardPayload with _$CardPayload {
     required String narrative,
   }) = _CardPayload;
 
-  factory CardPayload.fromJson(Map<String, dynamic> json) =>
-      _$CardPayloadFromJson(json);
+  factory CardPayload.fromJson(Map<String, dynamic> json) => _$CardPayloadFromJson(json);
 }
 
 @freezed
 abstract class GameCard with _$GameCard {
-  const factory GameCard({required int cardNo, required CardPayload payload}) =
-      _GameCard;
+  const factory GameCard({required int cardNo, required CardPayload payload}) = _GameCard;
 
-  factory GameCard.fromJson(Map<String, dynamic> json) =>
-      _$GameCardFromJson(json);
+  factory GameCard.fromJson(Map<String, dynamic> json) => _$GameCardFromJson(json);
 }

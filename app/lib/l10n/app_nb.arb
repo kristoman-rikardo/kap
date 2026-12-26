@@ -134,5 +134,13 @@
   "starsLabel": "{count, plural, =1{1 stjerne} other{{count} stjerner}}",
   "companyLine": "{choice}. Aksjen gikk {pct}.",
   "verdictDone": "Tilbake til pulten",
-  "disclaimer": "Ekte historie, lekepenger. Ikke investeringsråd."
+  "disclaimer": "Ekte historie, lekepenger. Ikke investeringsråd.",
+  "numberHint": "Trykk på et tall for å se hva det betyr.",
+  "shareButton": "Del resultatet",
+  "shareCopied": "Kopiert",
+  "letterTitle": "Din første dag",
+  "letterBody1": "På denne pulten lander ekte selskaper med tall, historie og én ting som mangler:",
+  "letterCompany": "Navn:",
+  "letterBody2": "Uten navnet er det ingen hype å følge. Bare selve selskapet. Bestem deg, stemple mappa, og se hva som faktisk skjedde.",
+  "letterButton": "Sett deg"
 }

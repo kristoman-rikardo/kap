@@ -20,8 +20,4 @@ Map<String, dynamic> _$DecisionToJson(_Decision instance) => <String, dynamic>{
   'response_ms': instance.responseMs,
 };
 
-const _$ChoiceEnumMap = {
-  Choice.long: 'long',
-  Choice.short: 'short',
-  Choice.cash: 'cash',
-};
+const _$ChoiceEnumMap = {Choice.long: 'long', Choice.short: 'short', Choice.cash: 'cash'};

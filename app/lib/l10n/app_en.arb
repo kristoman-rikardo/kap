@@ -239,5 +239,13 @@
     }
   },
   "verdictDone": "Back to the desk",
-  "disclaimer": "Real history, play money. Not investment advice."
+  "disclaimer": "Real history, play money. Not investment advice.",
+  "numberHint": "Tap a number to see what it means.",
+  "shareButton": "Share the result",
+  "shareCopied": "Copied",
+  "letterTitle": "Your first day",
+  "letterBody1": "Real companies land on this desk with their numbers, their story and one thing missing:",
+  "letterCompany": "Name:",
+  "letterBody2": "Without the name there is no hype to follow. There is only the business. Decide, stamp the file, and see what really happened.",
+  "letterButton": "Sit down"
 }

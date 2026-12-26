@@ -31,20 +31,17 @@ _DailyBatch _$DailyBatchFromJson(Map<String, dynamic> json) => _DailyBatch(
           .toList() ??
       const <GameCard>[],
   alreadyPlayed: json['already_played'] as bool? ?? false,
-  reveal: json['reveal'] == null
-      ? null
-      : Reveal.fromJson(json['reveal'] as Map<String, dynamic>),
+  reveal: json['reveal'] == null ? null : Reveal.fromJson(json['reveal'] as Map<String, dynamic>),
 );
 
-Map<String, dynamic> _$DailyBatchToJson(_DailyBatch instance) =>
-    <String, dynamic>{
-      'batch_id': instance.batchId,
-      'mode': instance.mode,
-      'is_daily': instance.isDaily,
-      'daily_date': instance.dailyDate,
-      'horizon_years': instance.horizonYears,
-      'intro': instance.intro.toJson(),
-      'cards': instance.cards.map((e) => e.toJson()).toList(),
-      'already_played': instance.alreadyPlayed,
-      'reveal': instance.reveal?.toJson(),
-    };
+Map<String, dynamic> _$DailyBatchToJson(_DailyBatch instance) => <String, dynamic>{
+  'batch_id': instance.batchId,
+  'mode': instance.mode,
+  'is_daily': instance.isDaily,
+  'daily_date': instance.dailyDate,
+  'horizon_years': instance.horizonYears,
+  'intro': instance.intro.toJson(),
+  'cards': instance.cards.map((e) => e.toJson()).toList(),
+  'already_played': instance.alreadyPlayed,
+  'reveal': instance.reveal?.toJson(),
+};

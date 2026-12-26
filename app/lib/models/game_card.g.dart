@@ -22,27 +22,25 @@ Map<String, dynamic> _$MacroBoxToJson(_MacroBox instance) => <String, dynamic>{
   'sector_sentiment': instance.sectorSentiment,
 };
 
-_Fundamentals _$FundamentalsFromJson(Map<String, dynamic> json) =>
-    _Fundamentals(
-      pe: (json['pe'] as num?)?.toDouble(),
-      ps: (json['ps'] as num).toDouble(),
-      debtToEquity: (json['debt_to_equity'] as num).toDouble(),
-      grossMargin: (json['gross_margin'] as num).toDouble(),
-      operatingMargin: (json['operating_margin'] as num).toDouble(),
-      netMargin: (json['net_margin'] as num).toDouble(),
-      roic: (json['roic'] as num).toDouble(),
-    );
+_Fundamentals _$FundamentalsFromJson(Map<String, dynamic> json) => _Fundamentals(
+  pe: (json['pe'] as num?)?.toDouble(),
+  ps: (json['ps'] as num).toDouble(),
+  debtToEquity: (json['debt_to_equity'] as num).toDouble(),
+  grossMargin: (json['gross_margin'] as num).toDouble(),
+  operatingMargin: (json['operating_margin'] as num).toDouble(),
+  netMargin: (json['net_margin'] as num).toDouble(),
+  roic: (json['roic'] as num).toDouble(),
+);
 
-Map<String, dynamic> _$FundamentalsToJson(_Fundamentals instance) =>
-    <String, dynamic>{
-      'pe': instance.pe,
-      'ps': instance.ps,
-      'debt_to_equity': instance.debtToEquity,
-      'gross_margin': instance.grossMargin,
-      'operating_margin': instance.operatingMargin,
-      'net_margin': instance.netMargin,
-      'roic': instance.roic,
-    };
+Map<String, dynamic> _$FundamentalsToJson(_Fundamentals instance) => <String, dynamic>{
+  'pe': instance.pe,
+  'ps': instance.ps,
+  'debt_to_equity': instance.debtToEquity,
+  'gross_margin': instance.grossMargin,
+  'operating_margin': instance.operatingMargin,
+  'net_margin': instance.netMargin,
+  'roic': instance.roic,
+};
 
 _Growth _$GrowthFromJson(Map<String, dynamic> json) => _Growth(
   revCagr3y: (json['rev_cagr_3y'] as num).toDouble(),
@@ -56,24 +54,21 @@ Map<String, dynamic> _$GrowthToJson(_Growth instance) => <String, dynamic>{
 
 _CardPayload _$CardPayloadFromJson(Map<String, dynamic> json) => _CardPayload(
   macro: MacroBox.fromJson(json['macro'] as Map<String, dynamic>),
-  fundamentals: Fundamentals.fromJson(
-    json['fundamentals'] as Map<String, dynamic>,
-  ),
+  fundamentals: Fundamentals.fromJson(json['fundamentals'] as Map<String, dynamic>),
   growth: Growth.fromJson(json['growth'] as Map<String, dynamic>),
   cap: json['cap'] as String,
   sectorCoarse: json['sector_coarse'] as String,
   narrative: json['narrative'] as String,
 );
 
-Map<String, dynamic> _$CardPayloadToJson(_CardPayload instance) =>
-    <String, dynamic>{
-      'macro': instance.macro.toJson(),
-      'fundamentals': instance.fundamentals.toJson(),
-      'growth': instance.growth.toJson(),
-      'cap': instance.cap,
-      'sector_coarse': instance.sectorCoarse,
-      'narrative': instance.narrative,
-    };
+Map<String, dynamic> _$CardPayloadToJson(_CardPayload instance) => <String, dynamic>{
+  'macro': instance.macro.toJson(),
+  'fundamentals': instance.fundamentals.toJson(),
+  'growth': instance.growth.toJson(),
+  'cap': instance.cap,
+  'sector_coarse': instance.sectorCoarse,
+  'narrative': instance.narrative,
+};
 
 _GameCard _$GameCardFromJson(Map<String, dynamic> json) => _GameCard(
   cardNo: (json['card_no'] as num).toInt(),

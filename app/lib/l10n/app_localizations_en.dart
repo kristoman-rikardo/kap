@@ -468,4 +468,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimer => 'Real history, play money. Not investment advice.';
+
+  @override
+  String get numberHint => 'Tap a number to see what it means.';
+
+  @override
+  String get shareButton => 'Share the result';
+
+  @override
+  String get shareCopied => 'Copied';
+
+  @override
+  String get letterTitle => 'Your first day';
+
+  @override
+  String get letterBody1 =>
+      'Real companies land on this desk with their numbers, their story and one thing missing:';
+
+  @override
+  String get letterCompany => 'Name:';
+
+  @override
+  String get letterBody2 =>
+      'Without the name there is no hype to follow. There is only the business. Decide, stamp the file, and see what really happened.';
+
+  @override
+  String get letterButton => 'Sit down';
 }

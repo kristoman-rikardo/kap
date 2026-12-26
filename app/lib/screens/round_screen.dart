@@ -12,6 +12,7 @@ import '../models/decision.dart';
 import '../models/game_card.dart';
 import '../models/reveal.dart';
 import '../services/api_client.dart';
+import '../services/first_time.dart';
 import '../services/sfx.dart';
 import '../theme/moat.dart';
 import '../widgets/case_file.dart';
@@ -74,6 +75,7 @@ class _RoundScreenState extends State<RoundScreen> {
   }
 
   Future<void> _submit(DailyBatch batch) async {
+    FirstTime.numbersLearned();
     setState(() {
       _done = true;
       _submitError = null;
@@ -81,7 +83,11 @@ class _RoundScreenState extends State<RoundScreen> {
     try {
       final reveal = await _api.submitBatch(batch.batchId, [
         for (final c in batch.cards)
-          Decision(cardNo: c.cardNo, choice: _choices[c.cardNo]!, responseMs: _responseMs[c.cardNo]),
+          Decision(
+            cardNo: c.cardNo,
+            choice: _choices[c.cardNo]!,
+            responseMs: _responseMs[c.cardNo],
+          ),
       ]);
       if (mounted) setState(() => _reveal = reveal);
     } on AlreadyPlayedException catch (e) {
@@ -177,7 +183,12 @@ class _RoundScreenState extends State<RoundScreen> {
 
 /// The market memo before file 1: the mood, the rule, how long you hold.
 class _Memo extends StatelessWidget {
-  const _Memo({required this.batch, required this.title, required this.onOpen, required this.onClose});
+  const _Memo({
+    required this.batch,
+    required this.title,
+    required this.onOpen,
+    required this.onClose,
+  });
 
   final DailyBatch batch;
   final String title;
@@ -247,7 +258,8 @@ class PaperWithButton extends StatelessWidget {
         ),
       ),
       CardButton(label: button, onPressed: onPressed),
-      if (onLeave != null) QuietLink(label: AppLocalizations.of(context).leaveDesk, onTap: onLeave!),
+      if (onLeave != null)
+        QuietLink(label: AppLocalizations.of(context).leaveDesk, onTap: onLeave!),
       const SizedBox(height: 14),
     ],
   );
@@ -387,13 +399,22 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
                 children: [
                   if (_index < cards.length - 1)
                     Positioned.fill(
-                      child: PaperSheet(seed: _index * 31 + 90, color: Moat.paperEdge, child: const SizedBox.expand()),
+                      child: PaperSheet(
+                        seed: _index * 31 + 90,
+                        color: Moat.paperEdge,
+                        child: const SizedBox.expand(),
+                      ),
                     ),
                   AnimatedBuilder(
                     animation: Listenable.merge([_out, _in]),
                     builder: (context, child) => _place(context, child!),
                     child: SizedBox.expand(
-                      child: CaseFile(key: ValueKey(_index), card: cards[_index], total: cards.length),
+                      child: CaseFile(
+                        key: ValueKey(_index),
+                        card: cards[_index],
+                        total: cards.length,
+                        hint: _index == 0 && !FirstTime.knowsNumbers ? l.numberHint : null,
+                      ),
                     ),
                   ),
                 ],
@@ -427,12 +448,19 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
     final hit = Curves.easeIn.transform((t / 0.15).clamp(0, 1));
     final away = Curves.easeInCubic.transform(((t - 0.55) / 0.45).clamp(0, 1));
     final shake = t > 0.15 && t < 0.3 ? math.sin(t * 160) * 2.2 : 0.0;
-    final dir = switch (_stamped) { Choice.long => 1.0, Choice.short => -1.0, _ => 0.0 };
+    final dir = switch (_stamped) {
+      Choice.long => 1.0,
+      Choice.short => -1.0,
+      _ => 0.0,
+    };
     final offset = Offset(
       _drag + dir * away * size.width * 1.15,
-      (1 - enter) * -size.height * 0.8 + (_stamped == Choice.cash ? -away * size.height : 0) + shake,
+      (1 - enter) * -size.height * 0.8 +
+          (_stamped == Choice.cash ? -away * size.height : 0) +
+          shake,
     );
-    final showing = _stamped ?? (_drag.abs() > 24 ? (_drag < 0 ? Choice.short : Choice.long) : null);
+    final showing =
+        _stamped ?? (_drag.abs() > 24 ? (_drag < 0 ? Choice.short : Choice.long) : null);
     final ghost = _stamped == null ? ((_drag.abs() - 24) / _dragToStamp).clamp(0.0, 0.6) : hit;
     final l = AppLocalizations.of(context);
     return Transform.translate(

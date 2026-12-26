@@ -25,7 +25,10 @@ abstract final class Sfx {
     on.value = prefs.getBool(_prefsKey) ?? true;
     try {
       await AudioPlayer.global.setAudioContext(
-        AudioContextConfig(respectSilence: true, focus: AudioContextConfigFocus.mixWithOthers).build(),
+        AudioContextConfig(
+          respectSilence: true,
+          focus: AudioContextConfigFocus.mixWithOthers,
+        ).build(),
       );
       for (var i = 0; i < 5; i++) {
         _pool.add(AudioPlayer()..setReleaseMode(ReleaseMode.stop));

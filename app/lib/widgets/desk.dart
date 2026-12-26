@@ -48,8 +48,7 @@ class _WoodPainter extends CustomPainter {
     for (var y = 0.0, row = 0; y < size.height; y += plank, row++) {
       canvas.drawRect(
         Rect.fromLTWH(0, y, size.width, plank),
-        Paint()
-          ..color = Moat.deskDark.withValues(alpha: 0.10 + 0.14 * rnd.nextDouble()),
+        Paint()..color = Moat.deskDark.withValues(alpha: 0.10 + 0.14 * rnd.nextDouble()),
       );
       for (var i = 0; i < 9; i++) {
         final base = y + 6 + rnd.nextDouble() * (plank - 12);
@@ -199,7 +198,9 @@ class _CardButtonState extends State<CardButton> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: face,
-                border: Border.all(color: widget.primary ? const Color(0xFF16301F) : Moat.paperEdge),
+                border: Border.all(
+                  color: widget.primary ? const Color(0xFF16301F) : Moat.paperEdge,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: widget.primary ? const Color(0xFF122719) : const Color(0xFF8E8062),

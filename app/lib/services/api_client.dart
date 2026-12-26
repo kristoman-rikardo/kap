@@ -13,11 +13,7 @@ import '../models/reveal.dart';
 /// the FastAPI default `{ "detail": "…" }` (what the backend emits for its
 /// HTTPExceptions today) is accepted too, so the message is always readable.
 class KapApiException implements Exception {
-  const KapApiException({
-    required this.statusCode,
-    this.code,
-    required this.message,
-  });
+  const KapApiException({required this.statusCode, this.code, required this.message});
 
   final int? statusCode;
   final String? code; // maskinlesbar kode, f.eks. DAILY_ALREADY_PLAYED

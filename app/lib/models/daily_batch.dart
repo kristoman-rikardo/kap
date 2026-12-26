@@ -38,6 +38,5 @@ abstract class DailyBatch with _$DailyBatch {
     Reveal? reveal, // set when alreadyPlayed
   }) = _DailyBatch;
 
-  factory DailyBatch.fromJson(Map<String, dynamic> json) =>
-      _$DailyBatchFromJson(json);
+  factory DailyBatch.fromJson(Map<String, dynamic> json) => _$DailyBatchFromJson(json);
 }

@@ -81,5 +81,4 @@ abstract final class Moat {
 }
 
 /// True when the player has asked the system for less motion.
-bool calmMotion(BuildContext context) =>
-    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+bool calmMotion(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;

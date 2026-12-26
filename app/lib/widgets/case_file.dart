@@ -39,7 +39,8 @@ String metricMeaning(AppLocalizations l, Metric m) => switch (m) {
 String metricValue(AppLocalizations l, AppNumberFormat f, CardPayload p, Metric m) {
   final x = p.fundamentals;
   return switch (m) {
-    Metric.pe => x.pe == null ? l.metricPeNegative : f.decimal(x.pe!, decimals: x.pe! >= 100 ? 0 : 1),
+    Metric.pe =>
+      x.pe == null ? l.metricPeNegative : f.decimal(x.pe!, decimals: x.pe! >= 100 ? 0 : 1),
     Metric.ps => f.decimal(x.ps),
     Metric.debt => f.decimal(x.debtToEquity),
     Metric.gross => f.percent(x.grossMargin),
@@ -54,10 +55,13 @@ String metricValue(AppLocalizations l, AppNumberFormat f, CardPayload p, Metric 
 /// One anonymous company as a typed file. Everything fits one phone screen in
 /// most cases; if it does not, the paper scrolls.
 class CaseFile extends StatelessWidget {
-  const CaseFile({super.key, required this.card, required this.total});
+  const CaseFile({super.key, required this.card, required this.total, this.hint});
 
   final GameCard card;
   final int total;
+
+  /// A pencil note at the bottom, only on the very first file.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -73,13 +77,19 @@ class CaseFile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(l.caseNumber(card.cardNo, total), style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
+                Text(
+                  l.caseNumber(card.cardNo, total),
+                  style: Moat.mono(13, bold: true, color: Moat.inkSoft),
+                ),
                 const Spacer(),
-                Redacted(width: 128, height: 19, semanticLabel: l.caseNameHidden),
+                Flexible(child: Redacted(width: 128, height: 19, semanticLabel: l.caseNameHidden)),
               ],
             ),
             const SizedBox(height: 12),
-            Text(sectorCoarseLabel(l, p.sectorCoarse), style: Moat.serif(29, weight: 600, height: 1.05)),
+            Text(
+              sectorCoarseLabel(l, p.sectorCoarse),
+              style: Moat.serif(29, weight: 600, height: 1.05),
+            ),
             const SizedBox(height: 2),
             Text(capLabel(l, p.cap), style: Moat.serif(16, color: Moat.inkSoft, italic: true)),
             const SizedBox(height: 10),
@@ -88,6 +98,10 @@ class CaseFile extends StatelessWidget {
             _Numbers(payload: p),
             const SizedBox(height: 12),
             _Climate(macro: p.macro),
+            if (hint != null) ...[
+              const SizedBox(height: 14),
+              Text(hint!, style: Moat.serif(17, italic: true, color: Moat.pencil)),
+            ],
           ],
         ),
       ),
@@ -112,14 +126,19 @@ class _Numbers extends StatelessWidget {
       children: [
         for (final (title, metrics) in groups)
           Container(
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: Moat.ink, width: 1.2))),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Moat.ink, width: 1.2)),
+            ),
             padding: const EdgeInsets.only(top: 5, bottom: 7),
             child: Semantics(
               label: title,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final m in metrics) Expanded(child: _Number(metric: m, payload: payload)),
+                  for (final m in metrics)
+                    Expanded(
+                      child: _Number(metric: m, payload: payload),
+                    ),
                 ],
               ),
             ),
@@ -155,7 +174,12 @@ class _Number extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Moat.serif(14, color: Moat.inkSoft)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Moat.serif(14, color: Moat.inkSoft),
+            ),
             Text(value, maxLines: 1, style: Moat.mono(19, bold: true)),
           ],
         ),

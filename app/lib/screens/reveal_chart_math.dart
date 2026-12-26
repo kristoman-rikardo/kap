@@ -118,10 +118,7 @@ List<ChartPoint> indexChartPath({
   required int horizonYears,
   required int sessionId,
 }) {
-  final noise = _noiseFractions(
-    _seed(sessionId, _indexStream),
-    indexNoiseFraction,
-  );
+  final noise = _noiseFractions(_seed(sessionId, _indexStream), indexNoiseFraction);
   return [
     for (var j = 0; j < totalSamplePoints; j++)
       (

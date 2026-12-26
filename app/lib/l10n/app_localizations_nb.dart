@@ -469,4 +469,30 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get disclaimer => 'Ekte historie, lekepenger. Ikke investeringsråd.';
+
+  @override
+  String get numberHint => 'Trykk på et tall for å se hva det betyr.';
+
+  @override
+  String get shareButton => 'Del resultatet';
+
+  @override
+  String get shareCopied => 'Kopiert';
+
+  @override
+  String get letterTitle => 'Din første dag';
+
+  @override
+  String get letterBody1 =>
+      'På denne pulten lander ekte selskaper med tall, historie og én ting som mangler:';
+
+  @override
+  String get letterCompany => 'Navn:';
+
+  @override
+  String get letterBody2 =>
+      'Uten navnet er det ingen hype å følge. Bare selve selskapet. Bestem deg, stemple mappa, og se hva som faktisk skjedde.';
+
+  @override
+  String get letterButton => 'Sett deg';
 }

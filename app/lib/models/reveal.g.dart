@@ -13,13 +13,12 @@ _Benchmark _$BenchmarkFromJson(Map<String, dynamic> json) => _Benchmark(
   alphaCash: (json['alpha_cash'] as num).toDouble(),
 );
 
-Map<String, dynamic> _$BenchmarkToJson(_Benchmark instance) =>
-    <String, dynamic>{
-      'R_m': instance.rmCum,
-      'r_m': instance.rm,
-      'r_f': instance.rf,
-      'alpha_cash': instance.alphaCash,
-    };
+Map<String, dynamic> _$BenchmarkToJson(_Benchmark instance) => <String, dynamic>{
+  'R_m': instance.rmCum,
+  'r_m': instance.rm,
+  'r_f': instance.rf,
+  'alpha_cash': instance.alphaCash,
+};
 
 _RevealCard _$RevealCardFromJson(Map<String, dynamic> json) => _RevealCard(
   cardNo: (json['card_no'] as num).toInt(),
@@ -37,39 +36,33 @@ _RevealCard _$RevealCardFromJson(Map<String, dynamic> json) => _RevealCard(
   companyId: (json['company_id'] as num).toInt(),
 );
 
-Map<String, dynamic> _$RevealCardToJson(_RevealCard instance) =>
-    <String, dynamic>{
-      'card_no': instance.cardNo,
-      'ticker': instance.ticker,
-      'name': instance.name,
-      'choice': _$ChoiceEnumMap[instance.choice]!,
-      'R': instance.rCum,
-      'r': instance.r,
-      'alpha': instance.alpha,
-      'a': instance.a,
-      'points': instance.points,
-      'clue': instance.clue,
-      'story': instance.story,
-      'event': instance.event,
-      'company_id': instance.companyId,
-    };
-
-const _$ChoiceEnumMap = {
-  Choice.long: 'long',
-  Choice.short: 'short',
-  Choice.cash: 'cash',
+Map<String, dynamic> _$RevealCardToJson(_RevealCard instance) => <String, dynamic>{
+  'card_no': instance.cardNo,
+  'ticker': instance.ticker,
+  'name': instance.name,
+  'choice': _$ChoiceEnumMap[instance.choice]!,
+  'R': instance.rCum,
+  'r': instance.r,
+  'alpha': instance.alpha,
+  'a': instance.a,
+  'points': instance.points,
+  'clue': instance.clue,
+  'story': instance.story,
+  'event': instance.event,
+  'company_id': instance.companyId,
 };
+
+const _$ChoiceEnumMap = {Choice.long: 'long', Choice.short: 'short', Choice.cash: 'cash'};
 
 _IdealChoice _$IdealChoiceFromJson(Map<String, dynamic> json) => _IdealChoice(
   cardNo: (json['card_no'] as num).toInt(),
   choice: $enumDecode(_$ChoiceEnumMap, json['choice']),
 );
 
-Map<String, dynamic> _$IdealChoiceToJson(_IdealChoice instance) =>
-    <String, dynamic>{
-      'card_no': instance.cardNo,
-      'choice': _$ChoiceEnumMap[instance.choice]!,
-    };
+Map<String, dynamic> _$IdealChoiceToJson(_IdealChoice instance) => <String, dynamic>{
+  'card_no': instance.cardNo,
+  'choice': _$ChoiceEnumMap[instance.choice]!,
+};
 
 _Ideal _$IdealFromJson(Map<String, dynamic> json) => _Ideal(
   choices: (json['choices'] as List<dynamic>)
@@ -83,21 +76,19 @@ Map<String, dynamic> _$IdealToJson(_Ideal instance) => <String, dynamic>{
   'score': instance.score,
 };
 
-_RevealTarget _$RevealTargetFromJson(Map<String, dynamic> json) =>
-    _RevealTarget(
-      key: json['key'] as String,
-      stars: (json['stars'] as num).toInt(),
-      score: (json['score'] as num).toDouble(),
-      persona: json['persona'] as String?,
-    );
+_RevealTarget _$RevealTargetFromJson(Map<String, dynamic> json) => _RevealTarget(
+  key: json['key'] as String,
+  stars: (json['stars'] as num).toInt(),
+  score: (json['score'] as num).toDouble(),
+  persona: json['persona'] as String?,
+);
 
-Map<String, dynamic> _$RevealTargetToJson(_RevealTarget instance) =>
-    <String, dynamic>{
-      'key': instance.key,
-      'stars': instance.stars,
-      'score': instance.score,
-      'persona': instance.persona,
-    };
+Map<String, dynamic> _$RevealTargetToJson(_RevealTarget instance) => <String, dynamic>{
+  'key': instance.key,
+  'stars': instance.stars,
+  'score': instance.score,
+  'persona': instance.persona,
+};
 
 _Reveal _$RevealFromJson(Map<String, dynamic> json) => _Reveal(
   sessionId: (json['session_id'] as num).toInt(),
