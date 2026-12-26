@@ -1,4 +1,4 @@
-# KAP — next run (when the API credits refill)
+# M.O.A.T. — next run (when the API credits refill)
 
 State on 2026-10-17: 11 decision dates, 160 sealed + 60 draft batches, 723 narratives passed,
 5 held in review, credits exhausted at $197.80. Everything below runs from the repo root with

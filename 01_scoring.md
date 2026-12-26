@@ -1,4 +1,4 @@
-# 01_scoring.md – KAP Spesifikasjon: Scoringmotoren
+# 01_scoring.md – M.O.A.T. Spesifikasjon: Scoringmotoren
 
 > **Dokumentserie (forslag til konvensjon, én spec per delsteg):**
 > `01_scoring` (dette) · `02_datamodell` · `03_data_pipeline` · `04_curator` · `05_api` · `06_frontend_gameloop` · `07_kartoteket` · `08_realtime`

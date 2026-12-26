@@ -74,7 +74,7 @@ def _section(title: str, system: str, schema: dict, items: list[tuple[str, str]]
 
 def build(conn) -> str:
     today = dt.date.today().isoformat()
-    doc = [f"# KAP — API handoff ({today})", "",
+    doc = [f"# M.O.A.T. — API handoff ({today})", "",
            "Each section is one task: the system prompt, the JSON schema the answer must follow, "
            "and one user message per item with every number already filled in. Item ids are the keys "
            "to write results back under.", ""]

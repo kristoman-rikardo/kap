@@ -1,4 +1,4 @@
-# 06_frontend_gameloop.md – KAP Spesifikasjon: Frontend & Game Loop (Flutter)
+# 06_frontend_gameloop.md – M.O.A.T. Spesifikasjon: Frontend & Game Loop (Flutter)
 
 > **Dokumentserie:** `01_scoring` ✓ · `02_datamodell` ✓ · `03_data_pipeline` ✓ · `04_curator` ✓ · `05_api` ✓ · **`06_frontend_gameloop` (dette)** · `07_kartoteket` · `08_realtime`
 > Dekker Flutter-appen for **MVP: Dagens Runde + vanlig Junior**. Manager, Kartoteket og Real-Time rammes inn lett (§16) og spec'es i egne revisjoner. Modellene/flyten speiler API-kontrakten i 05 §4 og reveal-kontrakten i 01 §7.

@@ -1,4 +1,4 @@
-# 03_data_pipeline.md – KAP Spesifikasjon: Data Pipeline & Ingest
+# 03_data_pipeline.md – M.O.A.T. Spesifikasjon: Data Pipeline & Ingest
 
 > **Dokumentserie:** `01_scoring` ✓ · `02_datamodell` ✓ · **`03_data_pipeline` (dette)** · `04_curator` · `05_api` · `06_frontend_gameloop` · `07_kartoteket` · `08_realtime`
 > Denne spec'en definerer hvordan domene A–D (02 §2) befolkes: henting fra FMP (`stable`), point-in-time-disiplin, transformasjon, AI-generering med leak-sjekk, datakvalitetsport, og orkestrering. Den er skrevet mot **verifisert** FMP-virkelighet (probet juni 2026; endepunktliste i 05 §7–§9), ikke antakelser. **Forutsetter Premium-abonnement** (begrunnet i §2).

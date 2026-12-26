@@ -9,7 +9,7 @@ class AppLocalizationsNb extends AppLocalizations {
   AppLocalizationsNb([String locale = 'nb']) : super(locale);
 
   @override
-  String get appTitle => 'KAP';
+  String get appTitle => 'M.O.A.T.';
 
   @override
   String get languageMenuTooltip => 'Språk';

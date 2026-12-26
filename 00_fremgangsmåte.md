@@ -1,4 +1,4 @@
-# 00_fremgangsmate.md – KAP: Fremgangsmåte (sjekkpunkt-drevet utvikling)
+# 00_fremgangsmate.md – M.O.A.T.: Fremgangsmåte (sjekkpunkt-drevet utvikling)
 
 > Hvordan vi beveger oss framover. Dette er ikke en *hva-skal-bygges*-liste (det er Instructions §7 + specene 01–08), men en **rekkefølge** der hvert ledd er en tilstand du kan **kjøre og se**. Målet i hele dokumentet er MVP: **Dagens Runde** (Junior, daglig).
 
@@ -22,7 +22,7 @@ Bygg: GitHub-repo, `.gitignore` (Python + Flutter), Python `venv`, kjør `flutte
 
 **CP 0.2 — Appen åpner seg** *(første ekte sjekkpunkt)*
 Bygg: `flutter create kap`, kjør på simulator/enhet, rydd boilerplate til én blank skjerm med apptittelen.
-✓ **Sjekkpunkt:** appen starter på telefonen/simulatoren og du ser KAP-skjermen. Ingen data, ingen logikk – bare at app-arkitekturen reiser seg.
+✓ **Sjekkpunkt:** appen starter på telefonen/simulatoren og du ser M.O.A.T.-skjermen. Ingen data, ingen logikk – bare at app-arkitekturen reiser seg.
 
 **CP 0.3 — API-serveren åpner seg**
 Bygg: FastAPI + `uvicorn`, ett `GET /health` → `{"status":"ok"}`.

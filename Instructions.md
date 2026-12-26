@@ -1,8 +1,8 @@
-# Instructions.md – Project: KAP
+# Instructions.md – Project: M.O.A.T.
 
 ## 1. Prosjektoversikt
 
-**KAP** (arbeidstittel, tidl. "Blind Monkeys") er en gamifisert finansapplikasjon designet for å lære brukere fundamental analyse ved å fjerne bias knyttet til selskapsnavn, ticker og hype.
+**M.O.A.T.** (My Own Analysis Triumphs, tidl. "KAP" og "Blind Monkeys") er en gamifisert finansapplikasjon designet for å lære brukere fundamental analyse ved å fjerne bias knyttet til selskapsnavn, ticker og hype.
 
 **Kjernekonsept:** Brukeren presenteres for anonymiserte "selskaps-kort" som inneholder nøkkeltall, bransje og makroøkonomisk kontekst fra en historisk periode. Brukeren tar aktive valg (Long, Short, Cash) basert på dataene alene og konkurrerer om alpha mot indeksen. I tillegg kommer **Kartoteket** – et ikke-anonymisert, swipebart bibliotek over børsnoterte selskaper som bygger bredde og dybde i selskapskunnskap.
 
@@ -278,7 +278,7 @@ Begrunnelse: Én polert loop slår fire halvferdige moduser. Manager, Real-Time 
 
 ## 8. Backlog & Åpne Spørsmål
 
-* **Navn:** «Blind Monkeys» refererer til Malkiels pilkastende aper – som er argumentet for at aksjeplukking *ikke* virker. Appens tese er motsatt: seleksjon er en lærbar ferdighet. Navnet ville undergravd verdiløftet. KAP er sterkere (kapital/kapittel). Endelig navn avgjøres før App Store-innsending.
+* **Navn:** «Blind Monkeys» refererer til Malkiels pilkastende aper – som er argumentet for at aksjeplukking *ikke* virker. Appens tese er motsatt: seleksjon er en lærbar ferdighet. Navnet ville undergravd verdiløftet. Arbeidstittelen fram til 2026-12-27 var KAP (kapital/kapittel). Navnet er nå **M.O.A.T.** (My Own Analysis Triumphs), etter «economic moat». Interne ID-er (`kap`-pakken, bundle-ID, `KAP_*`, `kap_migrations`) er ikke endret.
 * **Flutter vs React Native/Expo:** Avveiing mellom læringsverdi (Flutter) og fart via eksisterende React-kompetanse (RN). Avgjøres før Fase 4.
 * **Difficulty/ELO:** Curator får en vanskelighetsgrad (hvor «åpenbar» vinneren er, målt ved alpha-spredning); brukere rates, batches matches mot nivå.
 * **Ligaer & venner:** Ukentlige ligaer på Dagens Runde (Duolingo-modellen).

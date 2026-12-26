@@ -1,4 +1,4 @@
-# 07_kartoteket.md – KAP Spesifikasjon: Kartoteket (utforskningsmodus)
+# 07_kartoteket.md – M.O.A.T. Spesifikasjon: Kartoteket (utforskningsmodus)
 
 > **Dokumentserie:** `01_scoring` ✓ · `02_datamodell` ✓ · `03_data_pipeline` ✓ · `04_curator` ✓ · `05_api` ✓ · `06_frontend_gameloop` ✓ · **`07_kartoteket` (dette)** · `08_realtime`
 > Kartoteket er **v1.1** (Fase 7), men får et «frø» allerede i MVP (selskapssiden reveal lenker til, 05 §4.4 / 06 §10). Dette dokumentet spec'er den fulle modusen. Mye gjenbrukes fra 02 (`company_profiles`, `collections`, `decks`), 05 (endepunkter, segment/screener-funn) og 06 (swipe-rammen).

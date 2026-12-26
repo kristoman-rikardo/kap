@@ -1,11 +1,11 @@
-# 05_api.md – KAP Spesifikasjon: API-lag (KAPs eget API + ekstern data-API-bruk)
+# 05_api.md – M.O.A.T. Spesifikasjon: API-lag (M.O.A.T.s eget API + ekstern data-API-bruk)
 
 > **Dokumentserie:** `01_scoring` ✓ · `02_datamodell` ✓ · `03_data_pipeline` ✓ · `04_curator` ✓ · **`05_api` (dette)** · `06_frontend_gameloop` · `07_kartoteket` · `08_realtime`
-> To deler: **Del A** = KAPs eget API (FastAPI-laget Flutter-klienten kaller). **Del B** = hvordan KAP konsumerer den eksterne data-API-en (FMP `stable`), grunnet i de faktiske docsene (hentet juni 2026). Del B oppdaterer endepunkt-spesifikkene i 03 (som var v3-baserte søkegjetninger).
+> To deler: **Del A** = M.O.A.T.s eget API (FastAPI-laget Flutter-klienten kaller). **Del B** = hvordan M.O.A.T. konsumerer den eksterne data-API-en (FMP `stable`), grunnet i de faktiske docsene (hentet juni 2026). Del B oppdaterer endepunkt-spesifikkene i 03 (som var v3-baserte søkegjetninger).
 
 ---
 
-# DEL A — KAPs eget API (FastAPI)
+# DEL A — M.O.A.T.s eget API (FastAPI)
 
 ## 1. Designprinsipper
 
@@ -118,7 +118,7 @@ Selskapsdata for reveal-siden og Kartoteket (ikke-anonymisert *ved design* – 0
 
 * **Statuskoder:** `200` ok; `400` valideringsfeil (ugyldig `choice`, `Σweight>1`, ukjent `card_no`); `401` ugyldig/utløpt JWT; `404` ukjent batch/selskap; `409` daily alt spilt / batch ikke `live`; `429` rate limit; `5xx` internt.
 * **Feilkropp:** `{ "error": { "code": "DAILY_ALREADY_PLAYED", "message": "…", "detail": {…} } }` (maskinlesbar `code`).
-* **Rate limiting (KAPs egen, beskytter backend):** per `user_id`/IP, f.eks. token-bucket; submit strammere enn GET. Egen fra FMP-kvoten (Del B) – ingen FMP-kall i forespørselsløpet uansett.
+* **Rate limiting (M.O.A.T.s egen, beskytter backend):** per `user_id`/IP, f.eks. token-bucket; submit strammere enn GET. Egen fra FMP-kvoten (Del B) – ingen FMP-kall i forespørselsløpet uansett.
 * **CORS** for app-domenet; **input-validering** via Pydantic; **observability**: strukturert logging per rute (latens, status), aldri logg JWT/nøkler.
 * **Versjonering:** `/v1`. Reveal-kontrakten er låst mot 01 §7.
 
@@ -131,7 +131,7 @@ Selskapsdata for reveal-siden og Kartoteket (ikke-anonymisert *ved design* – 0
 ## 7. FMP-grunnlag
 
 * **Base:** `https://financialmodelingprep.com/stable/`. (v3-stiene er «legacy»; `stable` er gjeldende.)
-* **Auth:** API-nøkkel som header `apikey: <KEY>` (verifisert på Premium) *eller* query `?apikey=`. KAP bruker header i pipelinen; nøkkel kun i backend-miljø.
+* **Auth:** API-nøkkel som header `apikey: <KEY>` (verifisert på Premium) *eller* query `?apikey=`. M.O.A.T. bruker header i pipelinen; nøkkel kun i backend-miljø.
 * **Klient:** FMP-klienten i 03 §4.1 består (rate limiter 700/min < 750-taket, backoff på 429/5xx, `402 → PremiumGatedError`, `401 → AuthError`). Feilbody-format verifisert (`{"Error Message": …}` / `Restricted Endpoint …`).
 * **Felt-presisjon:** alle felt/stier under er **empirisk verifisert mot Premium (juni 2026)** – fullstendige svar og eksempelresponser i `fmp_api_questions.md`.
 

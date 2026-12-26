@@ -1,4 +1,4 @@
-"""Pydantic models for KAP API response contracts (05_api.md, 02 §8).
+"""Pydantic models for M.O.A.T. API response contracts (05_api.md, 02 §8).
 
 CP 1.1: only the anonymized daily-batch shape. Field names are snake_case to
 match the JSON in 05 §4.1; the Flutter freezed models (06 §4) mirror these.

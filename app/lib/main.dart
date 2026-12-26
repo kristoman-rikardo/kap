@@ -27,7 +27,7 @@ Future<void> main() async {
   runApp(KapApp(localeController: localeController));
 }
 
-/// Root of the KAP app.
+/// Root of the M.O.A.T. app.
 ///
 /// Opens on Hjem (streak, dagens tilstand, historikk); Dagens runde pushes
 /// from there. State management (Riverpod) and the full theme layer come

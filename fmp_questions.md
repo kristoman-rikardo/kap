@@ -1,4 +1,4 @@
-# FMP API – åpne spørsmål og verifiserte svar (for KAP-pipelinen)
+# FMP API – åpne spørsmål og verifiserte svar (for M.O.A.T.-pipelinen)
 
 > **Status:** Alle spørsmål besvart empirisk mot Premium-nøkkel, juni 2026.
 > **Metode:** Python-probe (`fmp_probe.py` + ad-hoc kall) mot `https://financialmodelingprep.com/stable/`.
@@ -49,7 +49,7 @@ acceptedDate: 2025-10-31 06:01:26  (tidsstempel — SEC accepterer typisk kl. 06
 ```
 **Implikasjon for pipeline:** Bruk `filingDate` som look-ahead-anker (dato-granularitet er nok).
 `acceptedDate` er mer presis men krever tidssone-omregning hvis man vil ha time-of-day presisjon
-(ikke nødvendig for daglig granularitet i KAP).
+(ikke nødvendig for daglig granularitet i M.O.A.T.).
 
 ---
 
@@ -185,7 +185,7 @@ selskaper som *forlot* S&P 500 siden 1957, inkludert de som ble delistet. Dette 
 survivorship-kilden for S&P 500-universet.
 
 Selskaper som aldri var i S&P 500 men som ble delistet (f.eks. small caps) dekkes *ikke* av
-denne kombinasjonen — men KAP MVP er avgrenset til S&P 500-universet, så dette er akseptabelt.
+denne kombinasjonen — men M.O.A.T. MVP er avgrenset til S&P 500-universet, så dette er akseptabelt.
 
 ---
 
@@ -402,7 +402,7 @@ Skjemaet er klart, men feature-en aktiveres først hvis en bedre datakilde tilby
 ---
 
 ### Q22 ⚪ As-reported vs standardiserte statements
-✅ Standardiserte statements har `filingDate` og `acceptedDate` — de holder for KAP.
+✅ Standardiserte statements har `filingDate` og `acceptedDate` — de holder for M.O.A.T.
 `*-as-reported`-endepunktene er ikke nødvendige i v1.
 
 ---
@@ -461,7 +461,7 @@ SPY: 234 rader for 1993, spenn: 1993-01-29 – 1993-12-31
 ```
 
 Full historikk siden 1993 er tilgjengelig via `from/to`. Dette bekrefter at SPY-proxyen
-dekker alle relevante batch-perioder for KAP (MVP: 2015–2020, med 5 års horisont → til 2025).
+dekker alle relevante batch-perioder for M.O.A.T. (MVP: 2015–2020, med 5 års horisont → til 2025).
 
 ---
 

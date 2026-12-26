@@ -1,4 +1,4 @@
-# 08_realtime.md – KAP Spesifikasjon: Real-Time Mode (løpende anonymisert portefølje)
+# 08_realtime.md – M.O.A.T. Spesifikasjon: Real-Time Mode (løpende anonymisert portefølje)
 
 > **Dokumentserie:** `01_scoring` ✓ · `02_datamodell` ✓ · `03_data_pipeline` ✓ · `04_curator` ✓ · `05_api` ✓ · `06_frontend_gameloop` ✓ · `07_kartoteket` ✓ · **`08_realtime` (dette)**
 > Den siste og mest ambisiøse modusen. **Scope-gated til sist** (Instructions §2C): dette er i praksis en egen app (løpende data, varsler, porteføljeforvaltning, anti-gaming), og bygges først når Junior + Kartoteket har bevist retention. Dokumentet er en forover-rettet, men konkret arkitektur. Bygger tungt på **01 §5** (scoring-skissen), **blind-pipelinen** (03/04 – anonymisering, point-in-time, leak-sjekk), og **02** (nye `rt_*`-tabeller).

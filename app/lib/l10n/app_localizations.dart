@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// Brand name, shown as-is in every locale.
   ///
   /// In en, this message translates to:
-  /// **'KAP'**
+  /// **'M.O.A.T.'**
   String get appTitle;
 
   /// No description provided for @languageMenuTooltip.

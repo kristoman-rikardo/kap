@@ -6,7 +6,7 @@ import '../models/decision.dart';
 import '../models/me_stats.dart';
 import '../models/reveal.dart';
 
-/// A non-2xx answer from the KAP API, mapped to the 05 §6 error envelope.
+/// A non-2xx answer from the M.O.A.T. API, mapped to the 05 §6 error envelope.
 ///
 /// The body is `{ "error": { "code", "message", "detail" } }` per the spec;
 /// the FastAPI default `{ "detail": "…" }` (what the backend emits for its
@@ -48,7 +48,7 @@ class AlreadyPlayedException extends KapApiException {
   final Reveal? reveal;
 }
 
-/// Thin HTTP client for the KAP backend.
+/// Thin HTTP client for the M.O.A.T. backend.
 ///
 /// CP 2.2: every request carries the Supabase JWT (05 §3); a 401 triggers one
 /// silent re-auth + retry before surfacing the error. CP 4.2: non-2xx answers

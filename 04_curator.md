@@ -1,4 +1,4 @@
-# 04_curator.md – KAP Spesifikasjon: The Curator (utvalg & seal)
+# 04_curator.md – M.O.A.T. Spesifikasjon: The Curator (utvalg & seal)
 
 > **Dokumentserie:** `01_scoring` ✓ · `02_datamodell` ✓ · `03_data_pipeline` ✓ · **`04_curator` (dette)** · `05_api` · `06_frontend_gameloop` · `07_kartoteket` · `08_realtime`
 > Curator er der alt møtes: den trekker batchens periode og fem kort fra det point-in-time-korrekte universet, beregner de pris-avhengige feltene og fasiten ved *seal*, fryser benchmark/risikofri, og forsegler resultatet som en uforanderlig batch. Dette dokumentet dekker **Junior Mode + Dagens Runde fullt**; Manager rammes inn som v1.2 (§12); Real-Time er 08.

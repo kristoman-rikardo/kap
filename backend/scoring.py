@@ -1,4 +1,4 @@
-"""The KAP scoring engine — 01_scoring.md as a pure function (CP 1.3).
+"""The M.O.A.T. scoring engine — 01_scoring.md as a pure function (CP 1.3).
 
 Junior Mode only for now (01 §3); Manager's portfolio scoring (01 §4) comes
 with its own phase. Everything here is deterministic and side-effect free:

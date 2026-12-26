@@ -1,7 +1,7 @@
 [project]
 name = "kap"
 version = "0.0.0"
-description = "KAP"
+description = "M.O.A.T."
 requires-python = ">=3.13"
 dependencies = [
     "anthropic>=1.14.0",

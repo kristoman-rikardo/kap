@@ -1,4 +1,4 @@
-"""KAP backend — FastAPI application.
+"""M.O.A.T. backend — FastAPI application.
 
 CP 2.3: the loop runs against the database. `/v1/daily` serves the live
 daily batch from game_batches/batch_cards, and submit scores from the frozen
@@ -52,7 +52,7 @@ from backend.scoring import (
     stars_earned,
 )
 
-app = FastAPI(title="KAP API", version="0.1.0")
+app = FastAPI(title="M.O.A.T. API", version="0.1.0")
 
 
 class ApiError(Exception):

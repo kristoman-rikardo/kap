@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "KAP",
+  "appTitle": "M.O.A.T.",
   "@appTitle": {"description": "Brand name, shown as-is in every locale."},
 
   "languageMenuTooltip": "Language",

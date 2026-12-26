@@ -1,3 +1,3 @@
-# kap
+# M.O.A.T.
 
-A new Flutter project.
+Flutter app for M.O.A.T. (My Own Analysis Triumphs). The Dart package is still named `kap`.

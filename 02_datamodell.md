@@ -1,4 +1,4 @@
-# 02_datamodell.md – KAP Spesifikasjon: Datamodell & Persistens
+# 02_datamodell.md – M.O.A.T. Spesifikasjon: Datamodell & Persistens
 
 > **Dokumentserie:** `01_scoring` ✓ · **`02_datamodell` (dette)** · `03_data_pipeline` · `04_curator` · `05_api` · `06_frontend_gameloop` · `07_kartoteket` · `08_realtime`
 > Denne spec'en definerer det fysiske skjemaet (PostgreSQL/Supabase), tidssemantikken som gjør spillet til en *ærlig* backtest, sikkerhetsgrensen som hindrer at fasiten lekker, og grensesnittene de andre specene skriver/leser mot. DDL her er ment som utgangspunkt for første migrasjon.

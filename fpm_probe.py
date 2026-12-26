@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-fmp_probe.py — Verifiser at FMP faktisk dekker KAPs dataintegritetskrav PÅ DIN tier.
+fmp_probe.py — Verifiser at FMP faktisk dekker M.O.A.T.s dataintegritetskrav PÅ DIN tier.
 
 Bruker FMPs /stable/-endepunkter (v3 ble legacy etter aug 2025).
 
@@ -149,7 +149,7 @@ def check_benchmark() -> None:
 
 
 def summary() -> None:
-    hdr("OPPSUMMERING — KAP-krav vs din plan")
+    hdr("OPPSUMMERING — M.O.A.T.-krav vs din plan")
     print("""
   Krav                  Status
   ──────────────────────────────────────────────────────────────────────

@@ -1,11 +1,11 @@
 {
-    "name": "kap",
-    "short_name": "kap",
+    "name": "M.O.A.T.",
+    "short_name": "M.O.A.T.",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Blind stock picking on real historical numbers.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
