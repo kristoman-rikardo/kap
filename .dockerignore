@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!uv.lock
+!backend/**
+backend/.env*
+backend/.local
+backend/.llm_cache
+backend/tests
+backend/devserver.py
+**/__pycache__

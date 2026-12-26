@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter only adds this to debug and profile builds. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="M.O.A.T."
         android:name="${applicationName}"
