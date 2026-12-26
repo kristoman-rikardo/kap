@@ -70,3 +70,6 @@ mise.local.toml
 logs/
 backend/.llm_cache/
 docs/handoff/
+
+# Local play data exported from the database (contains the answers)
+backend/.local/

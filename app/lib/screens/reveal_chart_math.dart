@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:fl_chart/fl_chart.dart';
-
 import '../models/reveal.dart';
 
 /// Pure chart math for the reveal screen (docs/reveal.md §3): no widgets, no
@@ -15,6 +13,9 @@ import '../models/reveal.dart';
 /// Both lines carry a deterministic "bridge" of noise seeded by the
 /// session id — zero at every segment boundary, so the boundary values and
 /// the end totals are always exact, no matter how the noise lands.
+/// One sample on a chart line: x in years, y the value of 100 invested.
+typedef ChartPoint = ({double x, double y});
+
 const int segmentCount = 5;
 const int samplesPerSegment = 12;
 const int totalSamplePoints = segmentCount * samplesPerSegment + 1;
@@ -94,7 +95,7 @@ List<double> _noiseFractions(int seed, double amplitude) {
 int _seed(int sessionId, int streamTag) => sessionId * 97 + streamTag;
 
 /// Full noisy path for "you", as chart spots (x = years, y = value of 100).
-List<FlSpot> youChartPath({
+List<ChartPoint> youChartPath({
   required List<RevealCard> cards,
   required double rm,
   required int horizonYears,
@@ -104,15 +105,15 @@ List<FlSpot> youChartPath({
   final noise = _noiseFractions(_seed(sessionId, _youStream), youNoiseFraction);
   return [
     for (var j = 0; j < totalSamplePoints; j++)
-      FlSpot(
-        horizonYears * j / (totalSamplePoints - 1),
-        _youTrendAt(growthRates, horizonYears, j) * (1 + noise[j]),
+      (
+        x: horizonYears * j / (totalSamplePoints - 1),
+        y: _youTrendAt(growthRates, horizonYears, j) * (1 + noise[j]),
       ),
   ];
 }
 
 /// Full noisy path for the index, as chart spots.
-List<FlSpot> indexChartPath({
+List<ChartPoint> indexChartPath({
   required double rm,
   required int horizonYears,
   required int sessionId,
@@ -123,9 +124,9 @@ List<FlSpot> indexChartPath({
   );
   return [
     for (var j = 0; j < totalSamplePoints; j++)
-      FlSpot(
-        horizonYears * j / (totalSamplePoints - 1),
-        _indexTrendAt(rm, horizonYears, j) * (1 + noise[j]),
+      (
+        x: horizonYears * j / (totalSamplePoints - 1),
+        y: _indexTrendAt(rm, horizonYears, j) * (1 + noise[j]),
       ),
   ];
 }

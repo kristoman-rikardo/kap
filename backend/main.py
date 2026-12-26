@@ -12,8 +12,10 @@ daily returns 409 DAILY_ALREADY_PLAYED with the existing reveal (05 §4.3,
 """
 
 import datetime as dt
+import os
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.auth import AuthError, current_user
@@ -53,6 +55,16 @@ from backend.scoring import (
 )
 
 app = FastAPI(title="M.O.A.T. API", version="0.1.0")
+
+# The web build runs on another origin than the API. Auth is a bearer token, not
+# a cookie, so an open default for localhost plus an explicit list is enough.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o for o in os.environ.get("MOAT_WEB_ORIGINS", "").split(",") if o],
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
 class ApiError(Exception):
@@ -318,6 +330,9 @@ def _build_reveal(
                 points=c.points,
                 clue=localize_text(
                     truth_by_no[c.card_no].clue, truth_by_no[c.card_no].clue_en, lang
+                ),
+                story=localize_text(
+                    truth_by_no[c.card_no].story, truth_by_no[c.card_no].story_en, lang
                 ),
                 event=(
                     None

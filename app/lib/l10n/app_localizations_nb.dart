@@ -15,12 +15,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get languageMenuTooltip => 'Språk';
 
   @override
-  String get languageEnglish => 'English';
-
-  @override
-  String get languageNorwegian => 'Norsk (bokmål)';
-
-  @override
   String get errorTitle => 'Noe gikk galt';
 
   @override
@@ -28,10 +22,10 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get errorNoDaily =>
-      'Ingen aktiv runde akkurat nå. Kom tilbake litt senere.';
+      'Det er ingen case i dag. Kom tilbake litt senere.';
 
   @override
-  String get errorDailyAlreadyPlayed => 'Du har allerede spilt dagens runde.';
+  String get errorDailyAlreadyPlayed => 'Du har allerede spilt dagens case.';
 
   @override
   String get errorGeneric => 'Noe gikk galt. Prøv igjen.';
@@ -41,52 +35,44 @@ class AppLocalizationsNb extends AppLocalizations {
       'Fikk ikke kontakt med serveren. Sjekk tilkoblingen og prøv igjen.';
 
   @override
-  String get choiceLong => 'Long';
+  String get choiceLong => 'Kjøp';
 
   @override
-  String get choiceShort => 'Undervekt';
+  String get choiceShort => 'Selg';
 
   @override
-  String get choiceCash => 'Kontanter';
+  String get choiceCash => 'Kontant';
 
   @override
-  String get homeStreakLabel => 'streak';
+  String get homeStreakLabel => 'på rad';
 
   @override
-  String get homeRoundsPlayedLabel => 'runder spilt';
+  String get homeTodayLabel => 'I dag';
 
   @override
-  String get homeTodayLabel => 'i dag';
-
-  @override
-  String get homeDailyRoundTitle => 'Dagens runde';
+  String get homeDailyRoundTitle => 'Dagens case';
 
   @override
   String homePlayedTodayMessage(String score) {
-    return 'Spilt i dag: $score poeng. Ny runde i morgen.';
+    return 'Du fikk $score poeng i dag. Ny case i morgen.';
   }
 
   @override
   String get homeNotPlayedMessage =>
-      'Fem anonymiserte selskaper. Velg long hvis du tror selskapet slår indeksen, undervekt hvis det henger etter, eller kontanter.';
+      'Fem ekte selskaper med sladdet navn. Hvilke slår markedet?';
 
   @override
-  String get homeSeeResultButton => 'Se resultatet';
+  String get homeSeeResultButton => 'Se dommen';
 
   @override
-  String get homePlayButton => 'Spill dagens runde';
+  String get homePlayButton => 'Åpne casen';
 
   @override
-  String get homeRecentRoundsTitle => 'Siste runder';
+  String get homeRecentRoundsTitle => 'Loggbok';
 
   @override
   String homeRoundNumber(int id) {
-    return 'runde #$id';
-  }
-
-  @override
-  String homeHitRate(String pct) {
-    return 'treff $pct';
+    return 'Case $id';
   }
 
   @override
@@ -95,59 +81,26 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
-  String dailyCardCounter(int current, int total) {
-    return 'Kort $current av $total';
-  }
+  String get dailyEmptyTitle => 'Ingen case i dag';
 
   @override
-  String get dailyIntroMarketLabel => 'Marked';
-
-  @override
-  String get dailyShortButton => 'Undervekt';
-
-  @override
-  String get dailyCashButton => 'Kontanter';
-
-  @override
-  String get dailyLongButton => 'Long';
-
-  @override
-  String get dailyEmptyTitle => 'Ingen runde i dag';
-
-  @override
-  String get dailyAlreadyPlayedTitle => 'Du har spilt dagens runde';
+  String get dailyAlreadyPlayedTitle => 'Du har spilt dagens case';
 
   @override
   String get dailyAlreadyPlayedMessage =>
-      'Resultatet er lagret. Ny runde i morgen.';
+      'Resultatet er lagret. Ny case i morgen.';
 
   @override
   String get dailyCheckAgainButton => 'Sjekk igjen';
 
   @override
-  String get revealChartTitle => 'Deg mot indeksen';
-
-  @override
-  String get revealAlphaCaption => 'gjennomsnittlig alpha på valgene dine';
-
-  @override
-  String revealChartYearLabel(int year) {
-    return 'år $year';
-  }
-
-  @override
   String revealLegendYouTotal(String pct) {
-    return 'Du $pct totalt';
+    return 'Du $pct';
   }
 
   @override
   String revealLegendIndexTotal(String pct) {
-    return 'Indeks $pct totalt';
-  }
-
-  @override
-  String revealScorePoints(String score) {
-    return '$score poeng';
+    return 'Indeksen $pct';
   }
 
   @override
@@ -156,56 +109,10 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
-  String revealCardLabel(int number) {
-    return 'Kort $number';
-  }
+  String get revealEventAcquired => 'Kjøpt opp av et annet selskap underveis.';
 
   @override
-  String revealItWas(String name, String ticker) {
-    return 'Det var $name ($ticker)';
-  }
-
-  @override
-  String revealYouPicked(String choice) {
-    return 'Du valgte $choice';
-  }
-
-  @override
-  String revealBestCall(String choice) {
-    return 'Fasit: $choice';
-  }
-
-  @override
-  String get revealCashAlsoFine => 'kontanter var også et greit valg her';
-
-  @override
-  String get revealEventAcquired => 'Oppkjøpt';
-
-  @override
-  String get revealEventDelisted => 'Avnotert';
-
-  @override
-  String revealPerYear(String pct) {
-    return '$pct/år';
-  }
-
-  @override
-  String revealStockLine(String returnPct, String alphaPct) {
-    return 'Aksjen: $returnPct/år · alpha $alphaPct/år';
-  }
-
-  @override
-  String get revealCashAvoidedLoss => '✓ Unngikk et tap';
-
-  @override
-  String get revealCashMissedGain => 'Gikk glipp av en oppgang';
-
-  @override
-  String get revealLevelsTitle => 'Nivåer å slå';
-
-  @override
-  String get revealStarsCaption =>
-      'Slå indeksen for én stjerne, Orakelet for to, og den heldige for tre.';
+  String get revealEventDelisted => 'Forsvant fra børsen underveis.';
 
   @override
   String get revealTargetIndex => 'Indeksen';
@@ -229,55 +136,16 @@ class AppLocalizationsNb extends AppLocalizations {
   String get revealPersonaGeneric => 'En som hadde flaks';
 
   @override
-  String get revealPlayAgainButton => 'Spill igjen';
+  String get capMega => 'Svært stort selskap';
 
   @override
-  String get revealBackButton => 'Tilbake';
+  String get capLarge => 'Stort selskap';
 
   @override
-  String revealFooterNote(String score) {
-    return 'Fasit på alle kort hadde gitt $score poeng. Fasiten er etterpåklokskap: kontanter kan være et godt valg før svaret er kjent, selv når det koster mot indeksen i etterkant.';
-  }
+  String get capMid => 'Mellomstort selskap';
 
   @override
-  String get cardSectionFundamentals => 'Nøkkeltall';
-
-  @override
-  String get cardSectionSituation => 'Situasjon';
-
-  @override
-  String get capMega => 'Mega cap';
-
-  @override
-  String get capLarge => 'Large cap';
-
-  @override
-  String get capMid => 'Mid cap';
-
-  @override
-  String get capSmall => 'Small cap';
-
-  @override
-  String get macroCellRatesLabel => 'Renter';
-
-  @override
-  String get macroCellInflationLabel => 'Inflasjon';
-
-  @override
-  String get macroCellGdpLabel => 'BNP';
-
-  @override
-  String get macroCellSectorLabel => 'Sektor';
-
-  @override
-  String macroRateCellValue(String level, String direction) {
-    return '$level, $direction';
-  }
-
-  @override
-  String macroChipRate(String level) {
-    return '$level rente';
-  }
+  String get capSmall => 'Lite selskap';
 
   @override
   String get metricPe => 'P/E';
@@ -286,7 +154,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get metricPs => 'P/S';
 
   @override
-  String get metricDebtEquity => 'Gjeld/EK';
+  String get metricDebtEquity => 'Gjeld / EK';
 
   @override
   String get metricGrossMargin => 'Bruttomargin';
@@ -298,13 +166,13 @@ class AppLocalizationsNb extends AppLocalizations {
   String get metricNetMargin => 'Nettomargin';
 
   @override
-  String get metricRoic => 'ROIC';
+  String get metricRoic => 'Kapitalavk.';
 
   @override
-  String get metricRevenueGrowth => 'Omsetningsvekst';
+  String get metricRevenueGrowth => 'Salgsvekst';
 
   @override
-  String get metricEpsGrowth => 'EPS-vekst';
+  String get metricEpsGrowth => 'Resultatvekst';
 
   @override
   String get metricPeNegative => 'neg.';
@@ -422,4 +290,183 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get sectorCoarseOther => 'Annet';
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dager på rad',
+      one: '1 dag på rad',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get soundOn => 'Slå på lyd';
+
+  @override
+  String get soundOff => 'Slå av lyd';
+
+  @override
+  String get waiting => 'Et øyeblikk …';
+
+  @override
+  String get leaveDesk => 'Gå ut';
+
+  @override
+  String get undoButton => 'Angre siste stempel';
+
+  @override
+  String get memoTitle => 'Markedet akkurat nå';
+
+  @override
+  String memoHold(int years) {
+    return 'Du holder på valgene i $years år. Kjøp de som slår markedsindeksen. Selg de som havner bak.';
+  }
+
+  @override
+  String get memoOpenButton => 'Åpne mappene';
+
+  @override
+  String caseNumber(int current, int total) {
+    return 'Mappe $current av $total';
+  }
+
+  @override
+  String get caseNameHidden => 'Navnet er sladdet';
+
+  @override
+  String get groupPrice => 'Pris og gjeld';
+
+  @override
+  String get groupProfit => 'Marginer';
+
+  @override
+  String get groupGrowth => 'Avkastning og vekst';
+
+  @override
+  String get meaningHint => 'Viser hva tallet betyr';
+
+  @override
+  String get meaningPe =>
+      'Hva kjøperne betaler for én krone i årlig overskudd. Rundt 15 er vanlig. Over 30 venter folk seg mye. «neg.» betyr at selskapet gikk med tap.';
+
+  @override
+  String get meaningPs =>
+      'Hva kjøperne betaler for én krone i årlig salg. Selskaper med høye marginer koster naturlig nok mer.';
+
+  @override
+  String get meaningDebt =>
+      'Gjeld per krone eierne har i selskapet. Over 2 er mye, og svir når renta stiger. Under null betyr mer gjeld enn verdier.';
+
+  @override
+  String get meaningGross =>
+      'Det som er igjen av hvert salg når varen er laget. Høyt tall betyr ofte at kundene har få alternativer.';
+
+  @override
+  String get meaningOperating =>
+      'Det som er igjen av hvert salg når hele driften er betalt, før renter og skatt. Over 15 % er sterkt.';
+
+  @override
+  String get meaningNet =>
+      'Det som er igjen av hvert salg til eierne når alt er betalt.';
+
+  @override
+  String get meaningRoic =>
+      'Årlig overskudd på pengene som er satt inn i driften. Over 15 % er det Buffett ser etter. Under 7 % lønner det seg knapt.';
+
+  @override
+  String get meaningRevenue =>
+      'Hvor fort salget vokste per år de siste tre årene. Oppkjøp teller også med.';
+
+  @override
+  String get meaningEps =>
+      'Hvor fort overskuddet per aksje vokste per år de siste tre årene. En strek betyr at det var tap i starten eller slutten.';
+
+  @override
+  String climateLine(
+    String level,
+    String direction,
+    String inflation,
+    String gdp,
+    String mood,
+  ) {
+    return 'Renta er $level og $direction. Inflasjonen er $inflation. Økonomien er $gdp. Stemningen i sektoren: $mood.';
+  }
+
+  @override
+  String get revealSkip => 'Hopp til dommen';
+
+  @override
+  String get revealYearsTo => 'til';
+
+  @override
+  String get revealStockRow => 'Aksjen';
+
+  @override
+  String get revealIndexRow => 'Indeksen';
+
+  @override
+  String get revealNextButton => 'Neste mappe';
+
+  @override
+  String get revealVerdictButton => 'Se dommen';
+
+  @override
+  String get outcomeBuyRight => 'Den slo indeksen. Godt kjøp.';
+
+  @override
+  String get outcomeBuyWrong => 'Den havnet bak indeksen. Dårlig kjøp.';
+
+  @override
+  String get outcomeSellRight => 'Den tapte mot indeksen. Riktig å selge.';
+
+  @override
+  String get outcomeSellRightRose =>
+      'Den steg, men mindre enn indeksen. Riktig å selge.';
+
+  @override
+  String get outcomeSellWrong => 'Den slo indeksen. Solgt for tidlig.';
+
+  @override
+  String get outcomeCashGood => 'Kontanter slo indeksen denne gangen.';
+
+  @override
+  String get outcomeCashSaved =>
+      'Du slapp unna et tap, men indeksen gjorde det bedre enn kontanter.';
+
+  @override
+  String get outcomeCashMissed => 'Indeksen gjorde det bedre enn kontanter.';
+
+  @override
+  String get verdictTitle => 'Dommen';
+
+  @override
+  String get standingsYou => 'Du';
+
+  @override
+  String get moatAchieved => 'M.O.A.T. oppnådd';
+
+  @override
+  String starsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stjerner',
+      one: '1 stjerne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String companyLine(String choice, String pct) {
+    return '$choice. Aksjen gikk $pct.';
+  }
+
+  @override
+  String get verdictDone => 'Tilbake til pulten';
+
+  @override
+  String get disclaimer => 'Ekte historie, lekepenger. Ikke investeringsråd.';
 }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../models/daily_batch.dart';
 import '../models/decision.dart';
 import '../models/me_stats.dart';
@@ -113,7 +114,7 @@ class ApiClient {
   /// Dev default. The iOS simulator and the macOS desktop build both reach the
   /// host machine at `127.0.0.1`. An Android emulator would use `10.0.2.2`, and
   /// a physical device would need the Mac's LAN IP — handled when we get there.
-  static const String defaultBaseUrl = 'http://127.0.0.1:8000';
+  static const String defaultBaseUrl = kApiBaseUrl;
 
   final Dio _dio;
 
@@ -148,8 +149,12 @@ class ApiClient {
 
   /// Fetches streak, history and today's played-state (05 §4.5).
   Future<MeStats> getStats() async {
-    final response = await _dio.get<Map<String, dynamic>>('/v1/me/stats');
-    return MeStats.fromJson(response.data!);
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/v1/me/stats');
+      return MeStats.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
   }
 
   /// Submits the round's choices and returns the reveal — the only way the

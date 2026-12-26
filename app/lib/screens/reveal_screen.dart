@@ -1,6 +1,5 @@
-import 'dart:math' as math;
+import 'dart:async';
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -8,720 +7,657 @@ import '../l10n/code_labels.dart';
 import '../l10n/number_format.dart';
 import '../models/choice.dart';
 import '../models/reveal.dart';
+import '../services/sfx.dart';
+import '../theme/moat.dart';
+import '../widgets/desk.dart';
+import '../widgets/redaction.dart';
+import '../widgets/stamp.dart';
 import 'reveal_chart_math.dart';
 
-/// The reveal — the only place truth (names, alpha, points) is shown (06 §10).
-///
-/// Order follows the truth-layer-first principle (01 §3.2: alpha is the truth
-/// layer, points are the game layer): first you vs the index as a chart, then
-/// the compact game score, then the per-card flips — each carrying its own
-/// fasit so the lesson sits next to the outcome. Outcome colour (green/red)
-/// is deliberately allowed here and only here (06 §1/§14).
-class RevealView extends StatelessWidget {
-  const RevealView({
+/// The reveal, file by file, then the verdict. The only place truth is shown
+/// (06 §10), and the only place green and red mean anything.
+class RevealFlow extends StatefulWidget {
+  const RevealFlow({super.key, required this.reveal, required this.onClose, this.dailyDate});
+
+  final Reveal reveal;
+  final String? dailyDate;
+  final VoidCallback onClose;
+
+  @override
+  State<RevealFlow> createState() => _RevealFlowState();
+}
+
+class _RevealFlowState extends State<RevealFlow> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = widget.reveal.cards;
+    if (_index >= cards.length) {
+      return VerdictView(
+        reveal: widget.reveal,
+        dailyDate: widget.dailyDate,
+        onClose: widget.onClose,
+        fresh: true,
+      );
+    }
+    return RevealFile(
+      key: ValueKey(_index),
+      reveal: widget.reveal,
+      card: cards[_index],
+      total: cards.length,
+      onNext: () {
+        Sfx.play('paper');
+        setState(() => _index++);
+      },
+      onSkip: () => setState(() => _index = cards.length),
+    );
+  }
+}
+
+/// One file opening: wait, ink lifts, years roll, result lands.
+class RevealFile extends StatefulWidget {
+  const RevealFile({
     super.key,
     required this.reveal,
-    this.onReplay,
-    this.onClose,
-  });
-
-  final Reveal reveal;
-
-  /// «Spill igjen» — only offered for practice rounds. The daily round is one
-  /// attempt per user (05 §4.1), so the daily reveal passes null here.
-  final VoidCallback? onReplay;
-
-  /// «Tilbake» — shown when there is nothing to replay.
-  final VoidCallback? onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final idealByCard = {
-      for (final c in reveal.ideal.choices) c.cardNo: c.choice,
-    };
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _ChartCard(reveal: reveal),
-        const SizedBox(height: 12),
-        _ScoreStrip(reveal: reveal),
-        const SizedBox(height: 12),
-        _LevelsCard(reveal: reveal),
-        const SizedBox(height: 16),
-        for (final (i, card) in reveal.cards.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _FlipTile(
-              delay: Duration(milliseconds: 250 + 350 * i),
-              card: card,
-              idealChoice: idealByCard[card.cardNo],
-            ),
-          ),
-        _PerfectRoundNote(reveal: reveal),
-        const SizedBox(height: 24),
-        if (onReplay != null)
-          Center(
-            child: FilledButton(
-              onPressed: onReplay,
-              child: Text(l10n.revealPlayAgainButton),
-            ),
-          )
-        else if (onClose != null)
-          Center(
-            child: FilledButton.tonal(
-              onPressed: onClose,
-              child: Text(l10n.revealBackButton),
-            ),
-          ),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
-/// Reveal is where outcome colour lives. Green has no Material 3 scheme slot,
-/// so the pair is defined once here (moves to theme tokens with 06 §14).
-Color _outcomeColor(BuildContext context, double value) {
-  if (value == 0) return Theme.of(context).colorScheme.onSurfaceVariant;
-  return value > 0
-      ? const Color(0xFF2E7D32)
-      : Theme.of(context).colorScheme.error;
-}
-
-/// You vs the index over the horizon — the first thing the player sees.
-///
-/// Junior has no weighting, so "your portfolio" is the equal-weight reading of
-/// the five choices: the index return plus the average alpha contribution
-/// (mean of a_i, 01 §3.1). Real daily series replace this stylized compounding
-/// when the pipeline lands.
-class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.reveal});
-
-  final Reveal reveal;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final format = AppNumberFormat(Localizations.localeOf(context).toString());
-    final b = reveal.benchmark;
-    final meanA =
-        reveal.cards.fold(0.0, (sum, c) => sum + c.a) / reveal.cards.length;
-    final years = reveal.horizonYears;
-    final youColor = _outcomeColor(context, meanA);
-    final indexColor = theme.colorScheme.onSurfaceVariant;
-
-    // Segment-by-segment compounding + deterministic bridge noise
-    // (docs/reveal.md §3), not the old smooth 100·(1+r)^t curve.
-    final growthRates = segmentGrowthRates(reveal.cards, b.rm);
-    final youEnd = youEndValue(growthRates, years);
-    final indexEnd = indexEndValue(b.rm, years);
-    final youSpots = youChartPath(
-      cards: reveal.cards,
-      rm: b.rm,
-      horizonYears: years,
-      sessionId: reveal.sessionId,
-    );
-    final indexSpots = indexChartPath(
-      rm: b.rm,
-      horizonYears: years,
-      sessionId: reveal.sessionId,
-    );
-    final boundaryYears = segmentBoundaryYears(years);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.revealChartTitle, style: theme.textTheme.labelLarge),
-          const SizedBox(height: 2),
-          Text(
-            l10n.revealPerYear(format.signedPercent(meanA)),
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: youColor,
-            ),
-          ),
-          Text(
-            l10n.revealAlphaCaption,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 160,
-            child: LineChart(
-              LineChartData(
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (v) => FlLine(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.4,
-                    ),
-                    strokeWidth: 1,
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(),
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 1,
-                      reservedSize: 26,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          l10n.revealChartYearLabel(value.toInt()),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                lineTouchData: const LineTouchData(enabled: false),
-                extraLinesData: ExtraLinesData(
-                  verticalLines: [
-                    for (final x in boundaryYears)
-                      VerticalLine(
-                        x: x,
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                        strokeWidth: 1,
-                      ),
-                  ],
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: indexSpots,
-                    color: indexColor,
-                    barWidth: 2,
-                    dashArray: [6, 4],
-                    dotData: const FlDotData(show: false),
-                  ),
-                  LineChartBarData(
-                    spots: youSpots,
-                    color: youColor,
-                    barWidth: 3,
-                    dotData: const FlDotData(show: false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 16,
-            children: [
-              _LegendEntry(
-                color: youColor,
-                label: l10n.revealLegendYouTotal(
-                  format.signedPercent(youEnd / 100.0 - 1.0),
-                ),
-              ),
-              _LegendEntry(
-                color: indexColor,
-                label: l10n.revealLegendIndexTotal(
-                  format.signedPercent(indexEnd / 100.0 - 1.0),
-                ),
-                dashed: true,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LegendEntry extends StatelessWidget {
-  const _LegendEntry({
-    required this.color,
-    required this.label,
-    this.dashed = false,
-  });
-
-  final Color color;
-  final String label;
-  final bool dashed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 14,
-          height: 3,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The game-layer score, demoted to a compact strip under the chart
-/// (points are the squashed play-number; alpha above is the truth).
-class _ScoreStrip extends StatelessWidget {
-  const _ScoreStrip({required this.reveal});
-
-  final Reveal reveal;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final format = AppNumberFormat(Localizations.localeOf(context).toString());
-    final hitRate = reveal.hitRate;
-    final parts = [
-      l10n.revealScorePoints(format.signedDecimal(reveal.score)),
-      if (hitRate != null) l10n.homeHitRate(format.percent(hitRate)),
-      if (reveal.bonus > 0)
-        l10n.revealPerfectRoundBonus(format.decimal(reveal.bonus, decimals: 0)),
-    ];
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.sports_esports_outlined,
-            size: 18,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              parts.join('  ·  '),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The three levels to beat (docs/reveal.md §2): the index, the Oracle, and
-/// a rotating lucky persona, each worth one more star than the last. Hidden
-/// entirely for a payload from before targets existed (`targets` empty) so
-/// an old cached reveal still renders cleanly.
-class _LevelsCard extends StatelessWidget {
-  const _LevelsCard({required this.reveal});
-
-  final Reveal reveal;
-
-  @override
-  Widget build(BuildContext context) {
-    if (reveal.targets.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final format = AppNumberFormat(Localizations.localeOf(context).toString());
-    final targets = [...reveal.targets]
-      ..sort((a, b) => a.stars.compareTo(b.stars));
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.revealLevelsTitle,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              _StarRow(filled: reveal.stars, total: 3, size: 20),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.revealStarsCaption,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final target in targets)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: _LevelRow(target: target, reveal: reveal, format: format),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One row: the target's star count, who it is, its target score, and
-/// whether this round's score strictly beat it (docs/reveal.md §2).
-class _LevelRow extends StatelessWidget {
-  const _LevelRow({required this.target, required this.reveal, required this.format});
-
-  final RevealTarget target;
-  final Reveal reveal;
-  final AppNumberFormat format;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final beaten = reveal.score > target.score;
-    final scoreText = l10n.homeScorePointsShort(
-      format.decimal(target.score, decimals: 0),
-    );
-    return Row(
-      children: [
-        _StarRow(filled: target.stars, total: 3, size: 13),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            revealTargetLabel(l10n, target),
-            style: theme.textTheme.bodyMedium,
-          ),
-        ),
-        Text(
-          beaten ? '$scoreText ✓' : scoreText,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: beaten ? FontWeight.w700 : FontWeight.w400,
-            color: beaten
-                ? _outcomeColor(context, 1)
-                : theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// [filled] of [total] stars, filled left to right — used both for the
-/// round's earned stars and for a level's star count.
-class _StarRow extends StatelessWidget {
-  const _StarRow({required this.filled, required this.total, this.size = 18});
-
-  final int filled;
-  final int total;
-  final double size;
-
-  static const _starColor = Color(0xFFF2A900);
-
-  @override
-  Widget build(BuildContext context) {
-    final emptyColor = Theme.of(context).colorScheme.outlineVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < total; i++)
-          Icon(
-            i < filled ? Icons.star_rounded : Icons.star_outline_rounded,
-            size: size,
-            color: i < filled ? _starColor : emptyColor,
-          ),
-      ],
-    );
-  }
-}
-
-/// One revealed card: starts face-down, flips up after [delay].
-class _FlipTile extends StatefulWidget {
-  const _FlipTile({
-    required this.delay,
     required this.card,
-    required this.idealChoice,
+    required this.total,
+    required this.onNext,
+    required this.onSkip,
   });
 
-  final Duration delay;
+  final Reveal reveal;
   final RevealCard card;
-  final Choice? idealChoice;
+  final int total;
+  final VoidCallback onNext;
+  final VoidCallback onSkip;
 
   @override
-  State<_FlipTile> createState() => _FlipTileState();
+  State<RevealFile> createState() => _RevealFileState();
 }
 
-class _FlipTileState extends State<_FlipTile>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 500),
+    duration: const Duration(milliseconds: 2700),
   );
-  late final Animation<double> _flip = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeInOutCubic,
-  );
+  final List<Timer> _cues = [];
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(widget.delay, () {
-      if (mounted) _controller.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (calmMotion(context)) {
+        _c.value = 1;
+        return;
+      }
+      _c.forward();
+      void cue(double at, String sound, [double volume = 0.7]) => _cues.add(
+        Timer(_c.duration! * at, () => Sfx.play(sound, volume: volume)),
+      );
+      cue(0.16, 'tick', 0.4);
+      cue(0.22, 'tick', 0.45);
+      cue(0.28, 'tick', 0.5);
+      cue(0.33, 'wipe', 0.6);
+      for (var i = 0; i < 7; i++) {
+        cue(0.50 + i * 0.03, 'tick', 0.35);
+      }
+      cue(0.80, widget.card.points > 0 ? 'good' : 'bad');
+      _cues.add(Timer(_c.duration! * 0.80, Sfx.thump));
+    });
+  }
+
+  void _stopCues() {
+    for (final t in _cues) {
+      t.cancel();
+    }
+    _cues.clear();
+  }
+
+  @override
+  void dispose() {
+    _stopCues();
+    _c.dispose();
+    super.dispose();
+  }
+
+  double _span(double from, double to, [Curve curve = Curves.linear]) =>
+      curve.transform(((_c.value - from) / (to - from)).clamp(0.0, 1.0));
+
+  void _tap() {
+    if (_c.value < 0.8) {
+      _stopCues();
+      Sfx.play(widget.card.points > 0 ? 'good' : 'bad');
+      _c.value = 1;
+    } else {
+      widget.onNext();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    final card = widget.card;
+    final r = widget.reveal;
+    final start = DateTime.parse(r.decisionDate).year;
+    final last = card.cardNo == widget.total;
+    return Column(
+      children: [
+        SizedBox(
+          height: 46,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [QuietLink(label: l.revealSkip, onTap: widget.onSkip)],
+          ),
+        ),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _tap,
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (context, _) {
+                    final enter = _span(0, 0.13, Curves.easeOutBack);
+                    final ink = _span(0.33, 0.47, Curves.easeInOut);
+                    final years = _span(0.50, 0.74);
+                    final land = _span(0.80, 0.84, Curves.easeIn);
+                    return Transform.translate(
+                      offset: Offset(0, (1 - enter) * 500),
+                      child: PaperSheet(
+                        seed: card.cardNo * 31 + 5,
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l.caseNumber(card.cardNo, widget.total),
+                                  style: Moat.mono(13, bold: true, color: Moat.inkSoft),
+                                ),
+                                const Spacer(),
+                                StampMark(
+                                  text: choiceLabel(l, card.choice),
+                                  color: choiceInk(card.choice),
+                                  size: 20,
+                                  angle: 0.07,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Redacted(
+                                progress: ink,
+                                child: Text(card.name, style: Moat.serif(31, weight: 650, height: 1.08)),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            // Hidden until the wheels turn: the period is part of the answer.
+                            Opacity(
+                              opacity: years > 0 ? 1 : 0,
+                              child: Row(children: [
+                                RollingYear(year: start, t: years),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: Text(l.revealYearsTo, style: Moat.serif(18, color: Moat.inkSoft)),
+                                ),
+                                RollingYear(year: start + r.horizonYears, t: years),
+                              ]),
+                            ),
+                            const SizedBox(height: 18),
+                            Opacity(
+                              opacity: land,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _Ledger(l.revealStockRow, f.signedPercent(card.rCum, decimals: 0), bold: true),
+                                  _Ledger(l.revealIndexRow, f.signedPercent(r.benchmark.rmCum, decimals: 0)),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          outcomeLine(l, card),
+                                          style: Moat.serif(19, height: 1.25),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Transform.scale(
+                                        scale: 1.9 - 0.9 * land,
+                                        child: StampMark(
+                                          text: f.signedDecimal(card.points),
+                                          color: Moat.outcome(card.points),
+                                          size: 30,
+                                          seed: card.cardNo,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(card.clue, style: Moat.serif(17, italic: true, color: Moat.inkSoft)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16, top: 6),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => CardButton(
+              label: last ? l.revealVerdictButton : l.revealNextButton,
+              onPressed: _c.value < 0.84 ? null : widget.onNext,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Ledger extends StatelessWidget {
+  const _Ledger(this.label, this.value, {this.bold = false});
+
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Moat.paperEdge, width: 1.2))),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: Moat.serif(18))),
+        Text(value, style: Moat.mono(20, bold: bold)),
+      ],
+    ),
+  );
+}
+
+/// What happened, in one sentence that names the call and why it paid or not.
+String outcomeLine(AppLocalizations l, RevealCard c) {
+  if (c.choice == Choice.cash) {
+    if (c.points > 0) return l.outcomeCashGood;
+    return c.rCum < 0 ? l.outcomeCashSaved : l.outcomeCashMissed;
+  }
+  final beat = c.alpha > 0;
+  if (c.choice == Choice.long) return beat ? l.outcomeBuyRight : l.outcomeBuyWrong;
+  if (beat) return l.outcomeSellWrong;
+  return c.rCum > 0 ? l.outcomeSellRightRose : l.outcomeSellRight;
+}
+
+/// The verdict sheet. Also what a returning player sees for a played round.
+class VerdictView extends StatefulWidget {
+  const VerdictView({
+    super.key,
+    required this.reveal,
+    required this.onClose,
+    this.dailyDate,
+    this.fresh = false,
+  });
+
+  final Reveal reveal;
+  final String? dailyDate;
+  final VoidCallback onClose;
+
+  /// True right after the reveal: count up, land the stamp, make a sound.
+  final bool fresh;
+
+  @override
+  State<VerdictView> createState() => _VerdictViewState();
+}
+
+class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1700),
+    value: widget.fresh ? 0 : 1,
+  );
+  Timer? _cue;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.fresh) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (calmMotion(context)) {
+        _c.value = 1;
+        return;
+      }
+      _c.forward();
+      Sfx.play('printer', volume: 0.5);
+      if (widget.reveal.stars >= 2) {
+        _cue = Timer(_c.duration! * 0.72, () {
+          Sfx.play('moat');
+          Sfx.thump();
+        });
+      }
     });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _cue?.cancel();
+    _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _flip,
-      builder: (context, _) {
-        final showingBack = _flip.value < 0.5;
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.0012)
-            ..rotateX(_flip.value * math.pi),
-          child: showingBack
-              ? _TileFaceDown(cardNo: widget.card.cardNo)
-              // The face-up side renders inside a half-turned parent, so it
-              // gets its own half-turn to read upright.
-              : Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()..rotateX(math.pi),
-                  child: _TileFaceUp(
-                    card: widget.card,
-                    idealChoice: widget.idealChoice,
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    final r = widget.reveal;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
+      children: [
+        PaperSheet(
+          seed: r.sessionId,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final count = Curves.easeOutCubic.transform((_c.value / 0.6).clamp(0, 1));
+              final land = Curves.easeIn.transform(((_c.value - 0.68) / 0.06).clamp(0, 1));
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l.verdictTitle, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
+                      const SizedBox(height: 4),
+                      Text(
+                        l.homeScorePointsShort(f.signedDecimal(r.score * count)),
+                        style: Moat.mono(40, bold: true, color: Moat.outcome(r.score), height: 1.15),
+                      ),
+                      if (r.bonus > 0)
+                        Text(
+                          l.revealPerfectRoundBonus(f.decimal(r.bonus, decimals: 0)),
+                          style: Moat.serif(16, italic: true, color: Moat.inkSoft),
+                        ),
+                      const SizedBox(height: 14),
+                      Standings(reveal: r),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        height: 128,
+                        child: CustomPaint(painter: _InkChart(r, _c.value)),
+                      ),
+                      const SizedBox(height: 6),
+                      _ChartKey(reveal: r),
+                    ],
                   ),
-                ),
-        );
-      },
-    );
-  }
-}
-
-class _TileFaceDown extends StatelessWidget {
-  const _TileFaceDown({required this.cardNo});
-
-  final int cardNo;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    return Container(
-      width: double.infinity,
-      height: 96,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        l10n.revealCardLabel(cardNo),
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: theme.colorScheme.onPrimaryContainer,
-        ),
-      ),
-    );
-  }
-}
-
-class _TileFaceUp extends StatelessWidget {
-  const _TileFaceUp({required this.card, required this.idealChoice});
-
-  final RevealCard card;
-  final Choice? idealChoice;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final format = AppNumberFormat(Localizations.localeOf(context).toString());
-    final pointsColor = _outcomeColor(context, card.points);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.revealItWas(card.name, card.ticker),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                format.signedDecimal(card.points),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: pointsColor,
-                ),
-              ),
-            ],
+                  if (r.stars >= 2)
+                    Positioned(
+                      right: -4,
+                      top: 6,
+                      child: Opacity(
+                        opacity: land,
+                        child: Transform.scale(
+                          scale: 2.2 - 1.2 * land,
+                          child: StampMark(text: l.moatAchieved, color: Moat.forest, size: 17, angle: 0.1, seed: 9),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _Tag(text: l10n.revealYouPicked(choiceLabel(l10n, card.choice))),
-              ..._fasitTags(context, l10n),
-              Text(
-                l10n.revealStockLine(
-                  format.signedPercent(card.r),
-                  format.signedPercent(card.alpha),
-                ),
-                style: theme.textTheme.bodySmall,
-              ),
-              if (card.event != null)
-                _Tag(
-                  text: card.event == 'acquired'
-                      ? l10n.revealEventAcquired
-                      : l10n.revealEventDelisted,
-                  emphasized: true,
-                ),
-              ..._cashTags(l10n),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            card.clue,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontStyle: FontStyle.italic,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The optimal call, shown on the card itself so the lesson lands where the
-  /// outcome is. Cash is named as a valid alternative when the stock actually
-  /// fell (01 §8's two-way cash nuance) — alpha-wise short beat it, but
-  /// capital preservation was a defensible call.
-  List<Widget> _fasitTags(BuildContext context, AppLocalizations l10n) {
-    final ideal = idealChoice;
-    if (ideal == null) return const [];
-    final hit = card.choice == ideal;
-    final cashWasDecent = card.rCum < 0 && card.choice != Choice.cash;
-    return [
-      _Tag(
-        text: '${l10n.revealBestCall(choiceLabel(l10n, ideal))}${hit ? ' ✓' : ''}',
-        emphasized: true,
-        outline: hit ? _outcomeColor(context, 1) : null,
-      ),
-      if (cashWasDecent) _Tag(text: l10n.revealCashAlsoFine),
-    ];
-  }
-
-  /// Cash gets a psychological marker separate from its (alpha) score:
-  /// avoided a real loss vs missed a rise (01 §3.2 / 06 §10).
-  List<Widget> _cashTags(AppLocalizations l10n) {
-    if (card.choice != Choice.cash) return const [];
-    return [
-      card.rCum < 0
-          ? _Tag(text: l10n.revealCashAvoidedLoss, emphasized: true)
-          : _Tag(text: l10n.revealCashMissedGain),
-    ];
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.text, this.emphasized = false, this.outline});
-
-  final String text;
-  final bool emphasized;
-  final Color? outline;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: emphasized
-            ? theme.colorScheme.secondaryContainer
-            : theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: outline ?? theme.colorScheme.outlineVariant,
-          width: outline == null ? 1 : 1.5,
         ),
-      ),
-      child: Text(
-        text,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: emphasized
-              ? theme.colorScheme.onSecondaryContainer
-              : theme.colorScheme.onSurfaceVariant,
+        const SizedBox(height: 18),
+        for (final c in r.cards)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _CompanyLine(card: c, reveal: r),
+          ),
+        const SizedBox(height: 14),
+        Center(child: CardButton(label: l.verdictDone, onPressed: widget.onClose)),
+        const SizedBox(height: 14),
+        Text(
+          l.disclaimer,
+          textAlign: TextAlign.center,
+          style: Moat.serif(14, color: Moat.paper.withValues(alpha: 0.8)),
         ),
-      ),
+      ],
     );
   }
 }
 
-/// Footer: what a perfect round was worth, plus the ex-ante cash lesson that
-/// must accompany any hindsight framing (01 §8).
-class _PerfectRoundNote extends StatelessWidget {
-  const _PerfectRoundNote({required this.reveal});
+/// Who you beat: the three levels and you, best first.
+class Standings extends StatelessWidget {
+  const Standings({super.key, required this.reveal});
 
   final Reveal reveal;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final format = AppNumberFormat(Localizations.localeOf(context).toString());
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Text(
-        l10n.revealFooterNote(format.signedDecimal(reveal.ideal.score)),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          height: 1.4,
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    final rows = <(String, double, int?)>[
+      for (final t in reveal.targets) (revealTargetLabel(l, t), t.score, t.stars),
+      (l.standingsYou, reveal.score, null),
+    ]..sort((a, b) {
+        final by = b.$2.compareTo(a.$2);
+        // A level must be strictly beaten, so on a tie the level stays above.
+        return by != 0 ? by : (a.$3 == null ? 1 : -1);
+      });
+    return Column(
+      children: [
+        for (final (name, score, stars) in rows)
+          Container(
+            color: stars == null ? Moat.folder.withValues(alpha: 0.55) : null,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 50,
+                  child: stars == null
+                      ? null
+                      : Stars(count: stars, lit: reveal.score > score, size: 14),
+                ),
+                Expanded(child: Text(name, style: Moat.serif(17.5, weight: stars == null ? 700 : 400, height: 1.15))),
+                const SizedBox(width: 8),
+                Text(f.signedDecimal(score), style: Moat.mono(16, bold: stars == null)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class Stars extends StatelessWidget {
+  const Stars({super.key, required this.count, this.lit = true, this.size = 16});
+
+  final int count;
+  final bool lit;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: AppLocalizations.of(context).starsLabel(count),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < count; i++)
+          Icon(
+            lit ? Icons.star_sharp : Icons.star_border_sharp,
+            size: size,
+            color: lit ? Moat.forest : Moat.inkSoft.withValues(alpha: 0.7),
+          ),
+      ],
+    ),
+  );
+}
+
+class _ChartKey extends StatelessWidget {
+  const _ChartKey({required this.reveal});
+
+  final Reveal reveal;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    final rm = reveal.benchmark.rm;
+    final you = youEndValue(segmentGrowthRates(reveal.cards, rm), reveal.horizonYears) / 100 - 1;
+    return Wrap(
+      spacing: 16,
+      children: [
+        Text(l.revealLegendYouTotal(f.signedPercent(you, decimals: 0)), style: Moat.mono(13, bold: true)),
+        Text(
+          l.revealLegendIndexTotal(f.signedPercent(reveal.benchmark.rmCum, decimals: 0)),
+          style: Moat.mono(13, color: Moat.inkSoft),
+        ),
+      ],
+    );
+  }
+}
+
+/// You against the index, drawn with a pen from left to right.
+class _InkChart extends CustomPainter {
+  _InkChart(this.reveal, this.t);
+
+  final Reveal reveal;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final you = youChartPath(
+      cards: reveal.cards,
+      rm: reveal.benchmark.rm,
+      horizonYears: reveal.horizonYears,
+      sessionId: reveal.sessionId,
+    );
+    final index = indexChartPath(
+      rm: reveal.benchmark.rm,
+      horizonYears: reveal.horizonYears,
+      sessionId: reveal.sessionId,
+    );
+    final all = [...you, ...index].map((p) => p.y);
+    final lo = all.reduce((a, b) => a < b ? a : b), hi = all.reduce((a, b) => a > b ? a : b);
+    final span = (hi - lo).abs() < 1 ? 1.0 : hi - lo;
+    Offset at(ChartPoint p) =>
+        Offset(p.x / reveal.horizonYears * s.width, s.height - 6 - (p.y - lo) / span * (s.height - 12));
+    final rule = Paint()
+      ..color = Moat.paperEdge
+      ..strokeWidth = 1;
+    for (var y = 0; y <= reveal.horizonYears; y++) {
+      final x = y / reveal.horizonYears * s.width;
+      canvas.drawLine(Offset(x, 0), Offset(x, s.height), rule);
+    }
+    void line(List<ChartPoint> pts, Color color, double width) {
+      final n = (pts.length * t).ceil().clamp(1, pts.length);
+      final path = Path()..moveTo(at(pts.first).dx, at(pts.first).dy);
+      for (final p in pts.take(n).skip(1)) {
+        path.lineTo(at(p).dx, at(p).dy);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeJoin = StrokeJoin.round
+          ..color = color,
+      );
+    }
+
+    line(index, Moat.inkSoft.withValues(alpha: 0.6), 1.6);
+    line(you, Moat.outcome(you.last.y - index.last.y), 2.8);
+  }
+
+  @override
+  bool shouldRepaint(_InkChart old) => old.t != t || old.reveal != reveal;
+}
+
+/// One company in the verdict. Closed: the result. Open: the story.
+class _CompanyLine extends StatefulWidget {
+  const _CompanyLine({required this.card, required this.reveal});
+
+  final RevealCard card;
+  final Reveal reveal;
+
+  @override
+  State<_CompanyLine> createState() => _CompanyLineState();
+}
+
+class _CompanyLineState extends State<_CompanyLine> {
+  bool _open = false;
+
+  void _toggle() {
+    Sfx.play('paper', volume: 0.4);
+    setState(() => _open = !_open);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    final c = widget.card;
+    return Semantics(
+      container: true,
+      button: true,
+      expanded: _open,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _toggle,
+        child: PaperSheet(
+          color: Moat.card,
+          tilt: false,
+          seed: c.cardNo + 40,
+          padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.name, style: Moat.serif(19, weight: 600, height: 1.15)),
+                        Text(
+                          l.companyLine(choiceLabel(l, c.choice), f.signedPercent(c.rCum, decimals: 0)),
+                          style: Moat.serif(15.5, color: Moat.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    f.signedDecimal(c.points),
+                    style: Moat.mono(20, bold: true, color: Moat.outcome(c.points)),
+                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, color: Moat.inkSoft, size: 20),
+                ],
+              ),
+              if (_open) ...[
+                const SizedBox(height: 8),
+                if (c.event != null)
+                  Text(
+                    c.event == 'acquired' ? l.revealEventAcquired : l.revealEventDelisted,
+                    style: Moat.serif(16, weight: 600),
+                  ),
+                Text(c.story.isEmpty ? c.clue : c.story, style: Moat.serif(17, height: 1.36)),
+              ],
+            ],
+          ),
         ),
       ),
     );

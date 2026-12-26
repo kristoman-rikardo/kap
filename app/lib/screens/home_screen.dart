@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../l10n/error_messages.dart';
 import '../l10n/number_format.dart';
 import '../models/me_stats.dart';
 import '../services/api_client.dart';
 import '../services/locale_controller.dart';
-import 'daily_screen.dart';
+import '../services/sfx.dart';
+import '../theme/moat.dart';
+import '../widgets/desk.dart';
+import 'round_screen.dart';
 
-/// Hjem — appens rot. Gjør tilstand synlig: har du spilt i dag, streaken din,
-/// og historikken lest fra databasen (05 §4.5). Dagens runde pushes herfra,
-/// og stats lastes på nytt når du kommer tilbake — så en spilt runde skal
-/// umiddelbart synes her. Det er persistensbeviset.
+/// Home is the desk between rounds: today's folder and the logbook. Reloads
+/// when a round closes, so a played round shows up at once.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.apiClient, this.localeController});
 
   /// Injectable so tests can supply fake stats without networking.
   final ApiClient? apiClient;
 
-  /// Injectable so tests can drive the language toggle without touching
-  /// shared_preferences. Falls back to an unpersisted English controller.
+  /// Falls back to an unpersisted English controller in tests.
   final LocaleController? localeController;
 
   @override
@@ -32,337 +31,253 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.localeController ?? LocaleController(const Locale('en'));
   late Future<MeStats> _future = _api.getStats();
 
-  void _reload() {
-    // Block body on purpose: an arrow `() => _future = _api.getStats()` returns
-    // the assigned Future, which trips setState's "callback returned a Future"
-    // assert and skips markNeedsBuild in debug — the screen never repaints.
-    setState(() {
-      _future = _api.getStats();
-    });
-  }
+  void _reload() => setState(() {
+    _future = _api.getStats();
+  });
 
-  Future<void> _playDaily() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => DailyScreen(apiClient: _api)));
-    _reload(); // tilbake fra runden -> hent fersk tilstand fra API-et
+  Future<void> _openDaily() async {
+    Sfx.play('paper');
+    await Navigator.of(context).push(deskRoute(RoundScreen(apiClient: _api)));
+    if (mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        centerTitle: true,
-        actions: [_LanguageMenuButton(controller: _locale)],
-      ),
-      body: SafeArea(
-        child: FutureBuilder<MeStats>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return _ErrorView(error: snapshot.error!, onRetry: _reload);
-            }
-            return _buildStats(snapshot.data!);
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStats(MeStats stats) {
-    final l10n = AppLocalizations.of(context);
-    return RefreshIndicator(
-      onRefresh: () async => _reload(),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: [
-          _StatsStrip(stats: stats),
-          const SizedBox(height: 16),
-          _DailyCard(stats: stats, onPlay: _playDaily),
-          const SizedBox(height: 24),
-          if (stats.recent.isNotEmpty) ...[
-            Text(
-              l10n.homeRecentRoundsTitle,
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            for (final session in stats.recent) _SessionTile(session: session),
-          ],
-        ],
+    return Desk(
+      child: FutureBuilder<MeStats>(
+        future: _future,
+        builder: (context, snapshot) {
+          // Keep the old desk while refreshing, so coming back never blinks.
+          final stats = snapshot.data;
+          if (snapshot.hasError && snapshot.connectionState == ConnectionState.done) {
+            return DeskNote.error(context, snapshot.error!, onRetry: _reload);
+          }
+          if (stats == null) return const DeskWaiting();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            children: [
+              TopBar(locale: _locale, streak: stats.streak),
+              const SizedBox(height: 10),
+              const _Nameplate(),
+              const SizedBox(height: 26),
+              DailyFolder(stats: stats, onOpen: _openDaily),
+              if (stats.recent.isNotEmpty) ...[
+                const SizedBox(height: 30),
+                _Logbook(recent: stats.recent),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-String _signedScore(BuildContext context, double v) =>
-    AppNumberFormat(Localizations.localeOf(context).toString())
-        .signedDecimal(v);
+/// Screens lie on the same desk, so moving between them is a quick fade and
+/// not a page sliding over another page.
+Route<T> deskRoute<T>(Widget page) => PageRouteBuilder<T>(
+  pageBuilder: (_, _, _) => page,
+  transitionDuration: const Duration(milliseconds: 180),
+  reverseTransitionDuration: const Duration(milliseconds: 140),
+  transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+);
 
-/// Small language picker — the only place the player switches between
-/// English and Norwegian (docs/i18n.md). Language names are shown in their
-/// own language regardless of which one is active, by convention.
-class _LanguageMenuButton extends StatelessWidget {
-  const _LanguageMenuButton({required this.controller});
+class TopBar extends StatelessWidget {
+  const TopBar({super.key, required this.locale, required this.streak});
 
-  final LocaleController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) => PopupMenuButton<Locale>(
-        tooltip: l10n.languageMenuTooltip,
-        icon: const Icon(Icons.translate),
-        onSelected: controller.setLocale,
-        itemBuilder: (context) => [
-          CheckedPopupMenuItem(
-            value: const Locale('en'),
-            checked: controller.value.languageCode == 'en',
-            child: Text(l10n.languageEnglish),
-          ),
-          CheckedPopupMenuItem(
-            value: const Locale('nb'),
-            checked: controller.value.languageCode == 'nb',
-            child: Text(l10n.languageNorwegian),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatsStrip extends StatelessWidget {
-  const _StatsStrip({required this.stats});
-
-  final MeStats stats;
+  final LocaleController locale;
+  final int streak;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l = AppLocalizations.of(context);
     return Row(
       children: [
-        Expanded(
-          child: _StatCell(
-            icon: Icons.local_fire_department,
-            value: '${stats.streak}',
-            label: l10n.homeStreakLabel,
+        if (streak > 0) StreakCalendar(days: streak),
+        const Spacer(),
+        ValueListenableBuilder<bool>(
+          valueListenable: Sfx.on,
+          builder: (context, on, _) => IconButton(
+            tooltip: on ? l.soundOff : l.soundOn,
+            onPressed: Sfx.toggle,
+            color: Moat.paper,
+            icon: Icon(on ? Icons.volume_up_outlined : Icons.volume_off_outlined, size: 22),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCell(
-            icon: Icons.style_outlined,
-            value: '${stats.roundsPlayed}',
-            label: l10n.homeRoundsPlayedLabel,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCell(
-            icon: Icons.sports_esports_outlined,
-            value: stats.todayScore == null
-                ? l10n.dashPlaceholder
-                : _signedScore(context, stats.todayScore!),
-            label: l10n.homeTodayLabel,
-          ),
+        ListenableBuilder(
+          listenable: locale,
+          builder: (context, _) {
+            final next = locale.value.languageCode == 'en' ? const Locale('nb') : const Locale('en');
+            return Tooltip(
+              message: l.languageMenuTooltip,
+              child: QuietLink(
+                label: next.languageCode == 'nb' ? 'Norsk' : 'English',
+                onTap: () => locale.setLocale(next),
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _StatCell extends StatelessWidget {
-  const _StatCell({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
+/// A tear-off calendar: the day count is the streak.
+class StreakCalendar extends StatelessWidget {
+  const StreakCalendar({super.key, required this.days});
 
-  final IconData icon;
-  final String value;
-  final String label;
+  final int days;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      label: l.streakDays(days),
+      excludeSemantics: true,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Moat.card,
+          boxShadow: [BoxShadow(color: Moat.shadow, offset: Offset(2, 3))],
+        ),
+        child: Column(
+          children: [
+            Container(
+              color: Moat.oxblood,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              child: Text(l.homeStreakLabel, style: Moat.mono(11, bold: true, color: Moat.card)),
             ),
-          ),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+            Text('$days', style: Moat.mono(20, bold: true, height: 1.3)),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Dagens runde — to tilstander her: ikke spilt (CTA) og spilt (kvittering).
-/// Ett forsøk per dag (05 §4.1): etter spilt runde åpner knappen reveal-en
-/// igjen (`/v1/daily` svarer `already_played` + lagret resultat). «Ingen aktiv
-/// runde» oppdages først av `/v1/daily` (404) og vises i DailyScreen.
-class _DailyCard extends StatelessWidget {
-  const _DailyCard({required this.stats, required this.onPlay});
-
-  final MeStats stats;
-  final VoidCallback onPlay;
+class _Nameplate extends StatelessWidget {
+  const _Nameplate();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final played = stats.dailyPlayedToday;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(26, 12, 26, 12),
+        decoration: BoxDecoration(
+          color: Moat.brass,
+          border: Border.all(color: const Color(0xFF8C6A22), width: 2),
+          boxShadow: const [BoxShadow(color: Moat.shadow, offset: Offset(3, 5))],
+        ),
+        child: Column(
+          children: [
+            Text(l.appTitle, style: Moat.mono(34, bold: true, spacing: 2, height: 1.1)),
+            Text('My Own Analysis Triumphs', style: Moat.serif(16, italic: true)),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Today's case as a manila folder. Played: it carries the result.
+class DailyFolder extends StatelessWidget {
+  const DailyFolder({super.key, required this.stats, required this.onOpen});
+
+  final MeStats stats;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    final played = stats.dailyPlayedToday;
+    return Folder(
+      tab: l.homeTodayLabel,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.homeDailyRoundTitle,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(l.homeDailyRoundTitle, style: Moat.serif(28, weight: 600, height: 1.1)),
           const SizedBox(height: 6),
           Text(
             played
-                ? l10n.homePlayedTodayMessage(
-                    _signedScore(context, stats.todayScore ?? 0),
-                  )
-                : l10n.homeNotPlayedMessage,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
+                ? l.homePlayedTodayMessage(f.signedDecimal(stats.todayScore ?? 0))
+                : l.homeNotPlayedMessage,
+            style: Moat.serif(18, height: 1.32),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CardButton(
+              label: played ? l.homeSeeResultButton : l.homePlayButton,
+              primary: !played,
+              onPressed: onOpen,
             ),
           ),
-          const SizedBox(height: 14),
-          if (played)
-            OutlinedButton(
-              onPressed: onPlay,
-              child: Text(l10n.homeSeeResultButton),
-            )
-          else
-            FilledButton(
-              onPressed: onPlay,
-              child: Text(l10n.homePlayButton),
-            ),
         ],
       ),
     );
   }
 }
 
-class _SessionTile extends StatelessWidget {
-  const _SessionTile({required this.session});
+/// A manila folder with a tab sticking up.
+class Folder extends StatelessWidget {
+  const Folder({super.key, required this.tab, required this.child, this.seed = 21});
 
-  final SessionSummary session;
+  final String tab;
+  final Widget child;
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        margin: const EdgeInsets.only(left: 14),
+        padding: const EdgeInsets.fromLTRB(16, 5, 16, 3),
+        decoration: const BoxDecoration(
+          color: Moat.folder,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
+        ),
+        child: Text(tab, style: Moat.mono(13, bold: true)),
+      ),
+      PaperSheet(color: Moat.folder, tilt: false, seed: seed, child: child),
+    ],
+  );
+}
+
+class _Logbook extends StatelessWidget {
+  const _Logbook({required this.recent});
+
+  final List<SessionSummary> recent;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    final format = AppNumberFormat(Localizations.localeOf(context).toString());
-    final score = session.score;
-    final hitRate = session.hitRate;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
+    final l = AppLocalizations.of(context);
+    final f = AppNumberFormat(Localizations.localeOf(context).toString());
+    return PaperSheet(
+      ruled: true,
+      seed: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(
-              session.dailyDate ?? l10n.homeRoundNumber(session.sessionId),
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
-          if (hitRate != null)
+          Text(l.homeRecentRoundsTitle, style: Moat.serif(20, weight: 600)),
+          const SizedBox(height: 6),
+          for (final s in recent.take(5))
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Text(
-                l10n.homeHitRate(format.percent(hitRate)),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s.dailyDate ?? l.homeRoundNumber(s.sessionId), style: Moat.serif(17)),
+                  ),
+                  Text(
+                    s.score == null ? l.dashPlaceholder : f.signedDecimal(s.score!),
+                    style: Moat.mono(17, bold: true, color: Moat.outcome(s.score ?? 0)),
+                  ),
+                ],
               ),
             ),
-          Text(
-            score == null
-                ? l10n.dashPlaceholder
-                : l10n.homeScorePointsShort(format.signedDecimal(score)),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.error, required this.onRetry});
-
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.errorTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              localizedErrorMessage(l10n, error),
-              style: theme.textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onRetry,
-              child: Text(l10n.errorRetryButton),
-            ),
-          ],
-        ),
       ),
     );
   }

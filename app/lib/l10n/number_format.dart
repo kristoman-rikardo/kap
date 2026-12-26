@@ -28,8 +28,11 @@ class AppNumberFormat {
   String signedPercent(double value, {int decimals = 1}) =>
       _sign(value) + percent(value.abs(), decimals: decimals);
 
-  String signedDecimal(double value, {int decimals = 0}) =>
-      _sign(value) + decimal(value.abs(), decimals: decimals);
+  String signedDecimal(double value, {int decimals = 0}) {
+    final text = decimal(value.abs(), decimals: decimals);
+    // Zero has no sign, and neither has a number that rounds to it.
+    return num.tryParse(text.replaceAll(',', '.')) == 0 ? text : _sign(value) + text;
+  }
 
   static String _sign(double value) => value >= 0 ? '+' : '−';
 }

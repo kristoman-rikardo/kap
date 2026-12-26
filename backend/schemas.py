@@ -103,6 +103,7 @@ class RevealCard(BaseModel):
     a: float  # the user's alpha contribution given their choice (01 §3.1)
     points: float  # P(a), the squashed game-layer number
     clue: str
+    story: str = ""  # what happened and why, shown when the player opens the file
     event: Literal["acquired", "delisted"] | None = None
     company_id: int
 

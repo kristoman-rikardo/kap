@@ -188,6 +188,8 @@ Tre lag (Instructions §3), fargekodet og rolig:
 
 ## 14. Estetisk retning
 
+> **Erstattet 2026-12-27** av `docs/superpowers/specs/2026-12-27-moat-desk-office-terminal-design.md`: papir, blekk og treverk i stedet for polert fintech. Regelen om ingen utfallsfarge før reveal gjelder fortsatt.
+
 * **Polert fintech med smakfull juice, ikke kasino.** Fra `flutter-ai-ui-skill`: bruk en fintech-palett og *Minimal Flat*/*Enterprise Dark*-sjangrene; **unngå** Dark Neon / glødende effekter som signaliserer hype. Material 3 (`ThemeData(useMaterial3: true)`, `ColorScheme.fromSeed`) med innebygd dark mode. **Reward-motion er tillatt og ønsket** i reveal og streak (flip, opptelling, nøktern feiring); den blinde seleksjonen holdes bevisst utfallsfri og rolig (§1).
 * **Farge med omhu:** rød/grønn brukes kun i *reveal* (utfall), aldri som angst-skapende live-signal. Under blind spilling finnes ingen utfallsfarge – det er en feature (§1).
 * **Typografi:** ett tydelig, seriøst fontpar (skillets `flutter_typography.csv` har ferdige par); rikelig med pust/spacing.

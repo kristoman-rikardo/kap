@@ -287,7 +287,8 @@ as double,
 /// @nodoc
 mixin _$RevealCard {
 
- int get cardNo; String get ticker; String get name; Choice get choice;@JsonKey(name: 'R') double get rCum; double get r; double get alpha; double get a; double get points; String get clue; String? get event;// 'acquired' | 'delisted' | null
+ int get cardNo; String get ticker; String get name; Choice get choice;@JsonKey(name: 'R') double get rCum; double get r; double get alpha; double get a; double get points; String get clue; String get story;// what happened and why; read in the verdict
+ String? get event;// 'acquired' | 'delisted' | null
  int get companyId;
 /// Create a copy of RevealCard
 /// with the given fields replaced by the non-null parameter values.
@@ -301,16 +302,16 @@ $RevealCardCopyWith<RevealCard> get copyWith => _$RevealCardCopyWithImpl<RevealC
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RevealCard&&(identical(other.cardNo, cardNo) || other.cardNo == cardNo)&&(identical(other.ticker, ticker) || other.ticker == ticker)&&(identical(other.name, name) || other.name == name)&&(identical(other.choice, choice) || other.choice == choice)&&(identical(other.rCum, rCum) || other.rCum == rCum)&&(identical(other.r, r) || other.r == r)&&(identical(other.alpha, alpha) || other.alpha == alpha)&&(identical(other.a, a) || other.a == a)&&(identical(other.points, points) || other.points == points)&&(identical(other.clue, clue) || other.clue == clue)&&(identical(other.event, event) || other.event == event)&&(identical(other.companyId, companyId) || other.companyId == companyId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RevealCard&&(identical(other.cardNo, cardNo) || other.cardNo == cardNo)&&(identical(other.ticker, ticker) || other.ticker == ticker)&&(identical(other.name, name) || other.name == name)&&(identical(other.choice, choice) || other.choice == choice)&&(identical(other.rCum, rCum) || other.rCum == rCum)&&(identical(other.r, r) || other.r == r)&&(identical(other.alpha, alpha) || other.alpha == alpha)&&(identical(other.a, a) || other.a == a)&&(identical(other.points, points) || other.points == points)&&(identical(other.clue, clue) || other.clue == clue)&&(identical(other.story, story) || other.story == story)&&(identical(other.event, event) || other.event == event)&&(identical(other.companyId, companyId) || other.companyId == companyId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,cardNo,ticker,name,choice,rCum,r,alpha,a,points,clue,event,companyId);
+int get hashCode => Object.hash(runtimeType,cardNo,ticker,name,choice,rCum,r,alpha,a,points,clue,story,event,companyId);
 
 @override
 String toString() {
-  return 'RevealCard(cardNo: $cardNo, ticker: $ticker, name: $name, choice: $choice, rCum: $rCum, r: $r, alpha: $alpha, a: $a, points: $points, clue: $clue, event: $event, companyId: $companyId)';
+  return 'RevealCard(cardNo: $cardNo, ticker: $ticker, name: $name, choice: $choice, rCum: $rCum, r: $r, alpha: $alpha, a: $a, points: $points, clue: $clue, story: $story, event: $event, companyId: $companyId)';
 }
 
 
@@ -321,7 +322,7 @@ abstract mixin class $RevealCardCopyWith<$Res>  {
   factory $RevealCardCopyWith(RevealCard value, $Res Function(RevealCard) _then) = _$RevealCardCopyWithImpl;
 @useResult
 $Res call({
- int cardNo, String ticker, String name, Choice choice,@JsonKey(name: 'R') double rCum, double r, double alpha, double a, double points, String clue, String? event, int companyId
+ int cardNo, String ticker, String name, Choice choice,@JsonKey(name: 'R') double rCum, double r, double alpha, double a, double points, String clue, String story, String? event, int companyId
 });
 
 
@@ -338,7 +339,7 @@ class _$RevealCardCopyWithImpl<$Res>
 
 /// Create a copy of RevealCard
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? cardNo = null,Object? ticker = null,Object? name = null,Object? choice = null,Object? rCum = null,Object? r = null,Object? alpha = null,Object? a = null,Object? points = null,Object? clue = null,Object? event = freezed,Object? companyId = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? cardNo = null,Object? ticker = null,Object? name = null,Object? choice = null,Object? rCum = null,Object? r = null,Object? alpha = null,Object? a = null,Object? points = null,Object? clue = null,Object? story = null,Object? event = freezed,Object? companyId = null,}) {
   return _then(_self.copyWith(
 cardNo: null == cardNo ? _self.cardNo : cardNo // ignore: cast_nullable_to_non_nullable
 as int,ticker: null == ticker ? _self.ticker : ticker // ignore: cast_nullable_to_non_nullable
@@ -350,6 +351,7 @@ as double,alpha: null == alpha ? _self.alpha : alpha // ignore: cast_nullable_to
 as double,a: null == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
 as double,points: null == points ? _self.points : points // ignore: cast_nullable_to_non_nullable
 as double,clue: null == clue ? _self.clue : clue // ignore: cast_nullable_to_non_nullable
+as String,story: null == story ? _self.story : story // ignore: cast_nullable_to_non_nullable
 as String,event: freezed == event ? _self.event : event // ignore: cast_nullable_to_non_nullable
 as String?,companyId: null == companyId ? _self.companyId : companyId // ignore: cast_nullable_to_non_nullable
 as int,
@@ -437,10 +439,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int cardNo,  String ticker,  String name,  Choice choice, @JsonKey(name: 'R')  double rCum,  double r,  double alpha,  double a,  double points,  String clue,  String? event,  int companyId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int cardNo,  String ticker,  String name,  Choice choice, @JsonKey(name: 'R')  double rCum,  double r,  double alpha,  double a,  double points,  String clue,  String story,  String? event,  int companyId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RevealCard() when $default != null:
-return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_that.r,_that.alpha,_that.a,_that.points,_that.clue,_that.event,_that.companyId);case _:
+return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_that.r,_that.alpha,_that.a,_that.points,_that.clue,_that.story,_that.event,_that.companyId);case _:
   return orElse();
 
 }
@@ -458,10 +460,10 @@ return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int cardNo,  String ticker,  String name,  Choice choice, @JsonKey(name: 'R')  double rCum,  double r,  double alpha,  double a,  double points,  String clue,  String? event,  int companyId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int cardNo,  String ticker,  String name,  Choice choice, @JsonKey(name: 'R')  double rCum,  double r,  double alpha,  double a,  double points,  String clue,  String story,  String? event,  int companyId)  $default,) {final _that = this;
 switch (_that) {
 case _RevealCard():
-return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_that.r,_that.alpha,_that.a,_that.points,_that.clue,_that.event,_that.companyId);case _:
+return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_that.r,_that.alpha,_that.a,_that.points,_that.clue,_that.story,_that.event,_that.companyId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -478,10 +480,10 @@ return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int cardNo,  String ticker,  String name,  Choice choice, @JsonKey(name: 'R')  double rCum,  double r,  double alpha,  double a,  double points,  String clue,  String? event,  int companyId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int cardNo,  String ticker,  String name,  Choice choice, @JsonKey(name: 'R')  double rCum,  double r,  double alpha,  double a,  double points,  String clue,  String story,  String? event,  int companyId)?  $default,) {final _that = this;
 switch (_that) {
 case _RevealCard() when $default != null:
-return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_that.r,_that.alpha,_that.a,_that.points,_that.clue,_that.event,_that.companyId);case _:
+return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_that.r,_that.alpha,_that.a,_that.points,_that.clue,_that.story,_that.event,_that.companyId);case _:
   return null;
 
 }
@@ -493,7 +495,7 @@ return $default(_that.cardNo,_that.ticker,_that.name,_that.choice,_that.rCum,_th
 @JsonSerializable()
 
 class _RevealCard implements RevealCard {
-  const _RevealCard({required this.cardNo, required this.ticker, required this.name, required this.choice, @JsonKey(name: 'R') required this.rCum, required this.r, required this.alpha, required this.a, required this.points, required this.clue, this.event, required this.companyId});
+  const _RevealCard({required this.cardNo, required this.ticker, required this.name, required this.choice, @JsonKey(name: 'R') required this.rCum, required this.r, required this.alpha, required this.a, required this.points, required this.clue, this.story = '', this.event, required this.companyId});
   factory _RevealCard.fromJson(Map<String, dynamic> json) => _$RevealCardFromJson(json);
 
 @override final  int cardNo;
@@ -506,6 +508,8 @@ class _RevealCard implements RevealCard {
 @override final  double a;
 @override final  double points;
 @override final  String clue;
+@override@JsonKey() final  String story;
+// what happened and why; read in the verdict
 @override final  String? event;
 // 'acquired' | 'delisted' | null
 @override final  int companyId;
@@ -523,16 +527,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RevealCard&&(identical(other.cardNo, cardNo) || other.cardNo == cardNo)&&(identical(other.ticker, ticker) || other.ticker == ticker)&&(identical(other.name, name) || other.name == name)&&(identical(other.choice, choice) || other.choice == choice)&&(identical(other.rCum, rCum) || other.rCum == rCum)&&(identical(other.r, r) || other.r == r)&&(identical(other.alpha, alpha) || other.alpha == alpha)&&(identical(other.a, a) || other.a == a)&&(identical(other.points, points) || other.points == points)&&(identical(other.clue, clue) || other.clue == clue)&&(identical(other.event, event) || other.event == event)&&(identical(other.companyId, companyId) || other.companyId == companyId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RevealCard&&(identical(other.cardNo, cardNo) || other.cardNo == cardNo)&&(identical(other.ticker, ticker) || other.ticker == ticker)&&(identical(other.name, name) || other.name == name)&&(identical(other.choice, choice) || other.choice == choice)&&(identical(other.rCum, rCum) || other.rCum == rCum)&&(identical(other.r, r) || other.r == r)&&(identical(other.alpha, alpha) || other.alpha == alpha)&&(identical(other.a, a) || other.a == a)&&(identical(other.points, points) || other.points == points)&&(identical(other.clue, clue) || other.clue == clue)&&(identical(other.story, story) || other.story == story)&&(identical(other.event, event) || other.event == event)&&(identical(other.companyId, companyId) || other.companyId == companyId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,cardNo,ticker,name,choice,rCum,r,alpha,a,points,clue,event,companyId);
+int get hashCode => Object.hash(runtimeType,cardNo,ticker,name,choice,rCum,r,alpha,a,points,clue,story,event,companyId);
 
 @override
 String toString() {
-  return 'RevealCard(cardNo: $cardNo, ticker: $ticker, name: $name, choice: $choice, rCum: $rCum, r: $r, alpha: $alpha, a: $a, points: $points, clue: $clue, event: $event, companyId: $companyId)';
+  return 'RevealCard(cardNo: $cardNo, ticker: $ticker, name: $name, choice: $choice, rCum: $rCum, r: $r, alpha: $alpha, a: $a, points: $points, clue: $clue, story: $story, event: $event, companyId: $companyId)';
 }
 
 
@@ -543,7 +547,7 @@ abstract mixin class _$RevealCardCopyWith<$Res> implements $RevealCardCopyWith<$
   factory _$RevealCardCopyWith(_RevealCard value, $Res Function(_RevealCard) _then) = __$RevealCardCopyWithImpl;
 @override @useResult
 $Res call({
- int cardNo, String ticker, String name, Choice choice,@JsonKey(name: 'R') double rCum, double r, double alpha, double a, double points, String clue, String? event, int companyId
+ int cardNo, String ticker, String name, Choice choice,@JsonKey(name: 'R') double rCum, double r, double alpha, double a, double points, String clue, String story, String? event, int companyId
 });
 
 
@@ -560,7 +564,7 @@ class __$RevealCardCopyWithImpl<$Res>
 
 /// Create a copy of RevealCard
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? cardNo = null,Object? ticker = null,Object? name = null,Object? choice = null,Object? rCum = null,Object? r = null,Object? alpha = null,Object? a = null,Object? points = null,Object? clue = null,Object? event = freezed,Object? companyId = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? cardNo = null,Object? ticker = null,Object? name = null,Object? choice = null,Object? rCum = null,Object? r = null,Object? alpha = null,Object? a = null,Object? points = null,Object? clue = null,Object? story = null,Object? event = freezed,Object? companyId = null,}) {
   return _then(_RevealCard(
 cardNo: null == cardNo ? _self.cardNo : cardNo // ignore: cast_nullable_to_non_nullable
 as int,ticker: null == ticker ? _self.ticker : ticker // ignore: cast_nullable_to_non_nullable
@@ -572,6 +576,7 @@ as double,alpha: null == alpha ? _self.alpha : alpha // ignore: cast_nullable_to
 as double,a: null == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
 as double,points: null == points ? _self.points : points // ignore: cast_nullable_to_non_nullable
 as double,clue: null == clue ? _self.clue : clue // ignore: cast_nullable_to_non_nullable
+as String,story: null == story ? _self.story : story // ignore: cast_nullable_to_non_nullable
 as String,event: freezed == event ? _self.event : event // ignore: cast_nullable_to_non_nullable
 as String?,companyId: null == companyId ? _self.companyId : companyId // ignore: cast_nullable_to_non_nullable
 as int,

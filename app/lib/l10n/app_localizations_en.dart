@@ -15,22 +15,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageMenuTooltip => 'Language';
 
   @override
-  String get languageEnglish => 'English';
-
-  @override
-  String get languageNorwegian => 'Norsk (bokmål)';
-
-  @override
   String get errorTitle => 'Something went wrong';
 
   @override
   String get errorRetryButton => 'Try again';
 
   @override
-  String get errorNoDaily => 'No round is live right now. Check back soon.';
+  String get errorNoDaily => 'There is no case today. Check back soon.';
 
   @override
-  String get errorDailyAlreadyPlayed => 'You already played today\'s round.';
+  String get errorDailyAlreadyPlayed => 'You already played today\'s case.';
 
   @override
   String get errorGeneric => 'Something went wrong. Please try again.';
@@ -40,10 +34,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not reach the server. Check your connection and try again.';
 
   @override
-  String get choiceLong => 'Long';
+  String get choiceLong => 'Buy';
 
   @override
-  String get choiceShort => 'Underweight';
+  String get choiceShort => 'Sell';
 
   @override
   String get choiceCash => 'Cash';
@@ -52,40 +46,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeStreakLabel => 'streak';
 
   @override
-  String get homeRoundsPlayedLabel => 'rounds played';
+  String get homeTodayLabel => 'Today';
 
   @override
-  String get homeTodayLabel => 'today';
-
-  @override
-  String get homeDailyRoundTitle => 'Daily round';
+  String get homeDailyRoundTitle => 'Daily case';
 
   @override
   String homePlayedTodayMessage(String score) {
-    return 'Played today: $score points. New round tomorrow.';
+    return 'You scored $score today. New case tomorrow.';
   }
 
   @override
   String get homeNotPlayedMessage =>
-      'Five anonymized companies. Go long if you think one beats the index, underweight if you think it lags, or hold cash.';
+      'Five real companies, names blacked out. Which ones beat the market?';
 
   @override
-  String get homeSeeResultButton => 'See the result';
+  String get homeSeeResultButton => 'See the verdict';
 
   @override
-  String get homePlayButton => 'Play today\'s round';
+  String get homePlayButton => 'Open the case';
 
   @override
-  String get homeRecentRoundsTitle => 'Recent rounds';
+  String get homeRecentRoundsTitle => 'Logbook';
 
   @override
   String homeRoundNumber(int id) {
-    return 'round #$id';
-  }
-
-  @override
-  String homeHitRate(String pct) {
-    return 'hit rate $pct';
+    return 'Case $id';
   }
 
   @override
@@ -94,59 +80,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String dailyCardCounter(int current, int total) {
-    return 'Card $current of $total';
-  }
+  String get dailyEmptyTitle => 'No case today';
 
   @override
-  String get dailyIntroMarketLabel => 'Market';
-
-  @override
-  String get dailyShortButton => 'Underweight';
-
-  @override
-  String get dailyCashButton => 'Cash';
-
-  @override
-  String get dailyLongButton => 'Long';
-
-  @override
-  String get dailyEmptyTitle => 'No round today';
-
-  @override
-  String get dailyAlreadyPlayedTitle => 'You\'ve played today\'s round';
+  String get dailyAlreadyPlayedTitle => 'You\'ve played today\'s case';
 
   @override
   String get dailyAlreadyPlayedMessage =>
-      'Your result is saved. New round tomorrow.';
+      'Your result is saved. New case tomorrow.';
 
   @override
   String get dailyCheckAgainButton => 'Check again';
 
   @override
-  String get revealChartTitle => 'You vs. the index';
-
-  @override
-  String get revealAlphaCaption => 'average alpha across your picks';
-
-  @override
-  String revealChartYearLabel(int year) {
-    return 'yr $year';
-  }
-
-  @override
   String revealLegendYouTotal(String pct) {
-    return 'You $pct total';
+    return 'You $pct';
   }
 
   @override
   String revealLegendIndexTotal(String pct) {
-    return 'Index $pct total';
-  }
-
-  @override
-  String revealScorePoints(String score) {
-    return '$score points';
+    return 'Index $pct';
   }
 
   @override
@@ -155,56 +108,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String revealCardLabel(int number) {
-    return 'Card $number';
-  }
+  String get revealEventAcquired => 'Bought by another company along the way.';
 
   @override
-  String revealItWas(String name, String ticker) {
-    return 'It was $name ($ticker)';
-  }
-
-  @override
-  String revealYouPicked(String choice) {
-    return 'You picked $choice';
-  }
-
-  @override
-  String revealBestCall(String choice) {
-    return 'Best call: $choice';
-  }
-
-  @override
-  String get revealCashAlsoFine => 'cash was fine here too';
-
-  @override
-  String get revealEventAcquired => 'Acquired';
-
-  @override
-  String get revealEventDelisted => 'Delisted';
-
-  @override
-  String revealPerYear(String pct) {
-    return '$pct/yr';
-  }
-
-  @override
-  String revealStockLine(String returnPct, String alphaPct) {
-    return 'Stock: $returnPct/yr · alpha $alphaPct/yr';
-  }
-
-  @override
-  String get revealCashAvoidedLoss => '✓ Avoided a loss';
-
-  @override
-  String get revealCashMissedGain => 'Missed a gain';
-
-  @override
-  String get revealLevelsTitle => 'Levels to beat';
-
-  @override
-  String get revealStarsCaption =>
-      'Beat the index for one star, the Oracle for two, and the lucky one for three.';
+  String get revealEventDelisted => 'Went off the exchange along the way.';
 
   @override
   String get revealTargetIndex => 'The index';
@@ -228,55 +135,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get revealPersonaGeneric => 'Someone who got lucky';
 
   @override
-  String get revealPlayAgainButton => 'Play again';
+  String get capMega => 'Very large company';
 
   @override
-  String get revealBackButton => 'Back';
+  String get capLarge => 'Large company';
 
   @override
-  String revealFooterNote(String score) {
-    return 'Getting every card right would have earned $score points. The ideal portfolio is hindsight: cash can be a good call before the answer is known, even when it costs you against the index later.';
-  }
+  String get capMid => 'Mid-size company';
 
   @override
-  String get cardSectionFundamentals => 'Fundamentals';
-
-  @override
-  String get cardSectionSituation => 'Situation';
-
-  @override
-  String get capMega => 'Mega cap';
-
-  @override
-  String get capLarge => 'Large cap';
-
-  @override
-  String get capMid => 'Mid cap';
-
-  @override
-  String get capSmall => 'Small cap';
-
-  @override
-  String get macroCellRatesLabel => 'Rates';
-
-  @override
-  String get macroCellInflationLabel => 'Inflation';
-
-  @override
-  String get macroCellGdpLabel => 'GDP';
-
-  @override
-  String get macroCellSectorLabel => 'Sector';
-
-  @override
-  String macroRateCellValue(String level, String direction) {
-    return '$level, $direction';
-  }
-
-  @override
-  String macroChipRate(String level) {
-    return '$level rate';
-  }
+  String get capSmall => 'Small company';
 
   @override
   String get metricPe => 'P/E';
@@ -285,25 +153,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get metricPs => 'P/S';
 
   @override
-  String get metricDebtEquity => 'Debt/equity';
+  String get metricDebtEquity => 'Debt / equity';
 
   @override
   String get metricGrossMargin => 'Gross margin';
 
   @override
-  String get metricOperatingMargin => 'Operating margin';
+  String get metricOperatingMargin => 'Oper. margin';
 
   @override
   String get metricNetMargin => 'Net margin';
 
   @override
-  String get metricRoic => 'ROIC';
+  String get metricRoic => 'Return on capital';
 
   @override
-  String get metricRevenueGrowth => 'Revenue growth';
+  String get metricRevenueGrowth => 'Sales growth';
 
   @override
-  String get metricEpsGrowth => 'EPS growth';
+  String get metricEpsGrowth => 'Profit growth';
 
   @override
   String get metricPeNegative => 'neg.';
@@ -421,4 +289,183 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectorCoarseOther => 'Other';
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count day streak',
+      one: '1 day streak',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get soundOn => 'Turn sound on';
+
+  @override
+  String get soundOff => 'Turn sound off';
+
+  @override
+  String get waiting => 'One moment …';
+
+  @override
+  String get leaveDesk => 'Leave';
+
+  @override
+  String get undoButton => 'Take back the last stamp';
+
+  @override
+  String get memoTitle => 'The market right now';
+
+  @override
+  String memoHold(int years) {
+    return 'You hold every choice for $years years. Buy the ones that will beat the market index. Sell the ones that will trail it.';
+  }
+
+  @override
+  String get memoOpenButton => 'Open the files';
+
+  @override
+  String caseNumber(int current, int total) {
+    return 'File $current of $total';
+  }
+
+  @override
+  String get caseNameHidden => 'Name blacked out';
+
+  @override
+  String get groupPrice => 'Price and debt';
+
+  @override
+  String get groupProfit => 'Margins';
+
+  @override
+  String get groupGrowth => 'Returns and growth';
+
+  @override
+  String get meaningHint => 'Shows what the number means';
+
+  @override
+  String get meaningPe =>
+      'What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Over 30, people expect a lot. \"neg.\" means the company lost money.';
+
+  @override
+  String get meaningPs =>
+      'What buyers pay for one dollar of yearly sales. Fair for a business with fat margins to cost more here.';
+
+  @override
+  String get meaningDebt =>
+      'Debt for every dollar the owners have in the company. Above 2 is heavy, and hurts when rates rise. Below zero means more debt than assets.';
+
+  @override
+  String get meaningGross =>
+      'What is left of each sale after making the product. High usually means customers have few alternatives.';
+
+  @override
+  String get meaningOperating =>
+      'What is left of each sale after running the whole business, before interest and tax. Above 15% is strong.';
+
+  @override
+  String get meaningNet =>
+      'What is left of each sale for the owners when everything is paid.';
+
+  @override
+  String get meaningRoic =>
+      'Yearly profit on the money put into the business. Above 15% is what Buffett looks for. Below 7% barely pays for itself.';
+
+  @override
+  String get meaningRevenue =>
+      'How fast sales grew per year over the last three years. Buying other companies counts too.';
+
+  @override
+  String get meaningEps =>
+      'How fast profit per share grew per year over the last three years. A dash means there was a loss at one end.';
+
+  @override
+  String climateLine(
+    String level,
+    String direction,
+    String inflation,
+    String gdp,
+    String mood,
+  ) {
+    return 'Rates $level and $direction. Inflation $inflation. Economy $gdp. Mood in the sector: $mood.';
+  }
+
+  @override
+  String get revealSkip => 'Skip to the verdict';
+
+  @override
+  String get revealYearsTo => 'to';
+
+  @override
+  String get revealStockRow => 'The stock';
+
+  @override
+  String get revealIndexRow => 'The index';
+
+  @override
+  String get revealNextButton => 'Next file';
+
+  @override
+  String get revealVerdictButton => 'See the verdict';
+
+  @override
+  String get outcomeBuyRight => 'It beat the index. Good buy.';
+
+  @override
+  String get outcomeBuyWrong => 'It trailed the index. A bad buy.';
+
+  @override
+  String get outcomeSellRight => 'It lost to the index. Right to sell.';
+
+  @override
+  String get outcomeSellRightRose =>
+      'It rose, but less than the index. Right to sell.';
+
+  @override
+  String get outcomeSellWrong => 'It beat the index. Sold too soon.';
+
+  @override
+  String get outcomeCashGood => 'Cash beat the index this time.';
+
+  @override
+  String get outcomeCashSaved =>
+      'You dodged a loss, but the index did better than cash.';
+
+  @override
+  String get outcomeCashMissed => 'The index did better than cash.';
+
+  @override
+  String get verdictTitle => 'The verdict';
+
+  @override
+  String get standingsYou => 'You';
+
+  @override
+  String get moatAchieved => 'M.O.A.T. achieved';
+
+  @override
+  String starsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars',
+      one: '1 star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String companyLine(String choice, String pct) {
+    return '$choice. The stock went $pct.';
+  }
+
+  @override
+  String get verdictDone => 'Back to the desk';
+
+  @override
+  String get disclaimer => 'Real history, play money. Not investment advice.';
 }

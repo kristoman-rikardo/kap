@@ -36,6 +36,7 @@ abstract class RevealCard with _$RevealCard {
     required double a,
     required double points,
     required String clue,
+    @Default('') String story, // what happened and why; read in the verdict
     String? event, // 'acquired' | 'delisted' | null
     required int companyId,
   }) = _RevealCard;

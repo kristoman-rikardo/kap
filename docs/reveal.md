@@ -84,3 +84,10 @@ knows that a real short loses money on a rising stock. The scoring stays; the la
 The app shows the choice as "Underweight" / "Undervekt" (hold less than the index weight),
 which is the bet the points actually measure. API and database keep the code `short`.
 A realistic short with borrow cost and losses on rising stocks belongs to Manager mode (01 §4.1).
+
+## 6. The short choice is called "Sell" (decided 2026-12-27, replaces §5's label)
+
+The choices are three stamps: Buy, Sell, Cash ("Kjøp", "Selg", "Kontant"). The scoring is
+unchanged: Sell pays when the stock does worse than the index. The memo before the first file
+says so, and the reveal says it again when it matters ("It rose, but less than the index.
+Right to sell."). API and database keep the code `short`.

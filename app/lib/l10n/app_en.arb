@@ -1,122 +1,45 @@
 {
   "@@locale": "en",
-
   "appTitle": "M.O.A.T.",
-  "@appTitle": {"description": "Brand name, shown as-is in every locale."},
-
+  "@appTitle": {
+    "description": "Brand name, shown as-is in every locale."
+  },
   "languageMenuTooltip": "Language",
-  "languageEnglish": "English",
-  "languageNorwegian": "Norsk (bokmål)",
-
   "errorTitle": "Something went wrong",
   "errorRetryButton": "Try again",
-  "errorNoDaily": "No round is live right now. Check back soon.",
-  "errorDailyAlreadyPlayed": "You already played today's round.",
+  "errorNoDaily": "There is no case today. Check back soon.",
+  "errorDailyAlreadyPlayed": "You already played today's case.",
   "errorGeneric": "Something went wrong. Please try again.",
   "errorNetwork": "Could not reach the server. Check your connection and try again.",
-
-  "choiceLong": "Long",
-  "choiceShort": "Underweight",
+  "choiceLong": "Buy",
+  "choiceShort": "Sell",
   "choiceCash": "Cash",
-
   "homeStreakLabel": "streak",
-  "homeRoundsPlayedLabel": "rounds played",
-  "homeTodayLabel": "today",
-  "homeDailyRoundTitle": "Daily round",
-  "homePlayedTodayMessage": "Played today: {score} points. New round tomorrow.",
-  "@homePlayedTodayMessage": {
-    "placeholders": {"score": {"type": "String"}}
-  },
-  "homeNotPlayedMessage": "Five anonymized companies. Go long if you think one beats the index, underweight if you think it lags, or hold cash.",
-  "homeSeeResultButton": "See the result",
-  "homePlayButton": "Play today's round",
-  "homeRecentRoundsTitle": "Recent rounds",
-  "homeRoundNumber": "round #{id}",
-  "@homeRoundNumber": {
-    "placeholders": {"id": {"type": "int"}}
-  },
-  "homeHitRate": "hit rate {pct}",
-  "@homeHitRate": {
-    "placeholders": {"pct": {"type": "String"}}
-  },
+  "homeTodayLabel": "Today",
+  "homeDailyRoundTitle": "Daily case",
+  "homePlayedTodayMessage": "You scored {score} today. New case tomorrow.",
+  "homeNotPlayedMessage": "Five real companies, names blacked out. Which ones beat the market?",
+  "homeSeeResultButton": "See the verdict",
+  "homePlayButton": "Open the case",
+  "homeRecentRoundsTitle": "Logbook",
+  "homeRoundNumber": "Case {id}",
   "homeScorePointsShort": "{score} pts",
-  "@homeScorePointsShort": {
-    "placeholders": {"score": {"type": "String"}}
-  },
-
-  "dailyCardCounter": "Card {current} of {total}",
-  "@dailyCardCounter": {
-    "placeholders": {
-      "current": {"type": "int"},
-      "total": {"type": "int"}
-    }
-  },
-  "dailyIntroMarketLabel": "Market",
-  "dailyShortButton": "Underweight",
-  "dailyCashButton": "Cash",
-  "dailyLongButton": "Long",
-  "dailyEmptyTitle": "No round today",
-  "dailyAlreadyPlayedTitle": "You've played today's round",
-  "dailyAlreadyPlayedMessage": "Your result is saved. New round tomorrow.",
+  "dailyEmptyTitle": "No case today",
+  "dailyAlreadyPlayedTitle": "You've played today's case",
+  "dailyAlreadyPlayedMessage": "Your result is saved. New case tomorrow.",
   "dailyCheckAgainButton": "Check again",
-
-  "revealChartTitle": "You vs. the index",
-  "revealAlphaCaption": "average alpha across your picks",
-  "revealChartYearLabel": "yr {year}",
-  "@revealChartYearLabel": {
-    "placeholders": {"year": {"type": "int"}}
-  },
-  "revealLegendYouTotal": "You {pct} total",
-  "@revealLegendYouTotal": {
-    "placeholders": {"pct": {"type": "String"}}
-  },
-  "revealLegendIndexTotal": "Index {pct} total",
-  "@revealLegendIndexTotal": {
-    "placeholders": {"pct": {"type": "String"}}
-  },
-  "revealScorePoints": "{score} points",
-  "@revealScorePoints": {
-    "placeholders": {"score": {"type": "String"}}
-  },
+  "revealLegendYouTotal": "You {pct}",
+  "revealLegendIndexTotal": "Index {pct}",
   "revealPerfectRoundBonus": "perfect round +{bonus}",
   "@revealPerfectRoundBonus": {
-    "placeholders": {"bonus": {"type": "String"}}
-  },
-  "revealCardLabel": "Card {number}",
-  "@revealCardLabel": {
-    "placeholders": {"number": {"type": "int"}}
-  },
-  "revealItWas": "It was {name} ({ticker})",
-  "@revealItWas": {
     "placeholders": {
-      "name": {"type": "String"},
-      "ticker": {"type": "String"}
+      "bonus": {
+        "type": "String"
+      }
     }
   },
-  "revealYouPicked": "You picked {choice}",
-  "@revealYouPicked": {
-    "placeholders": {"choice": {"type": "String"}}
-  },
-  "revealBestCall": "Best call: {choice}",
-  "@revealBestCall": {
-    "placeholders": {"choice": {"type": "String"}}
-  },
-  "revealCashAlsoFine": "cash was fine here too",
-  "revealEventAcquired": "Acquired",
-  "revealEventDelisted": "Delisted",
-  "revealPerYear": "{pct}/yr",
-  "@revealPerYear": {"placeholders": {"pct": {"type": "String"}}},
-  "revealStockLine": "Stock: {returnPct}/yr · alpha {alphaPct}/yr",
-  "@revealStockLine": {
-    "placeholders": {
-      "returnPct": {"type": "String"},
-      "alphaPct": {"type": "String"}
-    }
-  },
-  "revealCashAvoidedLoss": "✓ Avoided a loss",
-  "revealCashMissedGain": "Missed a gain",
-  "revealLevelsTitle": "Levels to beat",
-  "revealStarsCaption": "Beat the index for one star, the Oracle for two, and the lucky one for three.",
+  "revealEventAcquired": "Bought by another company along the way.",
+  "revealEventDelisted": "Went off the exchange along the way.",
   "revealTargetIndex": "The index",
   "revealTargetOracle": "The Oracle",
   "revealPersonaKidProdigy": "A 12-year-old prodigy",
@@ -124,75 +47,41 @@
   "revealPersonaDayTrader": "A day trader on a hot streak",
   "revealPersonaRedditor": "A redditor who went all in",
   "revealPersonaGeneric": "Someone who got lucky",
-  "revealPlayAgainButton": "Play again",
-  "revealBackButton": "Back",
-  "revealFooterNote": "Getting every card right would have earned {score} points. The ideal portfolio is hindsight: cash can be a good call before the answer is known, even when it costs you against the index later.",
-  "@revealFooterNote": {
-    "placeholders": {"score": {"type": "String"}}
-  },
-
-  "cardSectionFundamentals": "Fundamentals",
-  "cardSectionSituation": "Situation",
-
-  "capMega": "Mega cap",
-  "capLarge": "Large cap",
-  "capMid": "Mid cap",
-  "capSmall": "Small cap",
-
-  "macroCellRatesLabel": "Rates",
-  "macroCellInflationLabel": "Inflation",
-  "macroCellGdpLabel": "GDP",
-  "macroCellSectorLabel": "Sector",
-  "macroRateCellValue": "{level}, {direction}",
-  "@macroRateCellValue": {
-    "placeholders": {
-      "level": {"type": "String"},
-      "direction": {"type": "String"}
-    }
-  },
-  "macroChipRate": "{level} rate",
-  "@macroChipRate": {
-    "placeholders": {"level": {"type": "String"}}
-  },
-
+  "capMega": "Very large company",
+  "capLarge": "Large company",
+  "capMid": "Mid-size company",
+  "capSmall": "Small company",
   "metricPe": "P/E",
   "metricPs": "P/S",
-  "metricDebtEquity": "Debt/equity",
+  "metricDebtEquity": "Debt / equity",
   "metricGrossMargin": "Gross margin",
-  "metricOperatingMargin": "Operating margin",
+  "metricOperatingMargin": "Oper. margin",
   "metricNetMargin": "Net margin",
-  "metricRoic": "ROIC",
-  "metricRevenueGrowth": "Revenue growth",
-  "metricEpsGrowth": "EPS growth",
+  "metricRoic": "Return on capital",
+  "metricRevenueGrowth": "Sales growth",
+  "metricEpsGrowth": "Profit growth",
   "metricPeNegative": "neg.",
   "dashPlaceholder": "–",
-
   "macroRateLevelLow": "low",
   "macroRateLevelNeutral": "neutral",
   "macroRateLevelHigh": "high",
-
   "macroRateDirectionRising": "rising",
   "macroRateDirectionFlat": "flat",
   "macroRateDirectionFalling": "falling",
-
   "macroInflationBandLow": "low",
   "macroInflationBandModerate": "moderate",
   "macroInflationBandElevated": "elevated",
   "macroInflationBandHigh": "high",
-
   "macroGdpBandContraction": "contraction",
   "macroGdpBandWeak": "weak",
   "macroGdpBandHealthy": "healthy",
   "macroGdpBandStrong": "strong",
-
   "macroBandUnknown": "unknown",
-
   "sectorSentimentPessimistic": "pessimistic",
   "sectorSentimentCautious": "cautious",
   "sectorSentimentNeutral": "neutral",
   "sectorSentimentOptimistic": "optimistic",
   "sectorSentimentEuphoric": "euphoric",
-
   "sectorCoarseMaterials": "Materials",
   "sectorCoarseCommunication": "Communication",
   "sectorCoarseConsumerCyclical": "Consumer cyclical",
@@ -209,5 +98,146 @@
   "sectorCoarseTechHardware": "Tech hardware",
   "sectorCoarseUtilities": "Utilities",
   "sectorCoarseTechOther": "Technology – other",
-  "sectorCoarseOther": "Other"
+  "sectorCoarseOther": "Other",
+  "@homePlayedTodayMessage": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeRoundNumber": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDays": "{count, plural, =1{1 day streak} other{{count} day streak}}",
+  "@streakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@homeScorePointsShort": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "soundOn": "Turn sound on",
+  "soundOff": "Turn sound off",
+  "waiting": "One moment …",
+  "leaveDesk": "Leave",
+  "undoButton": "Take back the last stamp",
+  "memoTitle": "The market right now",
+  "memoHold": "You hold every choice for {years} years. Buy the ones that will beat the market index. Sell the ones that will trail it.",
+  "@memoHold": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "memoOpenButton": "Open the files",
+  "caseNumber": "File {current} of {total}",
+  "@caseNumber": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "caseNameHidden": "Name blacked out",
+  "groupPrice": "Price and debt",
+  "groupProfit": "Margins",
+  "groupGrowth": "Returns and growth",
+  "meaningHint": "Shows what the number means",
+  "meaningPe": "What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Over 30, people expect a lot. \"neg.\" means the company lost money.",
+  "meaningPs": "What buyers pay for one dollar of yearly sales. Fair for a business with fat margins to cost more here.",
+  "meaningDebt": "Debt for every dollar the owners have in the company. Above 2 is heavy, and hurts when rates rise. Below zero means more debt than assets.",
+  "meaningGross": "What is left of each sale after making the product. High usually means customers have few alternatives.",
+  "meaningOperating": "What is left of each sale after running the whole business, before interest and tax. Above 15% is strong.",
+  "meaningNet": "What is left of each sale for the owners when everything is paid.",
+  "meaningRoic": "Yearly profit on the money put into the business. Above 15% is what Buffett looks for. Below 7% barely pays for itself.",
+  "meaningRevenue": "How fast sales grew per year over the last three years. Buying other companies counts too.",
+  "meaningEps": "How fast profit per share grew per year over the last three years. A dash means there was a loss at one end.",
+  "climateLine": "Rates {level} and {direction}. Inflation {inflation}. Economy {gdp}. Mood in the sector: {mood}.",
+  "@climateLine": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "direction": {
+        "type": "String"
+      },
+      "inflation": {
+        "type": "String"
+      },
+      "gdp": {
+        "type": "String"
+      },
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "revealSkip": "Skip to the verdict",
+  "revealYearsTo": "to",
+  "revealStockRow": "The stock",
+  "revealIndexRow": "The index",
+  "revealNextButton": "Next file",
+  "revealVerdictButton": "See the verdict",
+  "outcomeBuyRight": "It beat the index. Good buy.",
+  "outcomeBuyWrong": "It trailed the index. A bad buy.",
+  "outcomeSellRight": "It lost to the index. Right to sell.",
+  "outcomeSellRightRose": "It rose, but less than the index. Right to sell.",
+  "outcomeSellWrong": "It beat the index. Sold too soon.",
+  "outcomeCashGood": "Cash beat the index this time.",
+  "outcomeCashSaved": "You dodged a loss, but the index did better than cash.",
+  "outcomeCashMissed": "The index did better than cash.",
+  "verdictTitle": "The verdict",
+  "standingsYou": "You",
+  "moatAchieved": "M.O.A.T. achieved",
+  "starsLabel": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@starsLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@revealLegendYouTotal": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "@revealLegendIndexTotal": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "companyLine": "{choice}. The stock went {pct}.",
+  "@companyLine": {
+    "placeholders": {
+      "choice": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "verdictDone": "Back to the desk",
+  "disclaimer": "Real history, play money. Not investment advice."
 }

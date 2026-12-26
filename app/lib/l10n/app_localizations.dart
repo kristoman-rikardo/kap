@@ -110,18 +110,6 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get languageMenuTooltip;
 
-  /// No description provided for @languageEnglish.
-  ///
-  /// In en, this message translates to:
-  /// **'English'**
-  String get languageEnglish;
-
-  /// No description provided for @languageNorwegian.
-  ///
-  /// In en, this message translates to:
-  /// **'Norsk (bokmål)'**
-  String get languageNorwegian;
-
   /// No description provided for @errorTitle.
   ///
   /// In en, this message translates to:
@@ -137,13 +125,13 @@ abstract class AppLocalizations {
   /// No description provided for @errorNoDaily.
   ///
   /// In en, this message translates to:
-  /// **'No round is live right now. Check back soon.'**
+  /// **'There is no case today. Check back soon.'**
   String get errorNoDaily;
 
   /// No description provided for @errorDailyAlreadyPlayed.
   ///
   /// In en, this message translates to:
-  /// **'You already played today\'s round.'**
+  /// **'You already played today\'s case.'**
   String get errorDailyAlreadyPlayed;
 
   /// No description provided for @errorGeneric.
@@ -161,13 +149,13 @@ abstract class AppLocalizations {
   /// No description provided for @choiceLong.
   ///
   /// In en, this message translates to:
-  /// **'Long'**
+  /// **'Buy'**
   String get choiceLong;
 
   /// No description provided for @choiceShort.
   ///
   /// In en, this message translates to:
-  /// **'Underweight'**
+  /// **'Sell'**
   String get choiceShort;
 
   /// No description provided for @choiceCash.
@@ -182,65 +170,53 @@ abstract class AppLocalizations {
   /// **'streak'**
   String get homeStreakLabel;
 
-  /// No description provided for @homeRoundsPlayedLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'rounds played'**
-  String get homeRoundsPlayedLabel;
-
   /// No description provided for @homeTodayLabel.
   ///
   /// In en, this message translates to:
-  /// **'today'**
+  /// **'Today'**
   String get homeTodayLabel;
 
   /// No description provided for @homeDailyRoundTitle.
   ///
   /// In en, this message translates to:
-  /// **'Daily round'**
+  /// **'Daily case'**
   String get homeDailyRoundTitle;
 
   /// No description provided for @homePlayedTodayMessage.
   ///
   /// In en, this message translates to:
-  /// **'Played today: {score} points. New round tomorrow.'**
+  /// **'You scored {score} today. New case tomorrow.'**
   String homePlayedTodayMessage(String score);
 
   /// No description provided for @homeNotPlayedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Five anonymized companies. Go long if you think one beats the index, underweight if you think it lags, or hold cash.'**
+  /// **'Five real companies, names blacked out. Which ones beat the market?'**
   String get homeNotPlayedMessage;
 
   /// No description provided for @homeSeeResultButton.
   ///
   /// In en, this message translates to:
-  /// **'See the result'**
+  /// **'See the verdict'**
   String get homeSeeResultButton;
 
   /// No description provided for @homePlayButton.
   ///
   /// In en, this message translates to:
-  /// **'Play today\'s round'**
+  /// **'Open the case'**
   String get homePlayButton;
 
   /// No description provided for @homeRecentRoundsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recent rounds'**
+  /// **'Logbook'**
   String get homeRecentRoundsTitle;
 
   /// No description provided for @homeRoundNumber.
   ///
   /// In en, this message translates to:
-  /// **'round #{id}'**
+  /// **'Case {id}'**
   String homeRoundNumber(int id);
-
-  /// No description provided for @homeHitRate.
-  ///
-  /// In en, this message translates to:
-  /// **'hit rate {pct}'**
-  String homeHitRate(String pct);
 
   /// No description provided for @homeScorePointsShort.
   ///
@@ -248,52 +224,22 @@ abstract class AppLocalizations {
   /// **'{score} pts'**
   String homeScorePointsShort(String score);
 
-  /// No description provided for @dailyCardCounter.
-  ///
-  /// In en, this message translates to:
-  /// **'Card {current} of {total}'**
-  String dailyCardCounter(int current, int total);
-
-  /// No description provided for @dailyIntroMarketLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Market'**
-  String get dailyIntroMarketLabel;
-
-  /// No description provided for @dailyShortButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Underweight'**
-  String get dailyShortButton;
-
-  /// No description provided for @dailyCashButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Cash'**
-  String get dailyCashButton;
-
-  /// No description provided for @dailyLongButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Long'**
-  String get dailyLongButton;
-
   /// No description provided for @dailyEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No round today'**
+  /// **'No case today'**
   String get dailyEmptyTitle;
 
   /// No description provided for @dailyAlreadyPlayedTitle.
   ///
   /// In en, this message translates to:
-  /// **'You\'ve played today\'s round'**
+  /// **'You\'ve played today\'s case'**
   String get dailyAlreadyPlayedTitle;
 
   /// No description provided for @dailyAlreadyPlayedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your result is saved. New round tomorrow.'**
+  /// **'Your result is saved. New case tomorrow.'**
   String get dailyAlreadyPlayedMessage;
 
   /// No description provided for @dailyCheckAgainButton.
@@ -302,41 +248,17 @@ abstract class AppLocalizations {
   /// **'Check again'**
   String get dailyCheckAgainButton;
 
-  /// No description provided for @revealChartTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You vs. the index'**
-  String get revealChartTitle;
-
-  /// No description provided for @revealAlphaCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'average alpha across your picks'**
-  String get revealAlphaCaption;
-
-  /// No description provided for @revealChartYearLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'yr {year}'**
-  String revealChartYearLabel(int year);
-
   /// No description provided for @revealLegendYouTotal.
   ///
   /// In en, this message translates to:
-  /// **'You {pct} total'**
+  /// **'You {pct}'**
   String revealLegendYouTotal(String pct);
 
   /// No description provided for @revealLegendIndexTotal.
   ///
   /// In en, this message translates to:
-  /// **'Index {pct} total'**
+  /// **'Index {pct}'**
   String revealLegendIndexTotal(String pct);
-
-  /// No description provided for @revealScorePoints.
-  ///
-  /// In en, this message translates to:
-  /// **'{score} points'**
-  String revealScorePoints(String score);
 
   /// No description provided for @revealPerfectRoundBonus.
   ///
@@ -344,83 +266,17 @@ abstract class AppLocalizations {
   /// **'perfect round +{bonus}'**
   String revealPerfectRoundBonus(String bonus);
 
-  /// No description provided for @revealCardLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Card {number}'**
-  String revealCardLabel(int number);
-
-  /// No description provided for @revealItWas.
-  ///
-  /// In en, this message translates to:
-  /// **'It was {name} ({ticker})'**
-  String revealItWas(String name, String ticker);
-
-  /// No description provided for @revealYouPicked.
-  ///
-  /// In en, this message translates to:
-  /// **'You picked {choice}'**
-  String revealYouPicked(String choice);
-
-  /// No description provided for @revealBestCall.
-  ///
-  /// In en, this message translates to:
-  /// **'Best call: {choice}'**
-  String revealBestCall(String choice);
-
-  /// No description provided for @revealCashAlsoFine.
-  ///
-  /// In en, this message translates to:
-  /// **'cash was fine here too'**
-  String get revealCashAlsoFine;
-
   /// No description provided for @revealEventAcquired.
   ///
   /// In en, this message translates to:
-  /// **'Acquired'**
+  /// **'Bought by another company along the way.'**
   String get revealEventAcquired;
 
   /// No description provided for @revealEventDelisted.
   ///
   /// In en, this message translates to:
-  /// **'Delisted'**
+  /// **'Went off the exchange along the way.'**
   String get revealEventDelisted;
-
-  /// No description provided for @revealPerYear.
-  ///
-  /// In en, this message translates to:
-  /// **'{pct}/yr'**
-  String revealPerYear(String pct);
-
-  /// No description provided for @revealStockLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Stock: {returnPct}/yr · alpha {alphaPct}/yr'**
-  String revealStockLine(String returnPct, String alphaPct);
-
-  /// No description provided for @revealCashAvoidedLoss.
-  ///
-  /// In en, this message translates to:
-  /// **'✓ Avoided a loss'**
-  String get revealCashAvoidedLoss;
-
-  /// No description provided for @revealCashMissedGain.
-  ///
-  /// In en, this message translates to:
-  /// **'Missed a gain'**
-  String get revealCashMissedGain;
-
-  /// No description provided for @revealLevelsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Levels to beat'**
-  String get revealLevelsTitle;
-
-  /// No description provided for @revealStarsCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'Beat the index for one star, the Oracle for two, and the lucky one for three.'**
-  String get revealStarsCaption;
 
   /// No description provided for @revealTargetIndex.
   ///
@@ -464,95 +320,29 @@ abstract class AppLocalizations {
   /// **'Someone who got lucky'**
   String get revealPersonaGeneric;
 
-  /// No description provided for @revealPlayAgainButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Play again'**
-  String get revealPlayAgainButton;
-
-  /// No description provided for @revealBackButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Back'**
-  String get revealBackButton;
-
-  /// No description provided for @revealFooterNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Getting every card right would have earned {score} points. The ideal portfolio is hindsight: cash can be a good call before the answer is known, even when it costs you against the index later.'**
-  String revealFooterNote(String score);
-
-  /// No description provided for @cardSectionFundamentals.
-  ///
-  /// In en, this message translates to:
-  /// **'Fundamentals'**
-  String get cardSectionFundamentals;
-
-  /// No description provided for @cardSectionSituation.
-  ///
-  /// In en, this message translates to:
-  /// **'Situation'**
-  String get cardSectionSituation;
-
   /// No description provided for @capMega.
   ///
   /// In en, this message translates to:
-  /// **'Mega cap'**
+  /// **'Very large company'**
   String get capMega;
 
   /// No description provided for @capLarge.
   ///
   /// In en, this message translates to:
-  /// **'Large cap'**
+  /// **'Large company'**
   String get capLarge;
 
   /// No description provided for @capMid.
   ///
   /// In en, this message translates to:
-  /// **'Mid cap'**
+  /// **'Mid-size company'**
   String get capMid;
 
   /// No description provided for @capSmall.
   ///
   /// In en, this message translates to:
-  /// **'Small cap'**
+  /// **'Small company'**
   String get capSmall;
-
-  /// No description provided for @macroCellRatesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Rates'**
-  String get macroCellRatesLabel;
-
-  /// No description provided for @macroCellInflationLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Inflation'**
-  String get macroCellInflationLabel;
-
-  /// No description provided for @macroCellGdpLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'GDP'**
-  String get macroCellGdpLabel;
-
-  /// No description provided for @macroCellSectorLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Sector'**
-  String get macroCellSectorLabel;
-
-  /// No description provided for @macroRateCellValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{level}, {direction}'**
-  String macroRateCellValue(String level, String direction);
-
-  /// No description provided for @macroChipRate.
-  ///
-  /// In en, this message translates to:
-  /// **'{level} rate'**
-  String macroChipRate(String level);
 
   /// No description provided for @metricPe.
   ///
@@ -569,7 +359,7 @@ abstract class AppLocalizations {
   /// No description provided for @metricDebtEquity.
   ///
   /// In en, this message translates to:
-  /// **'Debt/equity'**
+  /// **'Debt / equity'**
   String get metricDebtEquity;
 
   /// No description provided for @metricGrossMargin.
@@ -581,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @metricOperatingMargin.
   ///
   /// In en, this message translates to:
-  /// **'Operating margin'**
+  /// **'Oper. margin'**
   String get metricOperatingMargin;
 
   /// No description provided for @metricNetMargin.
@@ -593,19 +383,19 @@ abstract class AppLocalizations {
   /// No description provided for @metricRoic.
   ///
   /// In en, this message translates to:
-  /// **'ROIC'**
+  /// **'Return on capital'**
   String get metricRoic;
 
   /// No description provided for @metricRevenueGrowth.
   ///
   /// In en, this message translates to:
-  /// **'Revenue growth'**
+  /// **'Sales growth'**
   String get metricRevenueGrowth;
 
   /// No description provided for @metricEpsGrowth.
   ///
   /// In en, this message translates to:
-  /// **'EPS growth'**
+  /// **'Profit growth'**
   String get metricEpsGrowth;
 
   /// No description provided for @metricPeNegative.
@@ -841,6 +631,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get sectorCoarseOther;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day streak} other{{count} day streak}}'**
+  String streakDays(int count);
+
+  /// No description provided for @soundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get soundOn;
+
+  /// No description provided for @soundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound off'**
+  String get soundOff;
+
+  /// No description provided for @waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'One moment …'**
+  String get waiting;
+
+  /// No description provided for @leaveDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveDesk;
+
+  /// No description provided for @undoButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Take back the last stamp'**
+  String get undoButton;
+
+  /// No description provided for @memoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The market right now'**
+  String get memoTitle;
+
+  /// No description provided for @memoHold.
+  ///
+  /// In en, this message translates to:
+  /// **'You hold every choice for {years} years. Buy the ones that will beat the market index. Sell the ones that will trail it.'**
+  String memoHold(int years);
+
+  /// No description provided for @memoOpenButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the files'**
+  String get memoOpenButton;
+
+  /// No description provided for @caseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'File {current} of {total}'**
+  String caseNumber(int current, int total);
+
+  /// No description provided for @caseNameHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Name blacked out'**
+  String get caseNameHidden;
+
+  /// No description provided for @groupPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price and debt'**
+  String get groupPrice;
+
+  /// No description provided for @groupProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get groupProfit;
+
+  /// No description provided for @groupGrowth.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns and growth'**
+  String get groupGrowth;
+
+  /// No description provided for @meaningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows what the number means'**
+  String get meaningHint;
+
+  /// No description provided for @meaningPe.
+  ///
+  /// In en, this message translates to:
+  /// **'What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Over 30, people expect a lot. \"neg.\" means the company lost money.'**
+  String get meaningPe;
+
+  /// No description provided for @meaningPs.
+  ///
+  /// In en, this message translates to:
+  /// **'What buyers pay for one dollar of yearly sales. Fair for a business with fat margins to cost more here.'**
+  String get meaningPs;
+
+  /// No description provided for @meaningDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt for every dollar the owners have in the company. Above 2 is heavy, and hurts when rates rise. Below zero means more debt than assets.'**
+  String get meaningDebt;
+
+  /// No description provided for @meaningGross.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left of each sale after making the product. High usually means customers have few alternatives.'**
+  String get meaningGross;
+
+  /// No description provided for @meaningOperating.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left of each sale after running the whole business, before interest and tax. Above 15% is strong.'**
+  String get meaningOperating;
+
+  /// No description provided for @meaningNet.
+  ///
+  /// In en, this message translates to:
+  /// **'What is left of each sale for the owners when everything is paid.'**
+  String get meaningNet;
+
+  /// No description provided for @meaningRoic.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly profit on the money put into the business. Above 15% is what Buffett looks for. Below 7% barely pays for itself.'**
+  String get meaningRoic;
+
+  /// No description provided for @meaningRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast sales grew per year over the last three years. Buying other companies counts too.'**
+  String get meaningRevenue;
+
+  /// No description provided for @meaningEps.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast profit per share grew per year over the last three years. A dash means there was a loss at one end.'**
+  String get meaningEps;
+
+  /// No description provided for @climateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates {level} and {direction}. Inflation {inflation}. Economy {gdp}. Mood in the sector: {mood}.'**
+  String climateLine(
+    String level,
+    String direction,
+    String inflation,
+    String gdp,
+    String mood,
+  );
+
+  /// No description provided for @revealSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip to the verdict'**
+  String get revealSkip;
+
+  /// No description provided for @revealYearsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get revealYearsTo;
+
+  /// No description provided for @revealStockRow.
+  ///
+  /// In en, this message translates to:
+  /// **'The stock'**
+  String get revealStockRow;
+
+  /// No description provided for @revealIndexRow.
+  ///
+  /// In en, this message translates to:
+  /// **'The index'**
+  String get revealIndexRow;
+
+  /// No description provided for @revealNextButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Next file'**
+  String get revealNextButton;
+
+  /// No description provided for @revealVerdictButton.
+  ///
+  /// In en, this message translates to:
+  /// **'See the verdict'**
+  String get revealVerdictButton;
+
+  /// No description provided for @outcomeBuyRight.
+  ///
+  /// In en, this message translates to:
+  /// **'It beat the index. Good buy.'**
+  String get outcomeBuyRight;
+
+  /// No description provided for @outcomeBuyWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'It trailed the index. A bad buy.'**
+  String get outcomeBuyWrong;
+
+  /// No description provided for @outcomeSellRight.
+  ///
+  /// In en, this message translates to:
+  /// **'It lost to the index. Right to sell.'**
+  String get outcomeSellRight;
+
+  /// No description provided for @outcomeSellRightRose.
+  ///
+  /// In en, this message translates to:
+  /// **'It rose, but less than the index. Right to sell.'**
+  String get outcomeSellRightRose;
+
+  /// No description provided for @outcomeSellWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'It beat the index. Sold too soon.'**
+  String get outcomeSellWrong;
+
+  /// No description provided for @outcomeCashGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash beat the index this time.'**
+  String get outcomeCashGood;
+
+  /// No description provided for @outcomeCashSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'You dodged a loss, but the index did better than cash.'**
+  String get outcomeCashSaved;
+
+  /// No description provided for @outcomeCashMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'The index did better than cash.'**
+  String get outcomeCashMissed;
+
+  /// No description provided for @verdictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict'**
+  String get verdictTitle;
+
+  /// No description provided for @standingsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get standingsYou;
+
+  /// No description provided for @moatAchieved.
+  ///
+  /// In en, this message translates to:
+  /// **'M.O.A.T. achieved'**
+  String get moatAchieved;
+
+  /// No description provided for @starsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 star} other{{count} stars}}'**
+  String starsLabel(int count);
+
+  /// No description provided for @companyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{choice}. The stock went {pct}.'**
+  String companyLine(String choice, String pct);
+
+  /// No description provided for @verdictDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the desk'**
+  String get verdictDone;
+
+  /// No description provided for @disclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Real history, play money. Not investment advice.'**
+  String get disclaimer;
 }
 
 class _AppLocalizationsDelegate

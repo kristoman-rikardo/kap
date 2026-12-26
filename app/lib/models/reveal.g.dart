@@ -32,6 +32,7 @@ _RevealCard _$RevealCardFromJson(Map<String, dynamic> json) => _RevealCard(
   a: (json['a'] as num).toDouble(),
   points: (json['points'] as num).toDouble(),
   clue: json['clue'] as String,
+  story: json['story'] as String? ?? '',
   event: json['event'] as String?,
   companyId: (json['company_id'] as num).toInt(),
 );
@@ -48,6 +49,7 @@ Map<String, dynamic> _$RevealCardToJson(_RevealCard instance) =>
       'a': instance.a,
       'points': instance.points,
       'clue': instance.clue,
+      'story': instance.story,
       'event': instance.event,
       'company_id': instance.companyId,
     };

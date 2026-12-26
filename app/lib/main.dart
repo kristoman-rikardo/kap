@@ -1,47 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
+import 'services/api_client.dart';
 import 'services/locale_controller.dart';
+import 'services/sfx.dart';
+import 'theme/moat.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: kSupabaseUrl,
-    publishableKey: kSupabasePublishableKey,
-  );
-  // Anonym først (05 §3): ingen registrering for å spille. Sesjonen
-  // persisteres av supabase_flutter, så user_id/streak overlever restart.
+  ApiClient? api;
+  if (kLocalPlay) {
+    // ?user=name in the web address gives each test player their own career.
+    final user = Uri.base.queryParameters['user'] ?? 'local';
+    api = ApiClient(tokenProvider: () async => user);
+    SemanticsBinding.instance.ensureSemantics();
+  } else {
+    await _signIn();
+  }
+  await Sfx.init();
+  final localeController = await LocaleController.load();
+  runApp(MoatApp(localeController: localeController, apiClient: api));
+}
+
+/// Anonymous first (05 §3): nobody signs up to play. The session is persisted
+/// by supabase_flutter, so the user id and streak survive a restart.
+Future<void> _signIn() async {
+  await Supabase.initialize(url: kSupabaseUrl, publishableKey: kSupabasePublishableKey);
   final auth = Supabase.instance.client.auth;
   if (auth.currentSession == null) {
     try {
       await auth.signInAnonymously();
     } catch (_) {
-      // Offline første gang: appen åpner likevel; API-kall gir feilskjerm
-      // med retry, og interceptoren prøver ny innlogging ved neste kall.
+      // Offline the first time: the app still opens, and the API client tries
+      // again on the next call.
     }
   }
-  final localeController = await LocaleController.load();
-  runApp(KapApp(localeController: localeController));
 }
 
-/// Root of the M.O.A.T. app.
-///
-/// Opens on Hjem (streak, dagens tilstand, historikk); Dagens runde pushes
-/// from there. State management (Riverpod) and the full theme layer come
-/// later (06 §14).
-///
-/// English is the default language; a toggle on the home screen switches to
-/// Norwegian and the choice persists via [LocaleController] (docs/i18n.md).
-class KapApp extends StatelessWidget {
-  const KapApp({super.key, required this.localeController});
+/// Root of the app. English is the default; the switch on the desk changes to
+/// Norwegian and is remembered (docs/i18n.md).
+class MoatApp extends StatelessWidget {
+  const MoatApp({super.key, required this.localeController, this.apiClient});
 
   final LocaleController localeController;
-
-  // Placeholder seed colour (06 §14: calm fintech, dark-first, no neon).
-  static const Color _seed = Color(0xFF1E5AA8);
+  final ApiClient? apiClient;
 
   @override
   Widget build(BuildContext context) {
@@ -53,19 +59,8 @@ class KapApp extends StatelessWidget {
         locale: localeController.value,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: _seed),
-        ),
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: _seed,
-            brightness: Brightness.dark,
-          ),
-        ),
-        themeMode: ThemeMode.dark, // dark-first per 06 §14
-        home: HomeScreen(localeController: localeController),
+        theme: Moat.theme(),
+        home: HomeScreen(localeController: localeController, apiClient: apiClient),
       ),
     );
   }

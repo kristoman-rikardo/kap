@@ -50,6 +50,8 @@ class TruthRow:
     clue: str
     event: str  # 'none' | 'delisted' | 'acquired' (02 §8)
     clue_en: str | None = None  # i18n.md: English clue, when sealed with it
+    story: str = ""  # result_explanation: what happened and why
+    story_en: str | None = None
 
 
 @dataclass(frozen=True)
@@ -225,7 +227,8 @@ class PgRepo:
         with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             rows = cur.execute(
                 """select bc.card_no, bc.company_id, c.ticker, bc.name,
-                          bc.ret_cum, bc.clue, bc.clue_en, bc.event
+                          bc.ret_cum, bc.clue, bc.clue_en, bc.event,
+                          bc.result_explanation, bc.result_explanation_en
                    from batch_cards bc join companies c on c.id = bc.company_id
                    where bc.batch_id = %s order by bc.card_no""",
                 (batch_id,),
@@ -240,6 +243,8 @@ class PgRepo:
                 clue=r["clue"] or "",
                 event=r["event"],
                 clue_en=r.get("clue_en"),
+                story=r["result_explanation"] or "",
+                story_en=r["result_explanation_en"],
             )
             for r in rows
         ]
