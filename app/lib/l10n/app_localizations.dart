@@ -533,13 +533,13 @@ abstract class AppLocalizations {
   /// No description provided for @sectorCoarseConsumerCyclical.
   ///
   /// In en, this message translates to:
-  /// **'Consumer cyclical'**
+  /// **'Shopping and leisure'**
   String get sectorCoarseConsumerCyclical;
 
   /// No description provided for @sectorCoarseConsumerDefensive.
   ///
   /// In en, this message translates to:
-  /// **'Consumer defensive'**
+  /// **'Everyday goods'**
   String get sectorCoarseConsumerDefensive;
 
   /// No description provided for @sectorCoarseEnergy.
@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// No description provided for @owned.
   ///
   /// In en, this message translates to:
-  /// **'Sold'**
+  /// **'Bought'**
   String get owned;
 
   /// No description provided for @needsLevel.
@@ -1049,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @movedUp2.
   ///
   /// In en, this message translates to:
-  /// **'Cases are closer now. The catalogue has a fax machine that knows what is normal in a sector.'**
+  /// **'Cases are harder here. The catalogue has a fax machine that knows what is normal in a sector.'**
   String get movedUp2;
 
   /// No description provided for @movedUp3.
@@ -1103,7 +1103,7 @@ abstract class AppLocalizations {
   /// No description provided for @itemTextbookText.
   ///
   /// In en, this message translates to:
-  /// **'Rings the numbers that stand out.'**
+  /// **'Rings the numbers that are high or low for the sector.'**
   String get itemTextbookText;
 
   /// No description provided for @itemRug.
@@ -1397,7 +1397,7 @@ abstract class AppLocalizations {
   /// No description provided for @moodLine.
   ///
   /// In en, this message translates to:
-  /// **'Mood in the sector: {mood}.'**
+  /// **'Mood among investors in the sector: {mood}.'**
   String moodLine(String mood);
 
   /// No description provided for @chartTitle.
@@ -1423,6 +1423,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show it as a chart'**
   String get showChart;
+
+  /// No description provided for @markLowShort.
+  ///
+  /// In en, this message translates to:
+  /// **'low'**
+  String get markLowShort;
+
+  /// No description provided for @markHighShort.
+  ///
+  /// In en, this message translates to:
+  /// **'high'**
+  String get markHighShort;
+
+  /// No description provided for @markLossShort.
+  ///
+  /// In en, this message translates to:
+  /// **'loss'**
+  String get markLossShort;
+
+  /// No description provided for @closeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeLabel;
+
+  /// No description provided for @moatMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'You beat the Oracle without knowing a single name.'**
+  String get moatMeaning;
 }
 
 class _AppLocalizationsDelegate

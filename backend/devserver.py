@@ -13,6 +13,7 @@ import argparse
 import datetime as dt
 import json
 import pathlib
+from collections import Counter
 
 from fastapi import Request
 
@@ -155,7 +156,7 @@ class LocalRepo:
               "companies": [c["company_id"] for c in b["cards"]]}
              for b in self.batches.values() if b["level"] == level and b["id"] not in done],
             {(b["decision_date"], c["company_id"]) for b in played for c in b["cards"]},
-            played[-1]["decision_date"] if played else None,
+            Counter(b["decision_date"] for b in played),
         )
         if pick is None:
             return None

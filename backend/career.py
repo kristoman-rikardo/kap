@@ -87,11 +87,12 @@ def why_not_buy(item: Item | None, p: Progress, owned: Iterable[str]) -> str | N
     return None
 
 
-def pick_round(candidates: list[dict], seen: set[tuple[str, int]], last_date: str | None) -> dict | None:
+def pick_round(candidates: list[dict], seen: set[tuple[str, int]], dates: dict[str, int]) -> dict | None:
     """The next round on a level. `candidates` are unplayed rounds with `order`, `date` and
     `companies`. Fewest companies met at the same date comes first (the answer is known),
-    then fewest met at all (a player spots an old friend), then another period than last
-    time, then the easier round."""
+    then the least worn period (players recognise the market they just played) and fewest
+    companies met at any date, then the easier round. `dates` is how often each period has
+    been played."""
     if not candidates:
         return None
     met = {cid for _, cid in seen}
@@ -99,8 +100,7 @@ def pick_round(candidates: list[dict], seen: set[tuple[str, int]], last_date: st
         candidates,
         key=lambda c: (
             sum((c["date"], cid) in seen for cid in c["companies"]),
-            sum(cid in met for cid in c["companies"]),
-            c["date"] == last_date,
+            2 * dates.get(c["date"], 0) + sum(cid in met for cid in c["companies"]),
             c["order"],
         ),
     )

@@ -160,7 +160,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get metricRevenueGrowth => 'Salgsvekst';
 
   @override
-  String get metricEpsGrowth => 'Resultatvekst';
+  String get metricEpsGrowth => 'Overskuddsvekst';
 
   @override
   String get metricPeNegative => 'neg.';
@@ -235,10 +235,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get sectorCoarseCommunication => 'Kommunikasjon';
 
   @override
-  String get sectorCoarseConsumerCyclical => 'Forbruk, syklisk';
+  String get sectorCoarseConsumerCyclical => 'Handel og fritid';
 
   @override
-  String get sectorCoarseConsumerDefensive => 'Forbruk, defensivt';
+  String get sectorCoarseConsumerDefensive => 'Dagligvarer';
 
   @override
   String get sectorCoarseEnergy => 'Energi';
@@ -524,7 +524,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get catalogueTitle => 'Katalog';
 
   @override
-  String get owned => 'Solgt';
+  String get owned => 'Kjøpt';
 
   @override
   String needsLevel(int level) {
@@ -545,7 +545,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get movedUp2 =>
-      'Sakene er jevnere nå. I katalogen finnes en faks som vet hva som er vanlig i en sektor.';
+      'Sakene er vanskeligere her. I katalogen finnes en faks som vet hva som er vanlig i en sektor.';
 
   @override
   String get movedUp3 =>
@@ -575,7 +575,8 @@ class AppLocalizationsNb extends AppLocalizations {
   String get itemTextbook => 'Lærebok i regnskap';
 
   @override
-  String get itemTextbookText => 'Ringer rundt tallene som skiller seg ut.';
+  String get itemTextbookText =>
+      'Ringer rundt tallene som er høye eller lave for sektoren.';
 
   @override
   String get itemRug => 'Persisk teppe';
@@ -731,7 +732,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String moodLine(String mood) {
-    return 'Stemningen i sektoren: $mood.';
+    return 'Stemningen blant investorene i sektoren: $mood.';
   }
 
   @override
@@ -745,4 +746,19 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get showChart => 'Vis som graf';
+
+  @override
+  String get markLowShort => 'lavt';
+
+  @override
+  String get markHighShort => 'høyt';
+
+  @override
+  String get markLossShort => 'tap';
+
+  @override
+  String get closeLabel => 'Lukk';
+
+  @override
+  String get moatMeaning => 'Du slo Orakelet uten å kjenne et eneste navn.';
 }

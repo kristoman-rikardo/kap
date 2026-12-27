@@ -82,8 +82,8 @@
   "sectorSentimentEuphoric": "euphoric",
   "sectorCoarseMaterials": "Materials",
   "sectorCoarseCommunication": "Communication",
-  "sectorCoarseConsumerCyclical": "Consumer cyclical",
-  "sectorCoarseConsumerDefensive": "Consumer defensive",
+  "sectorCoarseConsumerCyclical": "Shopping and leisure",
+  "sectorCoarseConsumerDefensive": "Everyday goods",
   "sectorCoarseEnergy": "Energy",
   "sectorCoarseFinancials": "Financials",
   "sectorCoarseHealthcare": "Healthcare",
@@ -234,7 +234,7 @@
   "allCasesDone": "You have closed every case here.",
   "careerButton": "Take a case",
   "catalogueTitle": "Catalogue",
-  "owned": "Sold",
+  "owned": "Bought",
   "needsLevel": "Level {level}",
   "@needsLevel": {
     "placeholders": {
@@ -247,7 +247,7 @@
   "verdictPay": "Your pay",
   "movedUpTitle": "You move up",
   "movedUpButton": "Move in",
-  "movedUp2": "Cases are closer now. The catalogue has a fax machine that knows what is normal in a sector.",
+  "movedUp2": "Cases are harder here. The catalogue has a fax machine that knows what is normal in a sector.",
   "movedUp3": "The easy ones are gone. A used terminal is for sale. It shows five years of accounts instead of one.",
   "movedUp4": "From here, good numbers are not enough. Ask what everybody else already believes.",
   "movedUp5": "Flat fields, a low sun, and the hardest cases in the building.",
@@ -256,7 +256,7 @@
   "itemPlant": "Pot plant",
   "itemPlantText": "Grows slowly. Good example.",
   "itemTextbook": "Accounting textbook",
-  "itemTextbookText": "Rings the numbers that stand out.",
+  "itemTextbookText": "Rings the numbers that are high or low for the sector.",
   "itemRug": "Persian rug",
   "itemRugText": "Bought at half price.",
   "itemClock": "Wall clock",
@@ -326,16 +326,21 @@
   "ruleSell": "It will do worse than the index.",
   "ruleCash": "Stay out and collect interest. Good when the whole market falls.",
   "pointsNote": "The stamp is your points: how clearly you did better or worse than the index, from −100 to +100.",
-  "moodLine": "Mood in the sector: {mood}.",
+  "moodLine": "Mood among investors in the sector: {mood}.",
+  "chartTitle": "Where your round turned",
+  "seeFileAgain": "See the file again",
+  "homeOldCase": "A case",
+  "showChart": "Show it as a chart",
+  "markLowShort": "low",
+  "markHighShort": "high",
+  "markLossShort": "loss",
+  "closeLabel": "Close",
+  "moatMeaning": "You beat the Oracle without knowing a single name.",
   "@moodLine": {
     "placeholders": {
       "mood": {
         "type": "String"
       }
     }
-  },
-  "chartTitle": "Where your round turned",
-  "seeFileAgain": "See the file again",
-  "homeOldCase": "A case",
-  "showChart": "Show it as a chart"
+  }
 }

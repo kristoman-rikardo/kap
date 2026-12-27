@@ -8,6 +8,7 @@ truth only for scoring, everything user-generated in one transaction.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
@@ -350,7 +351,7 @@ class PgRepo:
             ).fetchall()
             pick = pick_round(
                 rounds, {(p["date"], p["company_id"]) for p in played},
-                played[-1]["date"] if played else None,
+                Counter(p["date"] for p in played[::5]),  # five cards a round
             )
             if pick is None:
                 return None

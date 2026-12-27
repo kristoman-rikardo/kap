@@ -234,10 +234,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectorCoarseCommunication => 'Communication';
 
   @override
-  String get sectorCoarseConsumerCyclical => 'Consumer cyclical';
+  String get sectorCoarseConsumerCyclical => 'Shopping and leisure';
 
   @override
-  String get sectorCoarseConsumerDefensive => 'Consumer defensive';
+  String get sectorCoarseConsumerDefensive => 'Everyday goods';
 
   @override
   String get sectorCoarseEnergy => 'Energy';
@@ -522,7 +522,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogueTitle => 'Catalogue';
 
   @override
-  String get owned => 'Sold';
+  String get owned => 'Bought';
 
   @override
   String needsLevel(int level) {
@@ -543,7 +543,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movedUp2 =>
-      'Cases are closer now. The catalogue has a fax machine that knows what is normal in a sector.';
+      'Cases are harder here. The catalogue has a fax machine that knows what is normal in a sector.';
 
   @override
   String get movedUp3 =>
@@ -573,7 +573,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemTextbook => 'Accounting textbook';
 
   @override
-  String get itemTextbookText => 'Rings the numbers that stand out.';
+  String get itemTextbookText =>
+      'Rings the numbers that are high or low for the sector.';
 
   @override
   String get itemRug => 'Persian rug';
@@ -729,7 +730,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String moodLine(String mood) {
-    return 'Mood in the sector: $mood.';
+    return 'Mood among investors in the sector: $mood.';
   }
 
   @override
@@ -743,4 +744,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showChart => 'Show it as a chart';
+
+  @override
+  String get markLowShort => 'low';
+
+  @override
+  String get markHighShort => 'high';
+
+  @override
+  String get markLossShort => 'loss';
+
+  @override
+  String get closeLabel => 'Close';
+
+  @override
+  String get moatMeaning =>
+      'You beat the Oracle without knowing a single name.';
 }

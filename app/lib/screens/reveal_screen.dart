@@ -503,7 +503,12 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 10),
+                    Text(
+                      l.moatMeaning,
+                      textAlign: TextAlign.center,
+                      style: Moat.serif(16, italic: true, color: Moat.inkSoft),
+                    ),
                   ],
                 ],
               );
@@ -743,16 +748,22 @@ class _CompanyLine extends StatefulWidget {
   State<_CompanyLine> createState() => _CompanyLineState();
 }
 
-class _CompanyLineState extends State<_CompanyLine> {
+class _CompanyLineState extends State<_CompanyLine> with AutomaticKeepAliveClientMixin {
   bool _open = false;
+
+  /// An opened story stays open when it scrolls out of sight.
+  @override
+  bool get wantKeepAlive => _open;
 
   void _toggle() {
     Sfx.play('paper', volume: 0.4);
     setState(() => _open = !_open);
+    updateKeepAlive();
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l = AppLocalizations.of(context);
     final f = AppNumberFormat(Localizations.localeOf(context).toString());
     final c = widget.card;

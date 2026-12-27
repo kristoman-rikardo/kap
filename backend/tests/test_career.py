@@ -92,15 +92,16 @@ def test_every_tool_comes_no_later_than_the_level_that_needs_it():
     assert {i.key: i.min_level for i in SHOP if i.tool} == {"textbook": 1, "fax": 2, "terminal": 3}
 
 
-def test_pick_round_avoids_companies_with_a_known_answer_then_the_same_period():
+def test_pick_round_avoids_known_answers_worn_periods_and_old_friends():
     a = {"id": 1, "order": 0, "date": "2003", "companies": [1, 2]}
     b = {"id": 2, "order": 1, "date": "2003", "companies": [3, 4]}
     c = {"id": 3, "order": 2, "date": "2009", "companies": [1, 2]}
-    assert pick_round([a, b, c], set(), None)["id"] == 1
-    assert pick_round([a, b, c], {("2003", 1)}, "2003")["id"] == 2  # met company 1: not again yet
-    assert pick_round([a, c], {("2003", 1)}, None)["id"] == 3  # if it must be, then another year
-    assert pick_round([a, b], {("2003", 1)}, "2003")["id"] == 2
-    assert pick_round([], set(), None) is None
+    d = {"id": 4, "order": 3, "date": "2009", "companies": [5, 6]}
+    assert pick_round([a, b, c, d], set(), {})["id"] == 1  # the easiest first
+    assert pick_round([a, b, c], {("2003", 1)}, {"2003": 1})["id"] == 3  # period worn: 2009, one friend
+    assert pick_round([a, b, c, d], {("2003", 1)}, {"2003": 1})["id"] == 4  # better still: nobody known
+    assert pick_round([a, b], {("2003", 1)}, {"2003": 3})["id"] == 2  # never the known answer
+    assert pick_round([], set(), {}) is None
 
 
 # --- difficulty ----------------------------------------------------------------

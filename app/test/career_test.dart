@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.text(r'$200'));
     await tester.pumpAndSettle();
     expect(api.bought, ['lamp']);
-    expect(find.bySemanticsLabel('Sold'), findsOneWidget);
+    expect(find.bySemanticsLabel('Bought'), findsOneWidget);
     expect(find.text(r'$500'), findsOneWidget);
   });
 

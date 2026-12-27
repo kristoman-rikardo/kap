@@ -218,9 +218,26 @@ class _Number extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(label, maxLines: 1, style: Moat.serif(14, color: Moat.inkSoft)),
             ),
-            CustomPaint(
-              foregroundPainter: mark == null ? null : const _PencilRing(),
-              child: Text(value, maxLines: 1, style: Moat.mono(19, bold: true)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  CustomPaint(
+                    foregroundPainter: mark == null ? null : const _PencilRing(),
+                    child: Text(value, maxLines: 1, style: Moat.mono(19, bold: true)),
+                  ),
+                  if (mark != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 11),
+                      child: Text(switch (mark) {
+                        'low' => l.markLowShort,
+                        'loss' => l.markLossShort,
+                        _ => l.markHighShort,
+                      }, style: Moat.serif(14, italic: true, color: Moat.graphite)),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -383,6 +400,7 @@ Future<void> _slideUp(BuildContext context, Widget sheet) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
+    barrierLabel: AppLocalizations.of(context).closeLabel,
     barrierColor: const Color(0x55000000),
     elevation: 0,
     isScrollControlled: true,
