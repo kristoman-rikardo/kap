@@ -24,12 +24,35 @@ class Desk extends StatelessWidget {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: maxWidth),
-                child: child,
+                child: _SlideIn(child: child),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The desk stands still between screens; what lies on it slides into place.
+class _SlideIn extends StatelessWidget {
+  const _SlideIn({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context);
+    if (route?.animation == null || (route?.isFirst ?? true) || calmMotion(context)) return child;
+    return SlideTransition(
+      position: Tween(begin: const Offset(0, 0.9), end: Offset.zero).animate(
+        CurvedAnimation(
+          parent: route!.animation!,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        ),
+      ),
+      child: child,
     );
   }
 }
@@ -66,6 +89,73 @@ class _WoodPainter extends CustomPainter {
         Paint()..color = Moat.deskDark.withValues(alpha: 0.75),
       );
     }
+    _props(canvas, size);
+  }
+
+  /// Traces of whoever sat here before. The larger things only where there is
+  /// room beside the papers.
+  void _props(Canvas canvas, Size size) {
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = Moat.deskDark.withValues(alpha: 0.55);
+    final at = Offset(size.width * 0.86, size.height * 0.9);
+    canvas.drawArc(Rect.fromCircle(center: at, radius: 38), 0.4, 5.1, false, ring..strokeWidth = 4);
+    canvas.drawArc(Rect.fromCircle(center: at, radius: 34), 2.2, 2.4, false, ring..strokeWidth = 2);
+    final side = (size.width - Desk.maxWidth) / 2;
+    if (side < 190) return;
+    final shadow = Paint()..color = Moat.shadow;
+    // a mug of black coffee, seen from above
+    final mug = Offset(size.width - side / 2, size.height * 0.24);
+    canvas.drawCircle(mug + const Offset(7, 11), 56, shadow);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: mug + const Offset(64, 12), width: 46, height: 26),
+        const Radius.circular(12),
+      ),
+      Paint()
+        ..color = Moat.card
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 11,
+    );
+    canvas.drawCircle(mug, 56, Paint()..color = Moat.card);
+    canvas.drawCircle(mug, 47, Paint()..color = const Color(0xFF2A1810));
+    canvas.drawArc(
+      Rect.fromCircle(center: mug, radius: 38),
+      3.5,
+      1.1,
+      false,
+      Paint()
+        ..color = const Color(0xFF5A3A28)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4,
+    );
+    // folders waiting their turn
+    for (final (i, angle) in const [-0.10, 0.05, -0.02].indexed) {
+      canvas.save();
+      canvas.translate(side / 2, size.height * 0.62 - i * 5);
+      canvas.rotate(angle);
+      final r = Rect.fromCenter(center: Offset.zero, width: 150, height: 200);
+      canvas.drawRect(r.shift(const Offset(4, 7)), shadow);
+      canvas.drawRect(
+        Rect.fromLTWH(r.left + 14, r.top - 13, 56, 14),
+        Paint()..color = Moat.folderDark,
+      );
+      canvas.drawRect(r, Paint()..color = i.isEven ? Moat.folder : Moat.folderDark);
+      canvas.restore();
+    }
+    // a pencil
+    canvas.save();
+    canvas.translate(size.width - side / 2, size.height * 0.62);
+    canvas.rotate(-0.9);
+    canvas.drawRect(const Rect.fromLTWH(-74, 4, 150, 9), shadow);
+    canvas.drawRect(const Rect.fromLTWH(-80, -5, 140, 10), Paint()..color = Moat.brass);
+    canvas.drawRect(const Rect.fromLTWH(-94, -5, 14, 10), Paint()..color = Moat.oxblood);
+    canvas.drawPath(
+      Path()..addPolygon(const [Offset(60, -5), Offset(82, 0), Offset(60, 5)], true),
+      Paint()..color = Moat.paper,
+    );
+    canvas.drawCircle(const Offset(80, 0), 2.2, Paint()..color = Moat.graphite);
+    canvas.restore();
   }
 
   @override

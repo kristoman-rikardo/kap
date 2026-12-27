@@ -22,18 +22,16 @@ void phone(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('a new player gets the easy case first, a returning one the daily', (tester) async {
+  testWidgets('home keeps its order, and the catalogue waits for the first pay', (tester) async {
     phone(tester);
     double y(String t) => tester.getTopLeft(find.text(t)).dy;
-    await tester.pumpWidget(localizedApp(HomeScreen(apiClient: FakeApi())));
-    await tester.pumpAndSettle();
-    expect(y('The basement'), lessThan(y('Daily case')));
-    expect(find.textContaining('Catalogue'), findsNothing);
-
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(localizedApp(HomeScreen(apiClient: FakeApi(stats: _veteran))));
-    await tester.pumpAndSettle();
-    expect(y('Daily case'), lessThan(y('The basement')));
+    for (final stats in [null, _veteran]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(localizedApp(HomeScreen(apiClient: FakeApi(stats: stats))));
+      await tester.pumpAndSettle();
+      expect(y('The basement'), lessThan(y('Daily case')));
+      expect(find.textContaining('Catalogue'), stats == null ? findsNothing : findsOneWidget);
+    }
     expect(find.text('2 more stars and you move up.'), findsOneWidget);
   });
 
@@ -97,7 +95,7 @@ void main() {
     await tester.tap(find.text(r'$200'));
     await tester.pumpAndSettle();
     expect(api.bought, ['lamp']);
-    expect(find.text('Yours'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sold'), findsOneWidget);
     expect(find.text(r'$500'), findsOneWidget);
   });
 

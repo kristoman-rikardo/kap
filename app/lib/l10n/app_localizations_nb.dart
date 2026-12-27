@@ -71,11 +71,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get homeRecentRoundsTitle => 'Loggbok';
 
   @override
-  String homeRoundNumber(int id) {
-    return 'Case $id';
-  }
-
-  @override
   String homeScorePointsShort(String score) {
     return '$score p';
   }
@@ -95,7 +90,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String revealLegendYouTotal(String pct) {
-    return 'Du $pct';
+    return 'Valgene dine $pct';
   }
 
   @override
@@ -166,7 +161,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get metricNetMargin => 'Nettomargin';
 
   @override
-  String get metricRoic => 'Kapitalavk.';
+  String get metricRoic => 'Avkastning på kapital';
 
   @override
   String get metricRevenueGrowth => 'Salgsvekst';
@@ -322,7 +317,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String memoHold(int years) {
-    return 'Du holder på valgene i $years år. Kjøp de som slår markedsindeksen. Selg de som havner bak.';
+    return 'Du sitter med valgene i $years år. Velg ett for hver mappe:';
   }
 
   @override
@@ -350,11 +345,11 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get meaningPe =>
-      'Hva kjøperne betaler for én krone i årlig overskudd. Rundt 15 er vanlig. Over 30 venter folk seg mye. «neg.» betyr at selskapet gikk med tap.';
+      'Hva kjøperne betaler for én krone i årlig overskudd. Rundt 15 er vanlig. Under 8 er billig, ofte fordi kjøperne venter trøbbel. Over 30 venter de seg mye. «neg.» betyr tap.';
 
   @override
   String get meaningPs =>
-      'Hva kjøperne betaler for én krone i årlig salg. Selskaper med høye marginer koster naturlig nok mer.';
+      'Hva kjøperne betaler for én krone i årlig salg. Rundt 1,5 er vanlig. Selskaper som sitter igjen med mer av hvert salg, koster mer.';
 
   @override
   String get meaningDebt =>
@@ -385,17 +380,6 @@ class AppLocalizationsNb extends AppLocalizations {
       'Hvor fort overskuddet per aksje vokste per år de siste tre årene. En strek betyr at det var tap i starten eller slutten.';
 
   @override
-  String climateLine(
-    String level,
-    String direction,
-    String inflation,
-    String gdp,
-    String mood,
-  ) {
-    return 'Renta er $level og $direction. Inflasjonen er $inflation. Økonomien er $gdp. Stemningen i sektoren: $mood.';
-  }
-
-  @override
   String get revealSkip => 'Hopp til dommen';
 
   @override
@@ -414,20 +398,22 @@ class AppLocalizationsNb extends AppLocalizations {
   String get revealVerdictButton => 'Se dommen';
 
   @override
-  String get outcomeBuyRight => 'Den slo indeksen. Godt kjøp.';
+  String get outcomeBuyRight => 'Den slo indeksen. Riktig å kjøpe.';
 
   @override
-  String get outcomeBuyWrong => 'Den havnet bak indeksen. Dårlig kjøp.';
+  String get outcomeBuyWrong =>
+      'Den gjorde det dårligere enn indeksen. Feil å kjøpe.';
 
   @override
-  String get outcomeSellRight => 'Den tapte mot indeksen. Riktig å selge.';
+  String get outcomeSellRight =>
+      'Den gjorde det dårligere enn indeksen. Riktig å selge.';
 
   @override
   String get outcomeSellRightRose =>
       'Den steg, men mindre enn indeksen. Riktig å selge.';
 
   @override
-  String get outcomeSellWrong => 'Den slo indeksen. Solgt for tidlig.';
+  String get outcomeSellWrong => 'Den slo indeksen. Feil å selge.';
 
   @override
   String get outcomeCashGood => 'Kontanter slo indeksen denne gangen.';
@@ -545,7 +531,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get catalogueTitle => 'Katalog';
 
   @override
-  String get owned => 'Ditt';
+  String get owned => 'Solgt';
 
   @override
   String needsLevel(int level) {
@@ -734,4 +720,37 @@ class AppLocalizationsNb extends AppLocalizations {
   String yearAgo(int n) {
     return '$n år før';
   }
+
+  @override
+  String get ruleBuy => 'Den slår indeksen, snittet av de store selskapene.';
+
+  @override
+  String get ruleSell => 'Den gjør det dårligere enn indeksen.';
+
+  @override
+  String get ruleCash =>
+      'Stå utenfor og få renter. Bra når hele markedet faller.';
+
+  @override
+  String get pointsNote =>
+      'Stempelet er poengene dine: hvor tydelig du gjorde det bedre eller dårligere enn indeksen, fra −100 til +100.';
+
+  @override
+  String moodLine(String mood) {
+    return 'Stemningen i sektoren: $mood.';
+  }
+
+  @override
+  String get metricRoicShort => 'Avkastning';
+
+  @override
+  String chartTitle(int years) {
+    return 'De fem valgene dine over $years år';
+  }
+
+  @override
+  String get seeFileAgain => 'Se mappa igjen';
+
+  @override
+  String get homeOldCase => 'En sak';
 }

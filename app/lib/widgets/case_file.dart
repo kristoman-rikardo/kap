@@ -73,40 +73,50 @@ class CaseFile extends StatelessWidget {
     return PaperSheet(
       seed: card.cardNo * 31 + 5,
       padding: EdgeInsets.zero,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // On a short screen the numbers come first, so nothing vital hides.
+          final short = box.maxHeight < 500;
+          final story = Text(p.narrative, style: Moat.serif(17, height: 1.34));
+          final numbers = _Numbers(payload: p, marks: marks ?? const {});
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  l.caseNumber(card.cardNo, total),
-                  style: Moat.mono(13, bold: true, color: Moat.inkSoft),
+                Row(
+                  children: [
+                    Text(
+                      l.caseNumber(card.cardNo, total),
+                      style: Moat.mono(13, bold: true, color: Moat.inkSoft),
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Redacted(width: 128, height: 19, semanticLabel: l.caseNameHidden),
+                    ),
+                  ],
                 ),
-                const Spacer(),
-                Flexible(child: Redacted(width: 128, height: 19, semanticLabel: l.caseNameHidden)),
+                const SizedBox(height: 12),
+                Text(
+                  sectorCoarseLabel(l, p.sectorCoarse),
+                  style: Moat.serif(29, weight: 600, height: 1.05),
+                ),
+                const SizedBox(height: 2),
+                Text(capLabel(l, p.cap), style: Moat.serif(16, color: Moat.inkSoft, italic: true)),
+                const SizedBox(height: 10),
+                short ? numbers : story,
+                const SizedBox(height: 14),
+                short ? story : numbers,
+                const SizedBox(height: 12),
+                _Climate(macro: p.macro),
+                if (hint != null) ...[
+                  const SizedBox(height: 14),
+                  Text(hint!, style: Moat.serif(17, italic: true, color: Moat.graphite)),
+                ],
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              sectorCoarseLabel(l, p.sectorCoarse),
-              style: Moat.serif(29, weight: 600, height: 1.05),
-            ),
-            const SizedBox(height: 2),
-            Text(capLabel(l, p.cap), style: Moat.serif(16, color: Moat.inkSoft, italic: true)),
-            const SizedBox(height: 10),
-            Text(p.narrative, style: Moat.serif(16.5, height: 1.32)),
-            const SizedBox(height: 14),
-            _Numbers(payload: p, marks: marks ?? const {}),
-            const SizedBox(height: 12),
-            _Climate(macro: p.macro),
-            if (hint != null) ...[
-              const SizedBox(height: 14),
-              Text(hint!, style: Moat.serif(17, italic: true, color: Moat.pencil)),
-            ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -141,7 +151,10 @@ class _Numbers extends StatelessWidget {
                 children: [
                   for (final m in metrics)
                     Expanded(
-                      child: _Number(metric: m, payload: payload, mark: marks[m.name]),
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _Number(metric: m, payload: payload, mark: marks[m.name]),
+                      ),
                     ),
                 ],
               ),
@@ -192,7 +205,7 @@ class _Number extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              label,
+              metric == Metric.roic ? l.metricRoicShort : label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Moat.serif(14, color: Moat.inkSoft),
@@ -215,7 +228,7 @@ class _PencilRing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final pen = Paint()
-      ..color = Moat.pencil
+      ..color = Moat.graphite
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8;
     final r = Rect.fromLTRB(-7, -2, s.width + 7, s.height + 1);
@@ -293,7 +306,8 @@ Future<void> showFax(BuildContext context, CardPayload payload, Map<String, doub
   );
 }
 
-/// The market climate as one typed sentence. Same for all five files.
+/// The one thing about the climate that differs between files. Rates and
+/// inflation are the same for all five and stand in the memo.
 class _Climate extends StatelessWidget {
   const _Climate({required this.macro});
 
@@ -303,13 +317,7 @@ class _Climate extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Text(
-      l.climateLine(
-        macroRateLevelLabel(l, macro.rateLevel),
-        macroRateDirectionLabel(l, macro.rateDirection),
-        macroInflationBandLabel(l, macro.inflationBand),
-        macroGdpBandLabel(l, macro.gdpBand),
-        sectorSentimentLabel(l, macro.sectorSentiment),
-      ),
+      l.moodLine(sectorSentimentLabel(l, macro.sectorSentiment)),
       style: Moat.serif(14, color: Moat.inkSoft, italic: true, height: 1.3),
     );
   }
@@ -346,13 +354,22 @@ Future<void> showMeaning(
           Text(body, style: Moat.serif(18, height: 1.35)),
           if (note != null) ...[
             const SizedBox(height: 8),
-            Text(note, style: Moat.serif(18, italic: true, color: Moat.pencil)),
+            Text(note, style: Moat.serif(18, italic: true, color: Moat.graphite)),
           ],
         ],
       ),
     ),
   );
 }
+
+/// The file as it looked before the reveal, to look at with the answer in hand.
+Future<void> showFileAgain(BuildContext context, GameCard card, int total) => _slideUp(
+  context,
+  SizedBox(
+    height: MediaQuery.sizeOf(context).height * 0.72,
+    child: CaseFile(card: card, total: total),
+  ),
+);
 
 Future<void> _slideUp(BuildContext context, Widget sheet) {
   return showModalBottomSheet<void>(

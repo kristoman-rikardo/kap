@@ -258,7 +258,8 @@ class OfficePainter extends CustomPainter {
       canvas.save();
       if (arrivingNow) {
         final fall = Curves.bounceOut.transform(t);
-        canvas.translate(0, -(1 - fall) * unit * 5);
+        final light = const {'lamp', 'textbook', 'terminal', 'clock', 'painting'}.contains(item);
+        canvas.translate(0, -(1 - fall) * unit * (light ? 1.3 : 2.8));
       }
       _drawItem(iso, item, style.desk, level);
       canvas.restore();
@@ -270,12 +271,17 @@ class OfficePainter extends CustomPainter {
     final p = ((t - 0.36) / 0.64).clamp(0.0, 1.0);
     final (x, y, z, _) = _ItemPainter._view[item] ?? (3.0, 3.0, 0.2, 0.0);
     final c = iso.at(x, y, z > 1.2 && z < 1.7 ? 1.15 : (z > 2 ? z : 0.05));
-    for (var i = 0; i < 8; i++) {
-      final a = i / 8 * 2 * math.pi;
-      iso.canvas.drawCircle(
-        c + Offset(math.cos(a) * iso.unit * (1 + 1.6 * p), math.sin(a) * iso.unit * 0.5 * (1 + p)),
-        iso.unit * 0.22 * (1 - p * 0.5),
-        Paint()..color = Moat.paper.withValues(alpha: 0.5 * (1 - p)),
+    for (var i = 0; i < 5; i++) {
+      final a = i / 5 * 2 * math.pi + 0.5;
+      final at =
+          c +
+          Offset(
+            math.cos(a) * iso.unit * (0.8 + p),
+            math.sin(a) * iso.unit * 0.5 * (0.8 + p) - 5 * p,
+          );
+      iso.canvas.drawRect(
+        Rect.fromCenter(center: at, width: 4, height: 3),
+        Paint()..color = Moat.paperEdge.withValues(alpha: 1 - p),
       );
     }
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/number_format.dart';
@@ -35,7 +36,14 @@ class _HomeScreenState extends State<HomeScreen> {
   late final LocaleController _locale =
       widget.localeController ?? LocaleController(const Locale('en'));
   late Future<(MeStats, Career)> _future = _load();
+  final ScrollController _scroll = ScrollController();
   int? _knownLevel;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   Future<(MeStats, Career)> _load() async {
     final (stats, career) = await (_api.getStats(), _api.getCareer()).wait;
@@ -57,6 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final (_, career) = await _future;
       if (mounted && before != null && career.level > before) {
+        // Come back to the new room, not to wherever the list was.
+        if (_scroll.hasClients) _scroll.jumpTo(0);
         await Navigator.of(context).push(deskRoute<void>(MovedUpScreen(career: career)));
       }
     } catch (_) {
@@ -103,9 +113,9 @@ class _HomeScreenState extends State<HomeScreen> {
           final l = AppLocalizations.of(context);
           final daily = DailyFolder(stats: stats, onOpen: _openDaily);
           final work = CareerFolder(career: career, onOpen: _openLevel);
-          // A first case should be a gentle one that does not use up the day.
           final fresh = stats.roundsPlayed == 0;
           return ListView(
+            controller: _scroll,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               TopBar(locale: _locale, streak: stats.streak),
@@ -133,9 +143,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-              if (fresh) work else daily,
+              // Always in this order, so nothing jumps between visits.
+              work,
               const SizedBox(height: 22),
-              if (fresh) daily else work,
+              daily,
               if (stats.recent.isNotEmpty) ...[
                 const SizedBox(height: 26),
                 _Logbook(recent: stats.recent),
@@ -189,13 +200,12 @@ class WelcomeLetter extends StatelessWidget {
   }
 }
 
-/// Screens lie on the same desk, so moving between them is a quick fade and
-/// not a page sliding over another page.
+/// The desk is the same on every screen, so the route itself does nothing:
+/// [Desk] slides the papers in over wood that stands still.
 Route<T> deskRoute<T>(Widget page) => PageRouteBuilder<T>(
   pageBuilder: (_, _, _) => page,
-  transitionDuration: const Duration(milliseconds: 180),
-  reverseTransitionDuration: const Duration(milliseconds: 140),
-  transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+  transitionDuration: const Duration(milliseconds: 340),
+  reverseTransitionDuration: const Duration(milliseconds: 220),
 );
 
 class TopBar extends StatelessWidget {
@@ -376,7 +386,7 @@ class DailyFolder extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: CardButton(
               label: played ? l.homeSeeResultButton : l.homePlayButton,
-              primary: !played,
+              primary: false,
               onPressed: onOpen,
             ),
           ),
@@ -436,7 +446,12 @@ class _Logbook extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      s.dailyDate ?? l.homeRoundNumber(s.sessionId),
+                      (s.dailyDate == null
+                              ? null
+                              : DateFormat.MMMMd(
+                                  l.localeName,
+                                ).format(DateTime.parse(s.dailyDate!))) ??
+                          l.homeOldCase,
                       style: Moat.serif(17),
                     ),
                   ),

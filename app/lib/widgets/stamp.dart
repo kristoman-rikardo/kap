@@ -6,9 +6,10 @@ import '../models/choice.dart';
 import '../theme/moat.dart';
 
 /// Ink for a choice. Deliberately not red and green: before the reveal a
-/// colour must not say anything about the outcome.
+/// colour must not say anything about the outcome, and a green Buy next to a
+/// red loss would argue with itself.
 Color choiceInk(Choice c) => switch (c) {
-  Choice.long => Moat.forest,
+  Choice.long => Moat.sepia,
   Choice.short => Moat.pencil,
   Choice.cash => Moat.inkSoft,
 };
@@ -95,11 +96,20 @@ class _StampPainter extends CustomPainter {
 
 /// The rubber stamp standing in the tray: a turned handle on a block.
 class StampTool extends StatefulWidget {
-  const StampTool({super.key, required this.choice, required this.label, required this.onPressed});
+  const StampTool({
+    super.key,
+    required this.choice,
+    required this.label,
+    required this.onPressed,
+    this.inUse = false,
+  });
 
   final Choice choice;
   final String label;
   final VoidCallback? onPressed;
+
+  /// Off the tray, on its way to the paper.
+  final bool inUse;
 
   @override
   State<StampTool> createState() => _StampToolState();
@@ -129,21 +139,34 @@ class _StampToolState extends State<StampTool> {
           transform: Matrix4.translationValues(0, _down ? 6 : 0, 0),
           child: SizedBox(
             height: 92,
-            child: CustomPaint(
-              painter: _ToolPainter(choiceInk(widget.choice), _down),
-              child: Align(
-                alignment: const Alignment(0, 0.62),
-                child: Text(
-                  widget.label.toUpperCase(),
-                  style: Moat.mono(15, bold: true, color: Moat.card, spacing: 1),
-                ),
-              ),
-            ),
+            child: widget.inUse
+                ? const SizedBox.expand()
+                : CustomPaint(
+                    painter: _ToolPainter(choiceInk(widget.choice), _down),
+                    child: Align(
+                      alignment: const Alignment(0, 0.46),
+                      child: Text(
+                        widget.label.toUpperCase(),
+                        style: Moat.mono(15, bold: true, color: Moat.card, spacing: 1),
+                      ),
+                    ),
+                  ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The same stamp without label or touch, for the moment it hits the paper.
+class StampInHand extends StatelessWidget {
+  const StampInHand({super.key, required this.choice});
+
+  final Choice choice;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(150, 92), painter: _ToolPainter(choiceInk(choice), true));
 }
 
 class _ToolPainter extends CustomPainter {

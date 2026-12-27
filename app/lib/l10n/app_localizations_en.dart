@@ -70,11 +70,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeRecentRoundsTitle => 'Logbook';
 
   @override
-  String homeRoundNumber(int id) {
-    return 'Case $id';
-  }
-
-  @override
   String homeScorePointsShort(String score) {
     return '$score pts';
   }
@@ -94,7 +89,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String revealLegendYouTotal(String pct) {
-    return 'You $pct';
+    return 'Your choices $pct';
   }
 
   @override
@@ -321,7 +316,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memoHold(int years) {
-    return 'You hold every choice for $years years. Buy the ones that will beat the market index. Sell the ones that will trail it.';
+    return 'You hold for $years years. For each file, choose one:';
   }
 
   @override
@@ -349,11 +344,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get meaningPe =>
-      'What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Over 30, people expect a lot. \"neg.\" means the company lost money.';
+      'What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Under 8 is cheap, often because buyers expect trouble. Over 30, they expect a lot. \"neg.\" means a loss.';
 
   @override
   String get meaningPs =>
-      'What buyers pay for one dollar of yearly sales. Fair for a business with fat margins to cost more here.';
+      'What buyers pay for one dollar of yearly sales. Around 1.5 is ordinary. Companies that keep more of each sale cost more.';
 
   @override
   String get meaningDebt =>
@@ -384,17 +379,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'How fast profit per share grew per year over the last three years. A dash means there was a loss at one end.';
 
   @override
-  String climateLine(
-    String level,
-    String direction,
-    String inflation,
-    String gdp,
-    String mood,
-  ) {
-    return 'Rates $level and $direction. Inflation $inflation. Economy $gdp. Mood in the sector: $mood.';
-  }
-
-  @override
   String get revealSkip => 'Skip to the verdict';
 
   @override
@@ -413,20 +397,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get revealVerdictButton => 'See the verdict';
 
   @override
-  String get outcomeBuyRight => 'It beat the index. Good buy.';
+  String get outcomeBuyRight => 'It beat the index. Right to buy.';
 
   @override
-  String get outcomeBuyWrong => 'It trailed the index. A bad buy.';
+  String get outcomeBuyWrong =>
+      'It did worse than the index. Buying was wrong.';
 
   @override
-  String get outcomeSellRight => 'It lost to the index. Right to sell.';
+  String get outcomeSellRight => 'It did worse than the index. Right to sell.';
 
   @override
   String get outcomeSellRightRose =>
       'It rose, but less than the index. Right to sell.';
 
   @override
-  String get outcomeSellWrong => 'It beat the index. Sold too soon.';
+  String get outcomeSellWrong => 'It beat the index. Selling was wrong.';
 
   @override
   String get outcomeCashGood => 'Cash beat the index this time.';
@@ -544,7 +529,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogueTitle => 'Catalogue';
 
   @override
-  String get owned => 'Yours';
+  String get owned => 'Sold';
 
   @override
   String needsLevel(int level) {
@@ -732,4 +717,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String yearAgo(int n) {
     return '$n yr ago';
   }
+
+  @override
+  String get ruleBuy =>
+      'It will beat the index, the average of the big companies.';
+
+  @override
+  String get ruleSell => 'It will do worse than the index.';
+
+  @override
+  String get ruleCash =>
+      'Stay out and collect interest. Good when the whole market falls.';
+
+  @override
+  String get pointsNote =>
+      'The stamp is your points: how clearly you did better or worse than the index, from −100 to +100.';
+
+  @override
+  String moodLine(String mood) {
+    return 'Mood in the sector: $mood.';
+  }
+
+  @override
+  String get metricRoicShort => 'Return';
+
+  @override
+  String chartTitle(int years) {
+    return 'Your five choices over $years years';
+  }
+
+  @override
+  String get seeFileAgain => 'See the file again';
+
+  @override
+  String get homeOldCase => 'A case';
 }

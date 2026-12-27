@@ -97,7 +97,8 @@ def test_pick_round_avoids_companies_with_a_known_answer_then_the_same_period():
     b = {"id": 2, "order": 1, "date": "2003", "companies": [3, 4]}
     c = {"id": 3, "order": 2, "date": "2009", "companies": [1, 2]}
     assert pick_round([a, b, c], set(), None)["id"] == 1
-    assert pick_round([a, b, c], {("2003", 1)}, "2003")["id"] == 3  # same company, other year: fine
+    assert pick_round([a, b, c], {("2003", 1)}, "2003")["id"] == 2  # met company 1: not again yet
+    assert pick_round([a, c], {("2003", 1)}, None)["id"] == 3  # if it must be, then another year
     assert pick_round([a, b], {("2003", 1)}, "2003")["id"] == 2
     assert pick_round([], set(), None) is None
 

@@ -288,13 +288,17 @@ class _BarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     const cell = 9.0;
-    final n = math.max(1, (s.width / cell * fraction.abs()).round());
+    final length = math.max(3.0, s.width * fraction.abs());
     final paint = Paint()
       ..color = fraction < 0 ? Moat.amberDim : Moat.amber
       ..style = fraction < 0 ? PaintingStyle.stroke : PaintingStyle.fill
       ..strokeWidth = 1.4;
-    for (var i = 0; i < n; i++) {
-      canvas.drawRect(Rect.fromLTWH(i * cell + 1, 3, cell - 3, s.height - 6), paint);
+    for (var x = 0.0; x < length; x += cell) {
+      // The last cell is cut, so 101 and 108 do not look the same.
+      canvas.drawRect(
+        Rect.fromLTWH(x + 1, 3, math.min(cell - 3, math.max(1, length - x)), s.height - 6),
+        paint,
+      );
     }
   }
 

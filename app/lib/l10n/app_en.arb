@@ -22,13 +22,12 @@
   "homeSeeResultButton": "See the verdict",
   "homePlayButton": "Open the case",
   "homeRecentRoundsTitle": "Logbook",
-  "homeRoundNumber": "Case {id}",
   "homeScorePointsShort": "{score} pts",
   "dailyEmptyTitle": "No case today",
   "dailyAlreadyPlayedTitle": "You've played today's case",
   "dailyAlreadyPlayedMessage": "Your result is saved. New case tomorrow.",
   "dailyCheckAgainButton": "Check again",
-  "revealLegendYouTotal": "You {pct}",
+  "revealLegendYouTotal": "Your choices {pct}",
   "revealLegendIndexTotal": "Index {pct}",
   "revealPerfectRoundBonus": "perfect round +{bonus}",
   "@revealPerfectRoundBonus": {
@@ -106,13 +105,6 @@
       }
     }
   },
-  "@homeRoundNumber": {
-    "placeholders": {
-      "id": {
-        "type": "int"
-      }
-    }
-  },
   "streakDays": "{count, plural, =1{1 day streak} other{{count} day streak}}",
   "@streakDays": {
     "placeholders": {
@@ -134,14 +126,7 @@
   "leaveDesk": "Leave",
   "undoButton": "Take back the last stamp",
   "memoTitle": "The market right now",
-  "memoHold": "You hold every choice for {years} years. Buy the ones that will beat the market index. Sell the ones that will trail it.",
-  "@memoHold": {
-    "placeholders": {
-      "years": {
-        "type": "int"
-      }
-    }
-  },
+  "memoHold": "You hold for {years} years. For each file, choose one:",
   "memoOpenButton": "Open the files",
   "caseNumber": "File {current} of {total}",
   "@caseNumber": {
@@ -159,8 +144,8 @@
   "groupProfit": "Margins",
   "groupGrowth": "Returns and growth",
   "meaningHint": "Shows what the number means",
-  "meaningPe": "What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Over 30, people expect a lot. \"neg.\" means the company lost money.",
-  "meaningPs": "What buyers pay for one dollar of yearly sales. Fair for a business with fat margins to cost more here.",
+  "meaningPe": "What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Under 8 is cheap, often because buyers expect trouble. Over 30, they expect a lot. \"neg.\" means a loss.",
+  "meaningPs": "What buyers pay for one dollar of yearly sales. Around 1.5 is ordinary. Companies that keep more of each sale cost more.",
   "meaningDebt": "Debt for every dollar the owners have in the company. Above 2 is heavy, and hurts when rates rise. Below zero means more debt than assets.",
   "meaningGross": "What is left of each sale after making the product. High usually means customers have few alternatives.",
   "meaningOperating": "What is left of each sale after running the whole business, before interest and tax. Above 15% is strong.",
@@ -168,37 +153,17 @@
   "meaningRoic": "Yearly profit on the money put into the business. Above 15% is what Buffett looks for. Below 7% barely pays for itself.",
   "meaningRevenue": "How fast sales grew per year over the last three years. Buying other companies counts too.",
   "meaningEps": "How fast profit per share grew per year over the last three years. A dash means there was a loss at one end.",
-  "climateLine": "Rates {level} and {direction}. Inflation {inflation}. Economy {gdp}. Mood in the sector: {mood}.",
-  "@climateLine": {
-    "placeholders": {
-      "level": {
-        "type": "String"
-      },
-      "direction": {
-        "type": "String"
-      },
-      "inflation": {
-        "type": "String"
-      },
-      "gdp": {
-        "type": "String"
-      },
-      "mood": {
-        "type": "String"
-      }
-    }
-  },
   "revealSkip": "Skip to the verdict",
   "revealYearsTo": "to",
   "revealStockRow": "The stock",
   "revealIndexRow": "The index",
   "revealNextButton": "Next file",
   "revealVerdictButton": "See the verdict",
-  "outcomeBuyRight": "It beat the index. Good buy.",
-  "outcomeBuyWrong": "It trailed the index. A bad buy.",
-  "outcomeSellRight": "It lost to the index. Right to sell.",
+  "outcomeBuyRight": "It beat the index. Right to buy.",
+  "outcomeBuyWrong": "It did worse than the index. Buying was wrong.",
+  "outcomeSellRight": "It did worse than the index. Right to sell.",
   "outcomeSellRightRose": "It rose, but less than the index. Right to sell.",
-  "outcomeSellWrong": "It beat the index. Sold too soon.",
+  "outcomeSellWrong": "It beat the index. Selling was wrong.",
   "outcomeCashGood": "Cash beat the index this time.",
   "outcomeCashSaved": "You dodged a loss, but the index did better than cash.",
   "outcomeCashMissed": "The index did better than cash.",
@@ -210,13 +175,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "@revealLegendYouTotal": {
-    "placeholders": {
-      "pct": {
-        "type": "String"
       }
     }
   },
@@ -284,7 +242,7 @@
   "allCasesDone": "You have closed every case here.",
   "careerButton": "Take a case",
   "catalogueTitle": "Catalogue",
-  "owned": "Yours",
+  "owned": "Sold",
   "needsLevel": "Level {level}",
   "@needsLevel": {
     "placeholders": {
@@ -364,5 +322,42 @@
         "type": "int"
       }
     }
-  }
+  },
+  "@memoHold": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleBuy": "It will beat the index, the average of the big companies.",
+  "ruleSell": "It will do worse than the index.",
+  "ruleCash": "Stay out and collect interest. Good when the whole market falls.",
+  "pointsNote": "The stamp is your points: how clearly you did better or worse than the index, from −100 to +100.",
+  "moodLine": "Mood in the sector: {mood}.",
+  "@moodLine": {
+    "placeholders": {
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "metricRoicShort": "Return",
+  "chartTitle": "Your five choices over {years} years",
+  "@chartTitle": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "@revealLegendYouTotal": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "seeFileAgain": "See the file again",
+  "homeOldCase": "A case"
 }

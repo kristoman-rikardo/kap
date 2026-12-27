@@ -6,10 +6,13 @@ import '../l10n/app_localizations.dart';
 import '../l10n/code_labels.dart';
 import '../l10n/number_format.dart';
 import '../models/choice.dart';
+import '../models/game_card.dart';
 import '../models/reveal.dart';
+import '../services/first_time.dart';
 import '../services/sfx.dart';
 import '../services/share.dart';
 import '../theme/moat.dart';
+import '../widgets/case_file.dart';
 import '../widgets/desk.dart';
 import '../widgets/redaction.dart';
 import '../widgets/stamp.dart';
@@ -19,7 +22,16 @@ import 'reveal_chart_math.dart';
 /// The reveal, file by file, then the verdict. The only place truth is shown
 /// (06 §10), and the only place green and red mean anything.
 class RevealFlow extends StatefulWidget {
-  const RevealFlow({super.key, required this.reveal, required this.onClose, this.dailyDate});
+  const RevealFlow({
+    super.key,
+    required this.reveal,
+    required this.onClose,
+    this.dailyDate,
+    this.cards = const [],
+  });
+
+  /// The files as they were played, to look at again from the verdict.
+  final List<GameCard> cards;
 
   final Reveal reveal;
   final String? dailyDate;
@@ -31,6 +43,13 @@ class RevealFlow extends StatefulWidget {
 
 class _RevealFlowState extends State<RevealFlow> {
   int _index = 0;
+  late final bool _explainPoints = !FirstTime.knowsPoints;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_explainPoints) FirstTime.pointsLearned();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +57,7 @@ class _RevealFlowState extends State<RevealFlow> {
     if (_index >= cards.length) {
       return VerdictView(
         reveal: widget.reveal,
+        cards: widget.cards,
         dailyDate: widget.dailyDate,
         onClose: widget.onClose,
         fresh: true,
@@ -48,6 +68,7 @@ class _RevealFlowState extends State<RevealFlow> {
       reveal: widget.reveal,
       card: cards[_index],
       total: cards.length,
+      pointsNote: _index == 0 && _explainPoints,
       onNext: () {
         Sfx.play('paper');
         setState(() => _index++);
@@ -66,7 +87,11 @@ class RevealFile extends StatefulWidget {
     required this.total,
     required this.onNext,
     required this.onSkip,
+    this.pointsNote = false,
   });
+
+  /// First file ever: say what the points are instead of who the company was.
+  final bool pointsNote;
 
   final Reveal reveal;
   final RevealCard card;
@@ -81,8 +106,14 @@ class RevealFile extends StatefulWidget {
 class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2700),
+    duration: const Duration(milliseconds: 3700),
   );
+  // One thing at a time: the stock, the index, the stamp, then the words.
+  static const _stockAt = 0.60;
+  static const _indexAt = 0.70;
+  static const _stampAt = 0.81;
+  static const _wordsAt = 0.90;
+
   final List<Timer> _cues = [];
 
   @override
@@ -97,15 +128,17 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
       _c.forward();
       void cue(double at, String sound, [double volume = 0.7]) =>
           _cues.add(Timer(_c.duration! * at, () => Sfx.play(sound, volume: volume)));
-      cue(0.16, 'tick', 0.4);
-      cue(0.22, 'tick', 0.45);
-      cue(0.28, 'tick', 0.5);
-      cue(0.33, 'wipe', 0.6);
+      cue(0.12, 'tick', 0.4);
+      cue(0.16, 'tick', 0.45);
+      cue(0.20, 'tick', 0.5);
+      cue(0.24, 'wipe', 0.6);
       for (var i = 0; i < 7; i++) {
-        cue(0.50 + i * 0.03, 'tick', 0.35);
+        cue(0.37 + i * 0.024, 'tick', 0.35);
       }
-      cue(0.80, widget.card.points > 0 ? 'good' : 'bad');
-      _cues.add(Timer(_c.duration! * 0.80, Sfx.thump));
+      cue(_stockAt, 'key', 0.5);
+      cue(_indexAt, 'key', 0.5);
+      cue(_stampAt + 0.03, widget.card.points > 0 ? 'good' : 'bad');
+      _cues.add(Timer(_c.duration! * (_stampAt + 0.03), Sfx.thump));
     });
   }
 
@@ -127,7 +160,7 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
       curve.transform(((_c.value - from) / (to - from)).clamp(0.0, 1.0));
 
   void _tap() {
-    if (_c.value < 0.8) {
+    if (_c.value < _wordsAt) {
       _stopCues();
       Sfx.play(widget.card.points > 0 ? 'good' : 'bad');
       _c.value = 1;
@@ -163,10 +196,10 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                 child: AnimatedBuilder(
                   animation: _c,
                   builder: (context, _) {
-                    final enter = _span(0, 0.13, Curves.easeOutBack);
-                    final ink = _span(0.33, 0.47, Curves.easeInOut);
-                    final years = _span(0.50, 0.74);
-                    final land = _span(0.80, 0.84, Curves.easeIn);
+                    final enter = _span(0, 0.10, Curves.easeOutBack);
+                    final ink = _span(0.24, 0.35, Curves.easeInOut);
+                    final years = _span(0.37, 0.56);
+                    final land = _span(_stampAt, _stampAt + 0.03, Curves.easeIn);
                     return Transform.translate(
                       offset: Offset(0, (1 - enter) * 500),
                       child: PaperSheet(
@@ -226,46 +259,57 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                             ),
                             const SizedBox(height: 18),
                             Opacity(
-                              opacity: land,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _Ledger(
-                                    l.revealStockRow,
-                                    f.signedPercent(card.rCum, decimals: 0),
-                                    bold: true,
+                              opacity: _c.value >= _stockAt ? 1 : 0,
+                              child: _Ledger(
+                                l.revealStockRow,
+                                f.signedPercent(card.rCum, decimals: 0),
+                                bold: true,
+                              ),
+                            ),
+                            Opacity(
+                              opacity: _c.value >= _indexAt ? 1 : 0,
+                              child: _Ledger(
+                                l.revealIndexRow,
+                                f.signedPercent(r.benchmark.rmCum, decimals: 0),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Opacity(
+                                    opacity: land,
+                                    child: Text(
+                                      outcomeLine(l, card),
+                                      style: Moat.serif(19, height: 1.25),
+                                    ),
                                   ),
-                                  _Ledger(
-                                    l.revealIndexRow,
-                                    f.signedPercent(r.benchmark.rmCum, decimals: 0),
+                                ),
+                                const SizedBox(width: 10),
+                                Opacity(
+                                  opacity: land,
+                                  child: Transform.scale(
+                                    scale: 1.9 - 0.9 * land,
+                                    child: StampMark(
+                                      text: f.signedDecimal(card.points),
+                                      color: Moat.outcome(card.points),
+                                      size: 30,
+                                      seed: card.cardNo,
+                                    ),
                                   ),
-                                  const SizedBox(height: 14),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          outcomeLine(l, card),
-                                          style: Moat.serif(19, height: 1.25),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Transform.scale(
-                                        scale: 1.9 - 0.9 * land,
-                                        child: StampMark(
-                                          text: f.signedDecimal(card.points),
-                                          color: Moat.outcome(card.points),
-                                          size: 30,
-                                          seed: card.cardNo,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    card.clue,
-                                    style: Moat.serif(17, italic: true, color: Moat.inkSoft),
-                                  ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Opacity(
+                              opacity: _span(_wordsAt, 0.98),
+                              child: Text(
+                                widget.pointsNote ? l.pointsNote : card.clue,
+                                style: Moat.serif(
+                                  17,
+                                  italic: true,
+                                  color: widget.pointsNote ? Moat.graphite : Moat.inkSoft,
+                                ),
                               ),
                             ),
                           ],
@@ -284,7 +328,7 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
             animation: _c,
             builder: (context, _) => CardButton(
               label: last ? l.revealVerdictButton : l.revealNextButton,
-              onPressed: _c.value < 0.84 ? null : widget.onNext,
+              onPressed: _c.value < _wordsAt ? null : widget.onNext,
             ),
           ),
         ),
@@ -334,8 +378,11 @@ class VerdictView extends StatefulWidget {
     required this.reveal,
     required this.onClose,
     this.dailyDate,
+    this.cards = const [],
     this.fresh = false,
   });
+
+  final List<GameCard> cards;
 
   final Reveal reveal;
   final String? dailyDate;
@@ -401,62 +448,48 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
             builder: (context, _) {
               final count = Curves.easeOutCubic.transform((_c.value / 0.6).clamp(0, 1));
               final land = Curves.easeIn.transform(((_c.value - 0.68) / 0.06).clamp(0, 1));
-              return Stack(
-                clipBehavior: Clip.none,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(l.verdictTitle, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
-                      const SizedBox(height: 4),
-                      Text(
-                        l.homeScorePointsShort(f.signedDecimal(r.score * count)),
-                        style: Moat.mono(
-                          40,
-                          bold: true,
-                          color: Moat.outcome(r.score),
-                          height: 1.15,
-                        ),
-                      ),
-                      if (r.bonus > 0)
-                        Text(
-                          l.revealPerfectRoundBonus(f.decimal(r.bonus, decimals: 0)),
-                          style: Moat.serif(16, italic: true, color: Moat.inkSoft),
-                        ),
-                      const SizedBox(height: 14),
-                      Standings(reveal: r),
-                      if (r.money > 0) ...[
-                        const SizedBox(height: 8),
-                        _Ledger(
-                          l.verdictPay,
-                          '+${moneyText((r.money * count).round())}',
-                          bold: true,
-                        ),
-                      ],
-                      const SizedBox(height: 18),
-                      SizedBox(height: 128, child: CustomPaint(painter: _InkChart(r, _c.value))),
-                      const SizedBox(height: 6),
-                      _ChartKey(reveal: r),
-                    ],
+                  Text(l.verdictTitle, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
+                  const SizedBox(height: 4),
+                  Text(
+                    l.homeScorePointsShort(f.signedDecimal(r.score * count)),
+                    style: Moat.mono(40, bold: true, color: Moat.outcome(r.score), height: 1.15),
                   ),
-                  if (r.stars >= 2)
-                    Positioned(
-                      right: -4,
-                      top: 6,
+                  if (r.bonus > 0)
+                    Text(
+                      l.revealPerfectRoundBonus(f.decimal(r.bonus, decimals: 0)),
+                      style: Moat.serif(16, italic: true, color: Moat.inkSoft),
+                    ),
+                  const SizedBox(height: 14),
+                  Standings(reveal: r),
+                  if (r.money > 0) ...[
+                    const SizedBox(height: 8),
+                    _Ledger(l.verdictPay, '+${moneyText((r.money * count).round())}', bold: true),
+                  ],
+                  // The stamp has its own strip of paper, so it never covers a number.
+                  if (r.stars >= 2) ...[
+                    const SizedBox(height: 20),
+                    Center(
                       child: Opacity(
                         opacity: land,
                         child: Transform.scale(
                           scale: 2.2 - 1.2 * land,
-                          child: StampMark(
-                            text: l.moatAchieved,
-                            color: Moat.forest,
-                            size: 17,
-                            angle: 0.1,
-                            seed: 9,
+                          child: FittedBox(
+                            child: StampMark(
+                              text: l.moatAchieved,
+                              color: Moat.forest,
+                              size: 20,
+                              angle: -0.06,
+                              seed: 9,
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    const SizedBox(height: 4),
+                  ],
                 ],
               );
             },
@@ -466,9 +499,29 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
         for (final c in r.cards)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _CompanyLine(card: c, reveal: r),
+            child: _CompanyLine(
+              card: c,
+              onSeeFile: switch (widget.cards.where((x) => x.cardNo == c.cardNo).firstOrNull) {
+                null => null,
+                final file => () => showFileAgain(context, file, widget.cards.length),
+              },
+            ),
           ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
+        PaperSheet(
+          seed: r.sessionId + 7,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.chartTitle(r.horizonYears), style: Moat.serif(18, weight: 600)),
+              const SizedBox(height: 10),
+              SizedBox(height: 120, child: CustomPaint(painter: _InkChart(r, 1))),
+              const SizedBox(height: 6),
+              _ChartKey(reveal: r),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
         if (widget.dailyDate != null) ...[
           Center(
             child: CardButton(
@@ -659,10 +712,12 @@ class _InkChart extends CustomPainter {
 
 /// One company in the verdict. Closed: the result. Open: the story.
 class _CompanyLine extends StatefulWidget {
-  const _CompanyLine({required this.card, required this.reveal});
+  const _CompanyLine({required this.card, this.onSeeFile});
 
   final RevealCard card;
-  final Reveal reveal;
+
+  /// Opens the file as it looked before the answer.
+  final VoidCallback? onSeeFile;
 
   @override
   State<_CompanyLine> createState() => _CompanyLineState();
@@ -733,6 +788,15 @@ class _CompanyLineState extends State<_CompanyLine> {
                     style: Moat.serif(16, weight: 600),
                   ),
                 Text(c.story.isEmpty ? c.clue : c.story, style: Moat.serif(17, height: 1.36)),
+                if (widget.onSeeFile != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: QuietLink(
+                      label: l.seeFileAgain,
+                      onDesk: false,
+                      onTap: widget.onSeeFile!,
+                    ),
+                  ),
               ],
             ],
           ),

@@ -139,7 +139,12 @@ class _RoundScreenState extends State<RoundScreen> {
   Widget _round(DailyBatch batch) {
     final l = AppLocalizations.of(context);
     if (batch.alreadyPlayed && batch.reveal != null) {
-      return VerdictView(reveal: batch.reveal!, dailyDate: batch.dailyDate, onClose: _close);
+      return VerdictView(
+        reveal: batch.reveal!,
+        cards: batch.cards,
+        dailyDate: batch.dailyDate,
+        onClose: _close,
+      );
     }
     if (batch.alreadyPlayed || batch.cards.isEmpty) {
       return DeskNote(
@@ -151,7 +156,12 @@ class _RoundScreenState extends State<RoundScreen> {
       );
     }
     if (_reveal != null) {
-      return RevealFlow(reveal: _reveal!, dailyDate: batch.dailyDate, onClose: _close);
+      return RevealFlow(
+        reveal: _reveal!,
+        cards: batch.cards,
+        dailyDate: batch.dailyDate,
+        onClose: _close,
+      );
     }
     if (_submitError != null) {
       return DeskNote.error(context, _submitError!, onRetry: () => _submit(batch), onClose: _close);
@@ -221,10 +231,38 @@ class _Memo extends StatelessWidget {
               const SizedBox(height: 8),
               Text(intro.ratePicture, style: Moat.serif(18, height: 1.36)),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Container(height: 1.2, color: Moat.ink),
-            const SizedBox(height: 12),
-            Text(l.memoHold(batch.horizonYears), style: Moat.serif(18, weight: 600, height: 1.36)),
+            const SizedBox(height: 10),
+            Text(l.memoHold(batch.horizonYears), style: Moat.serif(18, weight: 600, height: 1.3)),
+            const SizedBox(height: 6),
+            for (final (c, text) in [
+              (Choice.long, l.ruleBuy),
+              (Choice.short, l.ruleSell),
+              (Choice.cash, l.ruleCash),
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 92,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          child: StampMark(
+                            text: choiceLabel(l, c),
+                            color: choiceInk(c),
+                            size: 16,
+                            angle: -0.04,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: Text(text, style: Moat.serif(17, height: 1.2))),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -296,7 +334,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
   /// Stamp down, short hold, file off the desk.
   late final AnimationController _out = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 640),
+    duration: const Duration(milliseconds: 820),
   );
 
   /// Next file slides in.
@@ -337,11 +375,11 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
     widget.onChoice(card, choice, _clock.elapsedMilliseconds);
     Sfx.room();
     setState(() => _stamped = choice);
-    Timer(const Duration(milliseconds: 90), () {
+    Timer(const Duration(milliseconds: 150), () {
       Sfx.play('stamp');
       Sfx.thump();
     });
-    Timer(const Duration(milliseconds: 400), () => Sfx.play('paper', volume: 0.5));
+    Timer(const Duration(milliseconds: 580), () => Sfx.play('paper', volume: 0.5));
     if (calmMotion(context)) {
       _out.value = 1;
     } else {
@@ -378,7 +416,6 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final cards = widget.batch.cards;
-    final left = _drag < 0;
     return Column(
       children: [
         _Tabs(
@@ -397,7 +434,9 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
                   ? null
                   : (_) {
                       if (_drag.abs() > _dragToStamp) {
-                        _stamp(left ? Choice.short : Choice.long);
+                        // Read the paper's position now. A fast flick ends before the
+                        // next build, so anything captured there is out of date.
+                        _stamp(_drag < 0 ? Choice.short : Choice.long);
                       } else {
                         setState(() => _drag = 0);
                       }
@@ -461,6 +500,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
                   child: StampTool(
                     choice: c,
                     label: choiceLabel(l, c),
+                    inUse: _stamped == c && !calmMotion(context),
                     onPressed: _busy ? null : () => _stamp(c),
                   ),
                 ),
@@ -475,9 +515,10 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
     final enter = calmMotion(context) ? 1.0 : Curves.easeOutBack.transform(_in.value);
     final t = _out.value;
-    final hit = Curves.easeIn.transform((t / 0.15).clamp(0, 1));
-    final away = Curves.easeInCubic.transform(((t - 0.55) / 0.45).clamp(0, 1));
-    final shake = t > 0.15 && t < 0.3 ? math.sin(t * 160) * 2.2 : 0.0;
+    final down = Curves.easeIn.transform((t / 0.18).clamp(0, 1));
+    final lift = Curves.easeOut.transform(((t - 0.3) / 0.25).clamp(0, 1));
+    final away = Curves.easeInCubic.transform(((t - 0.62) / 0.38).clamp(0, 1));
+    final shake = t > 0.18 && t < 0.3 ? math.sin(t * 160) * 2 : 0.0;
     final dir = switch (_stamped) {
       Choice.long => 1.0,
       Choice.short => -1.0,
@@ -491,7 +532,9 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
     );
     final showing =
         _stamped ?? (_drag.abs() > 24 ? (_drag < 0 ? Choice.short : Choice.long) : null);
-    final ghost = _stamped == null ? ((_drag.abs() - 24) / _dragToStamp).clamp(0.0, 0.6) : hit;
+    final ghost = _stamped == null
+        ? ((_drag.abs() - 24) / _dragToStamp).clamp(0.0, 0.6)
+        : (t >= 0.18 ? 1.0 : 0.0);
     final l = AppLocalizations.of(context);
     return Transform.translate(
       offset: offset,
@@ -504,16 +547,30 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
             if (showing != null)
               IgnorePointer(
                 child: Align(
-                  alignment: const Alignment(0.1, 0.72),
+                  // Beside the title, the one place a file never has numbers.
+                  alignment: const Alignment(0.82, -0.76),
                   child: Opacity(
                     opacity: ghost.toDouble(),
+                    child: StampMark(
+                      text: choiceLabel(l, showing),
+                      color: choiceInk(showing),
+                      size: 38,
+                      seed: _index + 3,
+                    ),
+                  ),
+                ),
+              ),
+            if (_stamped != null && lift < 1 && t > 0)
+              IgnorePointer(
+                child: Align(
+                  alignment: const Alignment(0.86, -0.86),
+                  child: Transform.translate(
+                    offset: Offset(40 * lift, (1 - down) * 320 - 150 * lift),
                     child: Transform.scale(
-                      scale: _stamped == null ? 1 : 2.1 - 1.1 * hit,
-                      child: StampMark(
-                        text: choiceLabel(l, showing),
-                        color: choiceInk(showing),
-                        size: 52,
-                        seed: _index + 3,
+                      scale: 1.5 - 0.45 * down + 0.4 * lift,
+                      child: Opacity(
+                        opacity: 1 - lift,
+                        child: StampInHand(choice: _stamped!),
                       ),
                     ),
                   ),

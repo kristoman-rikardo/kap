@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -8,6 +10,7 @@ import '../services/sfx.dart';
 import '../theme/moat.dart';
 import '../widgets/desk.dart';
 import '../widgets/office.dart';
+import '../widgets/stamp.dart';
 import 'round_screen.dart';
 
 String moneyText(int amount) => '\$${NumberFormat('#,##0', 'en').format(amount)}';
@@ -128,7 +131,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 12, top: 4),
+            padding: const EdgeInsets.only(bottom: 12, top: 14),
             child: CardButton(label: l.verdictDone, onPressed: () => Navigator.of(context).pop()),
           ),
         ],
@@ -183,7 +186,7 @@ class _CatalogueRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (item.owned)
-            Text(l.owned, style: Moat.serif(16, italic: true, color: Moat.inkSoft))
+            StampMark(text: l.owned, color: Moat.oxblood, size: 13, seed: item.price, angle: -0.1)
           else if (locked)
             Text(
               l.needsLevel(item.minLevel),
@@ -212,13 +215,46 @@ class MovedUpScreen extends StatefulWidget {
   State<MovedUpScreen> createState() => _MovedUpScreenState();
 }
 
-class _MovedUpScreenState extends State<MovedUpScreen> {
+class _MovedUpScreenState extends State<MovedUpScreen> with SingleTickerProviderStateMixin {
+  /// The room is set down with a thud, then the letter slides in under it.
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  Timer? _thud;
+
   @override
   void initState() {
     super.initState();
-    Sfx.play('moat');
-    Sfx.thump();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (calmMotion(context)) {
+        _c.value = 1;
+        return;
+      }
+      _c.forward();
+      _thud = Timer(_c.duration! * 0.42, () {
+        Sfx.play('moat');
+        Sfx.thump();
+      });
+    });
   }
+
+  @override
+  void dispose() {
+    _thud?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _moved(double from, double to, Offset start, Widget child) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) {
+      final t = Curves.easeInCubic.transform(((_c.value - from) / (to - from)).clamp(0, 1));
+      return Transform.translate(offset: start * (1 - t), child: child);
+    },
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -231,33 +267,43 @@ class _MovedUpScreenState extends State<MovedUpScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AspectRatio(
-              aspectRatio: 1.17,
-              child: OfficeView(
-                level: c.level,
-                owned: c.owned,
-                certificates: c.certificates.length,
-                semanticLabel: roomName(l, c.level),
+            _moved(
+              0.12,
+              0.42,
+              const Offset(0, -640),
+              AspectRatio(
+                aspectRatio: 1.17,
+                child: OfficeView(
+                  level: c.level,
+                  owned: c.owned,
+                  certificates: c.certificates.length,
+                  semanticLabel: roomName(l, c.level),
+                ),
               ),
             ),
             const SizedBox(height: 10),
-            PaperSheet(
-              color: Moat.card,
-              seed: c.level + 60,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l.movedUpTitle, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
-                  const SizedBox(height: 4),
-                  Text(roomName(l, c.level), style: Moat.serif(28, weight: 600, height: 1.1)),
-                  const SizedBox(height: 8),
-                  Text(switch (c.level) {
-                    2 => l.movedUp2,
-                    3 => l.movedUp3,
-                    4 => l.movedUp4,
-                    _ => l.movedUp5,
-                  }, style: Moat.serif(18, height: 1.35)),
-                ],
+            _moved(
+              0.6,
+              0.85,
+              const Offset(520, 0),
+              PaperSheet(
+                color: Moat.card,
+                seed: c.level + 60,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.movedUpTitle, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
+                    const SizedBox(height: 4),
+                    Text(roomName(l, c.level), style: Moat.serif(28, weight: 600, height: 1.1)),
+                    const SizedBox(height: 8),
+                    Text(switch (c.level) {
+                      2 => l.movedUp2,
+                      3 => l.movedUp3,
+                      4 => l.movedUp4,
+                      _ => l.movedUp5,
+                    }, style: Moat.serif(18, height: 1.35)),
+                  ],
+                ),
               ),
             ),
           ],

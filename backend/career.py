@@ -29,7 +29,7 @@ class Item:
 SHOP: tuple[Item, ...] = (
     Item("lamp", 150),
     Item("plant", 250),
-    Item("textbook", 400, tool=True),
+    Item("textbook", 250, tool=True),
     Item("rug", 450),
     Item("clock", 500, 2),
     Item("fax", 800, 2, tool=True),
@@ -89,14 +89,17 @@ def why_not_buy(item: Item | None, p: Progress, owned: Iterable[str]) -> str | N
 
 def pick_round(candidates: list[dict], seen: set[tuple[str, int]], last_date: str | None) -> dict | None:
     """The next round on a level. `candidates` are unplayed rounds with `order`, `date` and
-    `companies`. Fewest companies the player has already met at the same date comes first
-    (the answer is known), then another period than last time, then the easier round."""
+    `companies`. Fewest companies met at the same date comes first (the answer is known),
+    then fewest met at all (a player spots an old friend), then another period than last
+    time, then the easier round."""
     if not candidates:
         return None
+    met = {cid for _, cid in seen}
     return min(
         candidates,
         key=lambda c: (
             sum((c["date"], cid) in seen for cid in c["companies"]),
+            sum(cid in met for cid in c["companies"]),
             c["date"] == last_date,
             c["order"],
         ),

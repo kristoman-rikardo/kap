@@ -212,12 +212,6 @@ abstract class AppLocalizations {
   /// **'Logbook'**
   String get homeRecentRoundsTitle;
 
-  /// No description provided for @homeRoundNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Case {id}'**
-  String homeRoundNumber(int id);
-
   /// No description provided for @homeScorePointsShort.
   ///
   /// In en, this message translates to:
@@ -251,7 +245,7 @@ abstract class AppLocalizations {
   /// No description provided for @revealLegendYouTotal.
   ///
   /// In en, this message translates to:
-  /// **'You {pct}'**
+  /// **'Your choices {pct}'**
   String revealLegendYouTotal(String pct);
 
   /// No description provided for @revealLegendIndexTotal.
@@ -677,7 +671,7 @@ abstract class AppLocalizations {
   /// No description provided for @memoHold.
   ///
   /// In en, this message translates to:
-  /// **'You hold every choice for {years} years. Buy the ones that will beat the market index. Sell the ones that will trail it.'**
+  /// **'You hold for {years} years. For each file, choose one:'**
   String memoHold(int years);
 
   /// No description provided for @memoOpenButton.
@@ -725,13 +719,13 @@ abstract class AppLocalizations {
   /// No description provided for @meaningPe.
   ///
   /// In en, this message translates to:
-  /// **'What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Over 30, people expect a lot. \"neg.\" means the company lost money.'**
+  /// **'What buyers pay for one dollar of yearly profit. Around 15 is ordinary. Under 8 is cheap, often because buyers expect trouble. Over 30, they expect a lot. \"neg.\" means a loss.'**
   String get meaningPe;
 
   /// No description provided for @meaningPs.
   ///
   /// In en, this message translates to:
-  /// **'What buyers pay for one dollar of yearly sales. Fair for a business with fat margins to cost more here.'**
+  /// **'What buyers pay for one dollar of yearly sales. Around 1.5 is ordinary. Companies that keep more of each sale cost more.'**
   String get meaningPs;
 
   /// No description provided for @meaningDebt.
@@ -776,18 +770,6 @@ abstract class AppLocalizations {
   /// **'How fast profit per share grew per year over the last three years. A dash means there was a loss at one end.'**
   String get meaningEps;
 
-  /// No description provided for @climateLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Rates {level} and {direction}. Inflation {inflation}. Economy {gdp}. Mood in the sector: {mood}.'**
-  String climateLine(
-    String level,
-    String direction,
-    String inflation,
-    String gdp,
-    String mood,
-  );
-
   /// No description provided for @revealSkip.
   ///
   /// In en, this message translates to:
@@ -827,19 +809,19 @@ abstract class AppLocalizations {
   /// No description provided for @outcomeBuyRight.
   ///
   /// In en, this message translates to:
-  /// **'It beat the index. Good buy.'**
+  /// **'It beat the index. Right to buy.'**
   String get outcomeBuyRight;
 
   /// No description provided for @outcomeBuyWrong.
   ///
   /// In en, this message translates to:
-  /// **'It trailed the index. A bad buy.'**
+  /// **'It did worse than the index. Buying was wrong.'**
   String get outcomeBuyWrong;
 
   /// No description provided for @outcomeSellRight.
   ///
   /// In en, this message translates to:
-  /// **'It lost to the index. Right to sell.'**
+  /// **'It did worse than the index. Right to sell.'**
   String get outcomeSellRight;
 
   /// No description provided for @outcomeSellRightRose.
@@ -851,7 +833,7 @@ abstract class AppLocalizations {
   /// No description provided for @outcomeSellWrong.
   ///
   /// In en, this message translates to:
-  /// **'It beat the index. Sold too soon.'**
+  /// **'It beat the index. Selling was wrong.'**
   String get outcomeSellWrong;
 
   /// No description provided for @outcomeCashGood.
@@ -1037,7 +1019,7 @@ abstract class AppLocalizations {
   /// No description provided for @owned.
   ///
   /// In en, this message translates to:
-  /// **'Yours'**
+  /// **'Sold'**
   String get owned;
 
   /// No description provided for @needsLevel.
@@ -1393,6 +1375,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} yr ago'**
   String yearAgo(int n);
+
+  /// No description provided for @ruleBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'It will beat the index, the average of the big companies.'**
+  String get ruleBuy;
+
+  /// No description provided for @ruleSell.
+  ///
+  /// In en, this message translates to:
+  /// **'It will do worse than the index.'**
+  String get ruleSell;
+
+  /// No description provided for @ruleCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay out and collect interest. Good when the whole market falls.'**
+  String get ruleCash;
+
+  /// No description provided for @pointsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The stamp is your points: how clearly you did better or worse than the index, from −100 to +100.'**
+  String get pointsNote;
+
+  /// No description provided for @moodLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood in the sector: {mood}.'**
+  String moodLine(String mood);
+
+  /// No description provided for @metricRoicShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get metricRoicShort;
+
+  /// No description provided for @chartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your five choices over {years} years'**
+  String chartTitle(int years);
+
+  /// No description provided for @seeFileAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'See the file again'**
+  String get seeFileAgain;
+
+  /// No description provided for @homeOldCase.
+  ///
+  /// In en, this message translates to:
+  /// **'A case'**
+  String get homeOldCase;
 }
 
 class _AppLocalizationsDelegate

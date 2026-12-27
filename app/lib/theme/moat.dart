@@ -18,6 +18,8 @@ abstract final class Moat {
   static const forest = Color(0xFF23492F);
   static const oxblood = Color(0xFF8A2A1E);
   static const pencil = Color(0xFF2F5D8A);
+  static const sepia = Color(0xFF6E4218);
+  static const graphite = Color(0xFF4B4A48);
   static const brass = Color(0xFFC79A3B);
 
   static const amber = Color(0xFFF2B04A);
@@ -70,6 +72,14 @@ abstract final class Moat {
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     fontFamily: 'Newsreader',
+    // Only seen with a mouse: a slip of card, not a grey bubble.
+    tooltipTheme: TooltipThemeData(
+      textStyle: mono(12),
+      decoration: const BoxDecoration(
+        color: card,
+        boxShadow: [BoxShadow(color: shadow, offset: Offset(2, 3))],
+      ),
+    ),
     colorScheme: const ColorScheme.light(
       primary: forest,
       onPrimary: card,

@@ -39,7 +39,7 @@ void main() {
     final api = FakeApi();
     await tester.pumpWidget(localizedApp(RoundScreen(apiClient: api)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('You hold every choice for 5 years'), findsOneWidget);
+    expect(find.textContaining('You hold for 5 years'), findsOneWidget);
     await openFiles(tester);
 
     expect(find.text('File 1 of 2'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
     ]);
 
     expect(find.text('Corex Systems'), findsOneWidget);
-    expect(find.text('It beat the index. Good buy.'), findsOneWidget);
+    expect(find.text('It beat the index. Right to buy.'), findsOneWidget);
     await tester.tap(find.text('Next file'));
     await tester.pumpAndSettle();
     expect(find.text('Meridian Energy Partners'), findsOneWidget);
@@ -95,12 +95,29 @@ void main() {
     expect(find.text('File 2 of 2'), findsOneWidget);
   });
 
+  testWidgets('a fast flick goes the way the paper went', (tester) async {
+    // Found in a play test: a quick flick to the left bought instead of sold,
+    // because no frame was drawn between the drag and the release.
+    phone(tester);
+    final api = FakeApi();
+    await tester.pumpWidget(localizedApp(RoundScreen(apiClient: api)));
+    await openFiles(tester);
+    for (final dx in [-240.0, 240.0]) {
+      final g = await tester.startGesture(tester.getCenter(find.byType(CaseFile)));
+      await g.moveBy(Offset(dx / 4, 0));
+      await g.moveBy(Offset(dx, 0));
+      await g.up(); // no pump in between
+      await tester.pumpAndSettle();
+    }
+    expect(api.submitted!.map((d) => d.choice).toList(), [Choice.short, Choice.long]);
+  });
+
   testWidgets('nothing on a blind file hints at the outcome', (tester) async {
     phone(tester);
     await tester.pumpWidget(localizedApp(RoundScreen(apiClient: FakeApi())));
     await openFiles(tester);
     for (final c in Choice.values) {
-      expect(choiceInk(c), isNot(Moat.oxblood)); // the colour for a loss
+      expect([Moat.oxblood, Moat.forest], isNot(contains(choiceInk(c)))); // win and loss
     }
     expect(find.bySemanticsLabel('Name blacked out'), findsOneWidget);
   });
@@ -336,7 +353,7 @@ void main() {
       final api = FakeApi(statsSequence: [before, after]);
       await tester.pumpWidget(localizedApp(HomeScreen(apiClient: api)));
       await tester.pumpAndSettle();
-      expect(find.text('2026-12-26'), findsOneWidget);
+      expect(find.text('December 26'), findsOneWidget);
       expect(find.text('+41'), findsOneWidget);
       await tester.tap(find.text('Open the case'));
       await tester.pumpAndSettle();

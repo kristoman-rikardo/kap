@@ -12,6 +12,9 @@ abstract final class FirstTime {
   static bool get letterRead => _told('moat_letter');
   static void letterDone() => _prefs?.setBool('moat_letter', true);
 
+  static bool get knowsPoints => _told('moat_points');
+  static void pointsLearned() => _prefs?.setBool('moat_points', true);
+
   static bool get knowsNumbers => _told('moat_numbers');
   static void numbersLearned() => _prefs?.setBool('moat_numbers', true);
 }
