@@ -494,4 +494,180 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get letterButton => 'Sit down';
+
+  @override
+  String get room1 => 'The basement';
+
+  @override
+  String get room2 => 'The back room';
+
+  @override
+  String get room3 => 'The street office';
+
+  @override
+  String get room4 => 'The corner office';
+
+  @override
+  String get room5 => 'Omaha';
+
+  @override
+  String levelTab(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String starsProgress(int have, int need) {
+    return '$have of $need stars';
+  }
+
+  @override
+  String starsToGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more stars and you move up.',
+      one: 'One more star and you move up.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get topLevel => 'The hardest cases there are.';
+
+  @override
+  String get allCasesDone => 'You have closed every case here.';
+
+  @override
+  String get careerButton => 'Take a case';
+
+  @override
+  String get catalogueTitle => 'Catalogue';
+
+  @override
+  String get owned => 'Yours';
+
+  @override
+  String needsLevel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String get buyFailed => 'That did not go through. Try again.';
+
+  @override
+  String get verdictPay => 'Your pay';
+
+  @override
+  String get movedUpTitle => 'You move up';
+
+  @override
+  String get movedUpButton => 'Move in';
+
+  @override
+  String get movedUp2 =>
+      'Cases are closer now. The catalogue has a fax machine that knows what is normal in a sector.';
+
+  @override
+  String get movedUp3 =>
+      'The easy ones are gone. A used terminal is for sale. It shows five years of accounts instead of one.';
+
+  @override
+  String get movedUp4 =>
+      'From here, good numbers are not enough. Ask what everybody else already believes.';
+
+  @override
+  String get movedUp5 =>
+      'Flat fields, a low sun, and the hardest cases in the building.';
+
+  @override
+  String get itemLamp => 'Desk lamp';
+
+  @override
+  String get itemLampText => 'For the late hours.';
+
+  @override
+  String get itemPlant => 'Pot plant';
+
+  @override
+  String get itemPlantText => 'Grows slowly. Good example.';
+
+  @override
+  String get itemTextbook => 'Accounting textbook';
+
+  @override
+  String get itemTextbookText => 'Rings the numbers that stand out.';
+
+  @override
+  String get itemRug => 'Persian rug';
+
+  @override
+  String get itemRugText => 'Bought at half price.';
+
+  @override
+  String get itemClock => 'Wall clock';
+
+  @override
+  String get itemClockText => 'Time is on your side.';
+
+  @override
+  String get itemFax => 'Fax machine';
+
+  @override
+  String get itemFaxText => 'Sends you what is normal for the sector.';
+
+  @override
+  String get itemBookshelf => 'Bookshelf';
+
+  @override
+  String get itemBookshelfText => 'Annual reports, read twice.';
+
+  @override
+  String get itemArmchair => 'Leather armchair';
+
+  @override
+  String get itemArmchairText => 'For sitting on your hands.';
+
+  @override
+  String get itemTerminal => 'Used terminal';
+
+  @override
+  String get itemTerminalText => 'Five years of accounts for every file.';
+
+  @override
+  String get itemPainting => 'Oil painting';
+
+  @override
+  String get itemPaintingText => 'A castle. Note the moat.';
+
+  @override
+  String get itemGlobe => 'Globe';
+
+  @override
+  String get itemGlobeText => 'Most of it is not for sale.';
+
+  @override
+  String get itemTrain => 'Model railway';
+
+  @override
+  String get itemTrainText => 'The full-size one costs 44 billion.';
+
+  @override
+  String get markHigh => 'Higher than most in the sector.';
+
+  @override
+  String get markLow => 'Lower than most in the sector.';
+
+  @override
+  String get markLoss => 'Lost money while most in the sector did not.';
+
+  @override
+  String faxTitle(String sector) {
+    return '$sector: what is normal';
+  }
+
+  @override
+  String get faxThis => 'This one';
+
+  @override
+  String get faxTypical => 'Typical';
 }

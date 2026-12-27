@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/number_format.dart';
+import '../models/career.dart';
 import '../models/me_stats.dart';
 import '../services/api_client.dart';
 import '../services/first_time.dart';
@@ -10,6 +11,8 @@ import '../services/sfx.dart';
 import '../theme/moat.dart';
 import '../widgets/desk.dart';
 import '../widgets/redaction.dart';
+import '../widgets/office.dart';
+import 'career_screen.dart';
 import 'round_screen.dart';
 
 /// Home is the desk between rounds: today's folder and the logbook. Reloads
@@ -31,17 +34,45 @@ class _HomeScreenState extends State<HomeScreen> {
   late final ApiClient _api = widget.apiClient ?? ApiClient();
   late final LocaleController _locale =
       widget.localeController ?? LocaleController(const Locale('en'));
-  late Future<MeStats> _future = _api.getStats();
+  late Future<(MeStats, Career)> _future = _load();
+  int? _knownLevel;
+
+  Future<(MeStats, Career)> _load() async {
+    final (stats, career) = await (_api.getStats(), _api.getCareer()).wait;
+    return (stats, career);
+  }
 
   void _reload() => setState(() {
-    _future = _api.getStats();
+    _future = _load();
   });
 
-  Future<void> _openDaily() async {
+  /// Opens a screen on the desk, and shows the new room when a round in it
+  /// opened the next level.
+  Future<void> _open(Widget screen) async {
     Sfx.play('paper');
-    await Navigator.of(context).push(deskRoute(RoundScreen(apiClient: _api)));
-    if (mounted) _reload();
+    await Navigator.of(context).push(deskRoute<void>(screen));
+    if (!mounted) return;
+    final before = _knownLevel;
+    _reload();
+    try {
+      final (_, career) = await _future;
+      if (mounted && before != null && career.level > before) {
+        await Navigator.of(context).push(deskRoute<void>(MovedUpScreen(career: career)));
+      }
+    } catch (_) {
+      // The desk shows the error itself.
+    }
   }
+
+  void _openDaily() => _open(RoundScreen(apiClient: _api));
+
+  void _openLevel(int level) => _open(
+    RoundScreen(
+      apiClient: _api,
+      load: (api) => api.getLevelRound(level),
+      title: roomName(AppLocalizations.of(context), level),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -58,25 +89,55 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
     return Desk(
-      child: FutureBuilder<MeStats>(
+      child: FutureBuilder<(MeStats, Career)>(
         future: _future,
         builder: (context, snapshot) {
           // Keep the old desk while refreshing, so coming back never blinks.
-          final stats = snapshot.data;
+          final data = snapshot.data;
           if (snapshot.hasError && snapshot.connectionState == ConnectionState.done) {
             return DeskNote.error(context, snapshot.error!, onRetry: _reload);
           }
-          if (stats == null) return const DeskWaiting();
+          if (data == null) return const DeskWaiting();
+          final (stats, career) = data;
+          _knownLevel = career.level;
+          final l = AppLocalizations.of(context);
+          final daily = DailyFolder(stats: stats, onOpen: _openDaily);
+          final work = CareerFolder(career: career, onOpen: _openLevel);
+          // A first case should be a gentle one that does not use up the day.
+          final fresh = stats.roundsPlayed == 0;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
               TopBar(locale: _locale, streak: stats.streak),
-              const SizedBox(height: 10),
-              const _Nameplate(),
-              const SizedBox(height: 26),
-              DailyFolder(stats: stats, onOpen: _openDaily),
+              AspectRatio(
+                aspectRatio: 1.2,
+                child: OfficeView(
+                  level: career.level,
+                  owned: career.owned,
+                  certificates: career.certificates.length,
+                  semanticLabel: roomName(l, career.level),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const _Nameplate(),
+                  const Spacer(),
+                  if (!fresh)
+                    CardButton(
+                      label: '${moneyText(career.money)}  ${l.catalogueTitle}',
+                      primary: false,
+                      compact: true,
+                      onPressed: () => _open(CatalogueScreen(api: _api, career: career)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              if (fresh) work else daily,
+              const SizedBox(height: 22),
+              if (fresh) daily else work,
               if (stats.recent.isNotEmpty) ...[
-                const SizedBox(height: 30),
+                const SizedBox(height: 26),
                 _Logbook(recent: stats.recent),
               ],
             ],
@@ -215,22 +276,71 @@ class _Nameplate extends StatelessWidget {
   const _Nameplate();
 
   @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 7, 10, 7),
+    decoration: BoxDecoration(
+      color: Moat.brass,
+      border: Border.all(color: const Color(0xFF8C6A22), width: 2),
+      boxShadow: const [BoxShadow(color: Moat.shadow, offset: Offset(2, 4))],
+    ),
+    child: Text(
+      AppLocalizations.of(context).appTitle,
+      style: Moat.mono(19, bold: true, spacing: 1, height: 1.1),
+    ),
+  );
+}
+
+/// The career: which room you work from, and the stars that open the next.
+class CareerFolder extends StatelessWidget {
+  const CareerFolder({super.key, required this.career, required this.onOpen});
+
+  final Career career;
+  final void Function(int level) onOpen;
+
+  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(26, 12, 26, 12),
-        decoration: BoxDecoration(
-          color: Moat.brass,
-          border: Border.all(color: const Color(0xFF8C6A22), width: 2),
-          boxShadow: const [BoxShadow(color: Moat.shadow, offset: Offset(3, 5))],
-        ),
-        child: Column(
-          children: [
-            Text(l.appTitle, style: Moat.mono(34, bold: true, spacing: 2, height: 1.1)),
-            Text('My Own Analysis Triumphs', style: Moat.serif(16, italic: true)),
-          ],
-        ),
+    final now = career.current;
+    final need = now.starsToNext;
+    final empty = now.played >= now.rounds;
+    // Finished here: earlier drawers may still have cases.
+    final open = empty ? career.levels.where((x) => x.open && x.played < x.rounds).lastOrNull : now;
+    return Folder(
+      tab: l.levelTab(career.level),
+      seed: 33,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(roomName(l, career.level), style: Moat.serif(28, weight: 600, height: 1.1)),
+          const SizedBox(height: 8),
+          if (need != null) ...[
+            Semantics(
+              label: l.starsProgress(now.stars, need),
+              excludeSemantics: true,
+              child: Row(
+                children: [
+                  for (var i = 0; i < need; i++)
+                    Icon(
+                      i < now.stars ? Icons.star_sharp : Icons.star_border_sharp,
+                      size: 24,
+                      color: i < now.stars ? Moat.forest : Moat.inkSoft,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(l.starsToGo(need - now.stars), style: Moat.serif(18, height: 1.3)),
+          ] else
+            Text(l.topLevel, style: Moat.serif(18, height: 1.3)),
+          const SizedBox(height: 14),
+          if (open == null)
+            Text(l.allCasesDone, style: Moat.serif(18, italic: true))
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CardButton(label: l.careerButton, onPressed: () => onOpen(open.level)),
+            ),
+        ],
       ),
     );
   }

@@ -13,6 +13,8 @@ String localizedErrorMessage(AppLocalizations l10n, Object error) {
       case 'NO_DAILY':
       case 'NO_DAILY_ROUND':
         return l10n.errorNoDaily;
+      case 'LEVEL_EMPTY':
+        return l10n.allCasesDone;
       case 'DAILY_ALREADY_PLAYED':
         return l10n.errorDailyAlreadyPlayed;
     }

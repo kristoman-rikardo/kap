@@ -13,6 +13,7 @@ import '../theme/moat.dart';
 import '../widgets/desk.dart';
 import '../widgets/redaction.dart';
 import '../widgets/stamp.dart';
+import 'career_screen.dart' show moneyText;
 import 'reveal_chart_math.dart';
 
 /// The reveal, file by file, then the verdict. The only place truth is shown
@@ -424,6 +425,14 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                         ),
                       const SizedBox(height: 14),
                       Standings(reveal: r),
+                      if (r.money > 0) ...[
+                        const SizedBox(height: 8),
+                        _Ledger(
+                          l.verdictPay,
+                          '+${moneyText((r.money * count).round())}',
+                          bold: true,
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       SizedBox(height: 128, child: CustomPaint(painter: _InkChart(r, _c.value))),
                       const SizedBox(height: 6),

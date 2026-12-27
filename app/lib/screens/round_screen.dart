@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/code_labels.dart';
 import '../l10n/error_messages.dart';
+import '../models/career.dart';
 import '../models/choice.dart';
 import '../models/daily_batch.dart';
 import '../models/decision.dart';
@@ -323,6 +324,12 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
 
   bool get _busy => _stamped != null;
 
+  /// What the player's tools say about the file on the desk.
+  CardTools? get _tools {
+    final no = widget.batch.cards[_index].cardNo;
+    return widget.batch.tools.where((t) => t.cardNo == no).firstOrNull;
+  }
+
   Future<void> _stamp(Choice choice) async {
     if (_busy) return;
     final card = widget.batch.cards[_index];
@@ -413,6 +420,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
                         key: ValueKey(_index),
                         card: cards[_index],
                         total: cards.length,
+                        marks: {for (final m in _tools?.marks ?? const <Mark>[]) m.metric: m.level},
                         hint: _index == 0 && !FirstTime.knowsNumbers ? l.numberHint : null,
                       ),
                     ),
@@ -422,6 +430,18 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
             ),
           ),
         ),
+        if (_tools?.sector != null)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CardButton(
+                label: l.itemFax,
+                compact: true,
+                primary: false,
+                onPressed: () => showFax(context, cards[_index].payload, _tools!.sector!),
+              ),
+            ],
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
           child: Row(

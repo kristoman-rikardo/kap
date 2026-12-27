@@ -126,6 +126,7 @@ class SessionSummary(BaseModel):
     submitted_at: str | None  # UTC ISO-8601
     score: float | None
     hit_rate: float | None
+    level: int | None = None  # None for a daily case
 
 
 class MeStats(BaseModel):
@@ -159,6 +160,35 @@ class Reveal(BaseModel):
     ideal: Ideal
     targets: list[RevealTarget] = []
     stars: int = 0
+    money: int = 0  # what the round paid (career.round_money)
+    level: int | None = None
+
+
+class Mark(BaseModel):
+    metric: str
+    level: Literal["high", "low", "loss"]
+
+
+class AccountYear(BaseModel):
+    """One year on the terminal. Sales in the first year = 100, profits on the same scale."""
+
+    year: int  # 0 = latest, -1 the year before
+    sales: float
+    gross: float | None = None
+    operating: float | None = None
+    net: float | None = None
+    debt: float | None = None
+    roic: float | None = None
+
+
+class CardTools(BaseModel):
+    """What the player's tools show for one card. A field is null without the tool.
+    Everything was public at the decision date."""
+
+    card_no: int
+    marks: list[Mark] | None = None
+    sector: dict[str, float] | None = None
+    history: list[AccountYear] | None = None
 
 
 class DailyBatch(BaseModel):
@@ -168,9 +198,48 @@ class DailyBatch(BaseModel):
     batch_id: int
     mode: str  # 'junior'
     is_daily: bool
-    daily_date: str  # ISO date of the round; decision_date (the era) is never sent
+    daily_date: str | None = None  # ISO date of the round; decision_date (the era) is never sent
     horizon_years: int
     intro: Intro
     cards: list[Card]
     already_played: bool = False
     reveal: Reveal | None = None  # kun satt når already_played (05 §4.1)
+    level: int | None = None
+    tools: list[CardTools] = []  # always empty for the daily case
+
+
+# --- Career and office -------------------------------------------------------
+
+
+class LevelState(BaseModel):
+    level: int
+    open: bool
+    stars: int
+    stars_to_next: int | None  # None on the last level
+    played: int
+    rounds: int
+
+
+class ShopItem(BaseModel):
+    key: str
+    price: int
+    min_level: int
+    tool: bool
+    owned: bool
+
+
+class Certificate(BaseModel):
+    name: str
+    ret: float
+
+
+class Career(BaseModel):
+    level: int
+    money: int
+    levels: list[LevelState]
+    shop: list[ShopItem]
+    certificates: list[Certificate]
+
+
+class BuyRequest(BaseModel):
+    item: str

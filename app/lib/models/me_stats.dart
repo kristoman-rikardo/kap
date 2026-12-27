@@ -12,6 +12,7 @@ abstract class SessionSummary with _$SessionSummary {
     String? submittedAt,
     double? score,
     double? hitRate,
+    int? level, // null for a daily case
   }) = _SessionSummary;
 
   factory SessionSummary.fromJson(Map<String, dynamic> json) => _$SessionSummaryFromJson(json);

@@ -16,6 +16,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from backend.career import Item, pick_round, progress, why_not_buy
 from backend.db import pool
 from backend.schemas import ChoiceIn
 
@@ -33,6 +34,7 @@ class BatchMeta:
     intro: dict
     is_daily: bool = False  # ett forsøk per bruker når True (02 §9)
     intro_en: dict | None = None  # i18n.md: English intro text, when sealed with it
+    level: int | None = None  # career level, None for the daily case
 
 
 class AlreadyPlayed(Exception):
@@ -63,6 +65,9 @@ class SessionRow:
     score: float | None
     bonus: float | None
     hit_rate: float | None
+    level: int | None = None
+    stars: int = 0
+    money: int = 0
 
 
 @dataclass(frozen=True)
@@ -107,15 +112,42 @@ class Repo(Protocol):
         hit_rate: float | None,
         choices: list[ChoiceIn],
         is_daily: bool = False,
+        level: int | None = None,
+        stars: int = 0,
+        money: int = 0,
     ) -> int:
         """Persistér sesjon + valg i én transaksjon. Reiser AlreadyPlayed
-        når is_daily og brukeren alt har en sesjon på batchen."""
+        når runden bare kan spilles én gang og alt er spilt."""
+        ...
+
+    def next_level_round(self, user_id: str, level: int) -> tuple[BatchMeta, list[dict]] | None:
+        """Neste uspilte runde på nivået (career.pick_round), eller None."""
+        ...
+
+    def level_counts(self, user_id: str) -> dict[int, tuple[int, int]]:
+        """{nivå: (spilte, tilgjengelige)} runder."""
+        ...
+
+    def get_dossiers(self, batch_id: int) -> dict[int, dict]:
+        """{card_no: {sector, marks, history}} for verktøyene."""
+        ...
+
+    def get_items(self, user_id: str) -> dict[str, int]:
+        """{gjenstand: betalt pris}."""
+        ...
+
+    def buy_item(self, user_id: str, item: Item) -> str | None:
+        """Kjøp atomisk. Returnerer feilkode (career.why_not_buy) eller None."""
+        ...
+
+    def best_buys(self, user_id: str, limit: int = 3) -> list[tuple[str, float]]:
+        """Beste kjøp som slo indeksen: (navn, kumulativ avkastning)."""
         ...
 
 
 _META_COLS = """
     id, mode, status, decision_date, horizon_years, daily_date,
-    r_m_cum, r_f_cum, intro, intro_en, is_daily
+    r_m_cum, r_f_cum, intro, intro_en, is_daily, level
 """
 
 
@@ -132,6 +164,7 @@ def _meta_from(row: dict) -> BatchMeta:
         intro=row["intro"] or {},
         intro_en=row.get("intro_en"),
         is_daily=bool(row["is_daily"]),
+        level=row["level"],
     )
 
 
@@ -195,7 +228,7 @@ class PgRepo:
         with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             rows = cur.execute(
                 """select s.id, s.batch_id, b.daily_date, s.submitted_at,
-                          s.score, s.bonus, s.hit_rate
+                          s.score, s.bonus, s.hit_rate, s.level, s.stars, s.money
                    from game_sessions s
                    join game_batches b on b.id = s.batch_id
                    where s.user_id = %s
@@ -212,6 +245,7 @@ class PgRepo:
                 score=None if r["score"] is None else float(r["score"]),
                 bonus=None if r["bonus"] is None else float(r["bonus"]),
                 hit_rate=None if r["hit_rate"] is None else float(r["hit_rate"]),
+                level=r["level"], stars=r["stars"], money=r["money"],
             )
             for r in rows
         ]
@@ -259,6 +293,9 @@ class PgRepo:
         hit_rate: float | None,
         choices: list[ChoiceIn],
         is_daily: bool = False,
+        level: int | None = None,
+        stars: int = 0,
+        money: int = 0,
     ) -> int:
         # CP 4.2: ett forsøk per bruker per daily. Det partielle unike indekset
         # uq_session_daily (user_id, batch_id) where is_daily (02 §9) er den
@@ -271,10 +308,11 @@ class PgRepo:
                     cur.execute(
                         """insert into game_sessions
                              (user_id, batch_id, mode, is_daily, submitted_at,
-                              score, bonus, hit_rate)
-                           values (%s, %s, %s, %s, now(), %s, %s, %s)
+                              score, bonus, hit_rate, level, stars, money)
+                           values (%s, %s, %s, %s, now(), %s, %s, %s, %s, %s, %s)
                            returning id""",
-                        (user_id, batch_id, mode, is_daily, score, bonus, hit_rate),
+                        (user_id, batch_id, mode, is_daily, score, bonus, hit_rate,
+                         level, stars, money),
                     )
                     session_id: int = cur.fetchone()[0]
                     cur.executemany(
@@ -287,10 +325,99 @@ class PgRepo:
                         ],
                     )
         except UniqueViolation as exc:
-            if exc.diag.constraint_name == "uq_session_daily":
+            if exc.diag.constraint_name in ("uq_session_daily", "uq_session_level"):
                 raise AlreadyPlayed() from exc
             raise
         return session_id
+
+    def next_level_round(self, user_id: str, level: int) -> tuple[BatchMeta, list[dict]] | None:
+        with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            rounds = cur.execute(
+                """select b.id, b.level_order as "order", b.decision_date::text as date,
+                          array_agg(bc.company_id) as companies
+                   from game_batches b join batch_cards bc on bc.batch_id = b.id
+                   where b.level = %s and b.status = 'live' and not exists (
+                     select 1 from game_sessions s where s.batch_id = b.id and s.user_id = %s)
+                   group by b.id""",
+                (level, user_id),
+            ).fetchall()
+            played = cur.execute(
+                """select b.decision_date::text as date, bc.company_id
+                   from game_sessions s join game_batches b on b.id = s.batch_id
+                   join batch_cards bc on bc.batch_id = b.id
+                   where s.user_id = %s order by s.id""",
+                (user_id,),
+            ).fetchall()
+            pick = pick_round(
+                rounds, {(p["date"], p["company_id"]) for p in played},
+                played[-1]["date"] if played else None,
+            )
+            if pick is None:
+                return None
+            row = cur.execute(f"select {_META_COLS} from game_batches where id = %s", (pick["id"],)).fetchone()
+            cards = cur.execute(
+                "select card_no, public_payload from batch_cards where batch_id = %s order by card_no",
+                (pick["id"],),
+            ).fetchall()
+        return _meta_from(row), [
+            {"card_no": c["card_no"], "payload": c["public_payload"]} for c in cards
+        ]
+
+    def level_counts(self, user_id: str) -> dict[int, tuple[int, int]]:
+        with pool().connection() as conn:
+            rows = conn.execute(
+                """select b.level, count(s.id), count(*) from game_batches b
+                   left join game_sessions s on s.batch_id = b.id and s.user_id = %s
+                   where b.level is not null and b.status = 'live' group by 1""",
+                (user_id,),
+            ).fetchall()
+        return {r[0]: (r[1], r[2]) for r in rows}
+
+    def get_dossiers(self, batch_id: int) -> dict[int, dict]:
+        with pool().connection() as conn:
+            rows = conn.execute(
+                "select card_no, sector, marks, history from card_dossiers where batch_id = %s",
+                (batch_id,),
+            ).fetchall()
+        return {r[0]: {"sector": r[1], "marks": r[2], "history": r[3]} for r in rows}
+
+    def get_items(self, user_id: str) -> dict[str, int]:
+        with pool().connection() as conn:
+            return dict(conn.execute(
+                "select item, price from office_items where user_id = %s", (user_id,)
+            ).fetchall())
+
+    def buy_item(self, user_id: str, item: Item) -> str | None:
+        with pool().connection() as conn:
+            # The row lock makes two purchases at once wait for each other, so the same
+            # money cannot be spent twice.
+            conn.execute("select 1 from profiles where id = %s for update", (user_id,))
+            owned = dict(conn.execute(
+                "select item, price from office_items where user_id = %s", (user_id,)
+            ).fetchall())
+            sessions = conn.execute(
+                "select level, stars, money from game_sessions where user_id = %s", (user_id,)
+            ).fetchall()
+            why = why_not_buy(item, progress(sessions, owned.values()), owned)
+            if why is None:
+                conn.execute(
+                    "insert into office_items (user_id, item, price) values (%s, %s, %s)",
+                    (user_id, item.key, item.price),
+                )
+        return why
+
+    def best_buys(self, user_id: str, limit: int = 3) -> list[tuple[str, float]]:
+        with pool().connection() as conn:
+            rows = conn.execute(
+                """select name, max(ret_cum)::float from (
+                     select bc.name, bc.ret_cum from game_sessions s
+                     join decisions d on d.session_id = s.id and d.choice = 'long'
+                     join batch_cards bc on bc.batch_id = s.batch_id and bc.card_no = d.card_no
+                     where s.user_id = %s and bc.alpha > 0 and bc.ret_cum >= 1) x
+                   group by name order by 2 desc limit %s""",
+                (user_id, limit),
+            ).fetchall()
+        return [(r[0], r[1]) for r in rows]
 
 
 _pg_repo: PgRepo | None = None

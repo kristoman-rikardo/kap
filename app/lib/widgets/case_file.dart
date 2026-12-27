@@ -55,13 +55,16 @@ String metricValue(AppLocalizations l, AppNumberFormat f, CardPayload p, Metric 
 /// One anonymous company as a typed file. Everything fits one phone screen in
 /// most cases; if it does not, the paper scrolls.
 class CaseFile extends StatelessWidget {
-  const CaseFile({super.key, required this.card, required this.total, this.hint});
+  const CaseFile({super.key, required this.card, required this.total, this.hint, this.marks});
 
   final GameCard card;
   final int total;
 
   /// A pencil note at the bottom, only on the very first file.
   final String? hint;
+
+  /// The textbook's pencil marks: metric name → `high`, `low` or `loss`.
+  final Map<String, String>? marks;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +98,7 @@ class CaseFile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(p.narrative, style: Moat.serif(16.5, height: 1.32)),
             const SizedBox(height: 14),
-            _Numbers(payload: p),
+            _Numbers(payload: p, marks: marks ?? const {}),
             const SizedBox(height: 12),
             _Climate(macro: p.macro),
             if (hint != null) ...[
@@ -110,9 +113,10 @@ class CaseFile extends StatelessWidget {
 }
 
 class _Numbers extends StatelessWidget {
-  const _Numbers({required this.payload});
+  const _Numbers({required this.payload, required this.marks});
 
   final CardPayload payload;
+  final Map<String, String> marks;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +141,7 @@ class _Numbers extends StatelessWidget {
                 children: [
                   for (final m in metrics)
                     Expanded(
-                      child: _Number(metric: m, payload: payload),
+                      child: _Number(metric: m, payload: payload, mark: marks[m.name]),
                     ),
                 ],
               ),
@@ -149,10 +153,11 @@ class _Numbers extends StatelessWidget {
 }
 
 class _Number extends StatelessWidget {
-  const _Number({required this.metric, required this.payload});
+  const _Number({required this.metric, required this.payload, this.mark});
 
   final Metric metric;
   final CardPayload payload;
+  final String? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -160,11 +165,23 @@ class _Number extends StatelessWidget {
     final f = AppNumberFormat(Localizations.localeOf(context).toString());
     final label = metricLabel(l, metric);
     final value = metricValue(l, f, payload, metric);
-    void open() => showMeaning(context, title: label, value: value, body: metricMeaning(l, metric));
+    final note = switch (mark) {
+      'high' => l.markHigh,
+      'low' => l.markLow,
+      'loss' => l.markLoss,
+      _ => null,
+    };
+    void open() => showMeaning(
+      context,
+      title: label,
+      value: value,
+      body: metricMeaning(l, metric),
+      note: note,
+    );
     return Semantics(
       container: true,
       button: true,
-      label: '$label $value',
+      label: note == null ? '$label $value' : '$label $value. $note',
       hint: l.meaningHint,
       excludeSemantics: true,
       onTap: open,
@@ -180,12 +197,100 @@ class _Number extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Moat.serif(14, color: Moat.inkSoft),
             ),
-            Text(value, maxLines: 1, style: Moat.mono(19, bold: true)),
+            CustomPaint(
+              foregroundPainter: mark == null ? null : const _PencilRing(),
+              child: Text(value, maxLines: 1, style: Moat.mono(19, bold: true)),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// A quick pencil ring around a number that stands out.
+class _PencilRing extends CustomPainter {
+  const _PencilRing();
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final pen = Paint()
+      ..color = Moat.pencil
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    final r = Rect.fromLTRB(-7, -2, s.width + 7, s.height + 1);
+    canvas.drawPath(
+      Path()
+        ..moveTo(r.left + 5, r.top + 5)
+        ..cubicTo(r.width * 0.3, r.top - 3, r.right, r.top - 1, r.right, r.center.dy)
+        ..cubicTo(r.right, r.bottom + 3, r.left, r.bottom + 4, r.left, r.center.dy + 1)
+        ..cubicTo(r.left, r.top + 2, r.width * 0.2, r.top - 1, r.width * 0.55, r.top + 1),
+      pen,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PencilRing old) => false;
+}
+
+/// The fax: this company's numbers next to the typical ones in its sector.
+Future<void> showFax(BuildContext context, CardPayload payload, Map<String, double> sector) {
+  Sfx.play('printer', volume: 0.5);
+  final l = AppLocalizations.of(context);
+  final f = AppNumberFormat(Localizations.localeOf(context).toString());
+  String typical(Metric m) {
+    final v = sector[m.name];
+    if (v == null) return l.dashPlaceholder;
+    return switch (m) {
+      Metric.pe || Metric.ps || Metric.debt => f.decimal(v),
+      _ => f.percent(v),
+    };
+  }
+
+  Widget row(String a, String b, String c, {bool head = false}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2.5),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(a, style: Moat.mono(14, bold: head)),
+        ),
+        SizedBox(
+          width: 78,
+          child: Text(b, textAlign: TextAlign.right, style: Moat.mono(14, bold: true)),
+        ),
+        SizedBox(
+          width: 78,
+          child: Text(
+            c,
+            textAlign: TextAlign.right,
+            style: Moat.mono(14, bold: head),
+          ),
+        ),
+      ],
+    ),
+  );
+  return _slideUp(
+    context,
+    PaperSheet(
+      color: const Color(0xFFF7F4EA),
+      tilt: false,
+      seed: 12,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.faxTitle(sectorCoarseLabel(l, payload.sectorCoarse)),
+            style: Moat.mono(15, bold: true),
+          ),
+          const SizedBox(height: 8),
+          row('', l.faxThis, l.faxTypical, head: true),
+          for (final m in Metric.values)
+            row(metricLabel(l, m), metricValue(l, f, payload, m), typical(m)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The market climate as one typed sentence. Same for all five files.
@@ -216,40 +321,53 @@ Future<void> showMeaning(
   required String title,
   required String value,
   required String body,
+  String? note,
 }) {
   Sfx.play('paper', volume: 0.4);
+  return _slideUp(
+    context,
+    PaperSheet(
+      color: Moat.card,
+      ruled: true,
+      seed: title.length + 2,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(child: Text(title, style: Moat.serif(22, weight: 600))),
+              Text(value, style: Moat.mono(20, bold: true)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(body, style: Moat.serif(18, height: 1.35)),
+          if (note != null) ...[
+            const SizedBox(height: 8),
+            Text(note, style: Moat.serif(18, italic: true, color: Moat.pencil)),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _slideUp(BuildContext context, Widget sheet) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0x55000000),
     elevation: 0,
+    isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: Desk.maxWidth),
     builder: (context) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
         child: GestureDetector(
           onTap: () => Navigator.of(context).pop(),
-          child: PaperSheet(
-            color: Moat.card,
-            ruled: true,
-            seed: title.length + 2,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(child: Text(title, style: Moat.serif(22, weight: 600))),
-                    Text(value, style: Moat.mono(20, bold: true)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(body, style: Moat.serif(18, height: 1.35)),
-              ],
-            ),
-          ),
+          child: SingleChildScrollView(child: sheet),
         ),
       ),
     ),

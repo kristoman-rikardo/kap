@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../models/career.dart';
 import '../models/daily_batch.dart';
 import '../models/decision.dart';
 import '../models/me_stats.dart';
@@ -148,6 +149,33 @@ class ApiClient {
     try {
       final response = await _dio.get<Map<String, dynamic>>('/v1/me/stats');
       return MeStats.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<Career> getCareer() => _career(() => _dio.get('/v1/career'));
+
+  /// Buys an item for the office and returns the career as it is afterwards.
+  Future<Career> buy(String item) =>
+      _career(() => _dio.post('/v1/office/buy', data: {'item': item}));
+
+  Future<Career> _career(Future<Response<Map<String, dynamic>>> Function() call) async {
+    try {
+      return Career.fromJson((await call()).data!);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  /// The next unplayed round on an open career level.
+  Future<DailyBatch> getLevelRound(int level) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/v1/levels/$level/next',
+        queryParameters: {'lang': lang},
+      );
+      return DailyBatch.fromJson(response.data!);
     } on DioException catch (e) {
       throw _mapError(e);
     }

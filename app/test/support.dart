@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import 'package:kap/l10n/app_localizations.dart';
+import 'package:kap/models/career.dart';
 import 'package:kap/models/choice.dart';
 import 'package:kap/models/decision.dart';
 import 'package:kap/models/game_card.dart';
@@ -150,6 +151,20 @@ const revealJson = '''
      "manager_extra": null}
   ''';
 
+const sampleCareer = Career(
+  level: 1,
+  money: 700,
+  levels: [
+    LevelState(level: 1, open: true, stars: 2, starsToNext: 4, played: 2, rounds: 28),
+    LevelState(level: 2, open: false, stars: 0, starsToNext: 5, played: 0, rounds: 28),
+  ],
+  shop: [
+    ShopItem(key: 'lamp', price: 200, minLevel: 1, tool: false, owned: false),
+    ShopItem(key: 'textbook', price: 900, minLevel: 1, tool: true, owned: false),
+    ShopItem(key: 'fax', price: 100, minLevel: 2, tool: true, owned: false),
+  ],
+);
+
 /// In-process stand-in for the backend so the full loop can run in a widget
 /// test without networking. Records what was submitted.
 class FakeApi extends ApiClient {
@@ -185,6 +200,30 @@ class FakeApi extends ApiClient {
     submitted = decisions;
     if (submitError != null) throw submitError!;
     return sampleReveal;
+  }
+
+  /// What the career looks like now; `buy` changes it.
+  Career career = sampleCareer;
+  final List<String> bought = [];
+
+  @override
+  Future<Career> getCareer() async => career;
+
+  @override
+  Future<Career> buy(String item) async {
+    bought.add(item);
+    return career = career.copyWith(
+      money: career.money - career.shop.firstWhere((i) => i.key == item).price,
+      shop: [for (final i in career.shop) i.key == item ? i.copyWith(owned: true) : i],
+    );
+  }
+
+  int? levelAsked;
+
+  @override
+  Future<DailyBatch> getLevelRound(int level) async {
+    levelAsked = level;
+    return (await getDaily()).copyWith(isDaily: false, dailyDate: null, level: level);
   }
 
   @override

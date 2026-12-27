@@ -106,6 +106,9 @@ class FakeRepo:
         hit_rate: float | None,
         choices: list[ChoiceIn],
         is_daily: bool = False,
+        level: int | None = None,
+        stars: int = 0,
+        money: int = 0,
     ) -> int:
         # Speiler uq_session_daily (02 §9): (user_id, batch_id) unik når is_daily.
         if is_daily and any(
@@ -123,6 +126,9 @@ class FakeRepo:
                 "bonus": bonus,
                 "hit_rate": hit_rate,
                 "choices": choices,
+                "level": level,
+                "stars": stars,
+                "money": money,
             }
         )
         return len(self.sessions)

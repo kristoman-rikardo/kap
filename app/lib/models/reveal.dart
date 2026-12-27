@@ -89,6 +89,8 @@ abstract class Reveal with _$Reveal {
     // still parses (old daily rounds, cached already_played responses).
     @Default(<RevealTarget>[]) List<RevealTarget> targets,
     @Default(0) int stars,
+    @Default(0) int money,
+    int? level,
   }) = _Reveal;
 
   factory Reveal.fromJson(Map<String, dynamic> json) => _$RevealFromJson(json);

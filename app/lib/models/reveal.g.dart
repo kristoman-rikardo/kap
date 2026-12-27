@@ -108,6 +108,8 @@ _Reveal _$RevealFromJson(Map<String, dynamic> json) => _Reveal(
           .toList() ??
       const <RevealTarget>[],
   stars: (json['stars'] as num?)?.toInt() ?? 0,
+  money: (json['money'] as num?)?.toInt() ?? 0,
+  level: (json['level'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$RevealToJson(_Reveal instance) => <String, dynamic>{
@@ -122,4 +124,6 @@ Map<String, dynamic> _$RevealToJson(_Reveal instance) => <String, dynamic>{
   'ideal': instance.ideal.toJson(),
   'targets': instance.targets.map((e) => e.toJson()).toList(),
   'stars': instance.stars,
+  'money': instance.money,
+  'level': instance.level,
 };

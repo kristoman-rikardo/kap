@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.auth import AuthError, current_user
+from backend.career import ITEMS, LEVELS, SHOP, STARS_TO_NEXT, progress, round_money
 from backend.i18n import localize_card_payload, localize_intro, localize_text, normalize_lang
 from backend.repo import (
     AlreadyPlayed,
@@ -30,17 +31,23 @@ from backend.repo import (
 )
 from backend.schemas import (
     Benchmark,
+    BuyRequest,
     Card,
     CardPayload,
+    CardTools,
+    Career,
+    Certificate,
     DailyBatch,
     Ideal,
     IdealChoice,
     Intro,
+    LevelState,
     MeStats,
     Reveal,
     RevealCard,
     RevealTarget,
     SessionSummary,
+    ShopItem,
     SubmitRequest,
 )
 from backend.stats import compute_streak
@@ -178,6 +185,7 @@ def me_stats(
                 ),
                 score=s.score,
                 hit_rate=s.hit_rate,
+                level=s.level,
             )
             for s in sessions[:10]
         ],
@@ -208,8 +216,11 @@ def submit(
     if meta.status != "live":
         raise HTTPException(status_code=409, detail="Batchen er ikke aktiv")
 
+    if meta.level is not None and meta.level > _progress(repo, user_id).level:
+        raise ApiError(403, "LEVEL_LOCKED", "Nivået er ikke åpnet ennå")
+
     truth = repo.get_batch_truth(batch_id)
-    if meta.is_daily:
+    if meta.is_daily or meta.level is not None:
         played = repo.get_user_session_for_batch(user_id, batch_id)
         if played is not None:
             raise _already_played(meta, truth, played, lang)
@@ -233,6 +244,7 @@ def submit(
     )
     ideal = ideal_junior_choices(card_truths, benchmark)
     ideal_result = score_junior(card_truths, ideal, benchmark)
+    stars = stars_earned(result.score, _targets(meta, truth, ideal_result))
 
     try:
         session_id = repo.record_session(
@@ -244,6 +256,9 @@ def submit(
             hit_rate=result.hit_rate,
             choices=request.choices,
             is_daily=meta.is_daily,
+            level=meta.level,
+            stars=stars,
+            money=round_money(result.score, stars),
         )
     except AlreadyPlayed:
         # Tapte kappløpet mot en samtidig submit: uq_session_daily avviste
@@ -299,11 +314,8 @@ def _build_reveal(
 ) -> Reveal:
     """01 §7-kontrakten fra frosne truth-rader + scoringmotorens output."""
     truth_by_no = {t.card_no: t for t in truth}
-    blind = blind_best_score(
-        [CardTruth(card_no=t.card_no, R=t.ret_cum) for t in truth],
-        BenchmarkTruth(R_m=meta.R_m_cum, R_f=meta.R_f_cum, horizon_years=meta.horizon_years),
-    )
-    targets = round_targets(ideal_result.score, meta.batch_id, blind_best=blind)
+    targets = _targets(meta, truth, ideal_result)
+    stars = stars_earned(result.score, targets)
     return Reveal(
         session_id=session_id,
         score=result.score,
@@ -354,5 +366,96 @@ def _build_reveal(
             RevealTarget(key=t.key, stars=t.stars, score=t.score, persona=t.persona)  # type: ignore[arg-type]
             for t in targets
         ],
-        stars=stars_earned(result.score, targets),
+        stars=stars,
+        money=round_money(result.score, stars),
+        level=meta.level,
     )
+
+
+def _targets(meta: BatchMeta, truth: list[TruthRow], ideal_result):
+    blind = blind_best_score(
+        [CardTruth(card_no=t.card_no, R=t.ret_cum) for t in truth],
+        BenchmarkTruth(R_m=meta.R_m_cum, R_f=meta.R_f_cum, horizon_years=meta.horizon_years),
+    )
+    return round_targets(ideal_result.score, meta.batch_id, blind_best=blind)
+
+
+# --- Career and office (backend/career.py has the rules) ---------------------
+
+
+def _progress(repo: Repo, user_id: str, items: dict[str, int] | None = None):
+    sessions = repo.get_user_sessions(user_id, limit=100_000)
+    prices = (repo.get_items(user_id) if items is None else items).values()
+    return progress(((s.level, s.stars, s.money) for s in sessions), prices)
+
+
+@app.get("/v1/career", response_model=Career)
+def career(user_id: str = Depends(current_user), repo: Repo = Depends(get_repo)) -> Career:
+    items = repo.get_items(user_id)
+    p = _progress(repo, user_id, items)
+    counts = repo.level_counts(user_id)
+    return Career(
+        level=p.level,
+        money=p.money,
+        levels=[
+            LevelState(
+                level=lv, open=lv <= p.level, stars=p.stars[lv],
+                stars_to_next=STARS_TO_NEXT.get(lv),
+                played=counts.get(lv, (0, 0))[0], rounds=counts.get(lv, (0, 0))[1],
+            )
+            for lv in LEVELS
+        ],
+        shop=[
+            ShopItem(key=i.key, price=i.price, min_level=i.min_level, tool=i.tool, owned=i.key in items)
+            for i in SHOP
+        ],
+        certificates=[Certificate(name=n, ret=r) for n, r in repo.best_buys(user_id)],
+    )
+
+
+@app.get("/v1/levels/{level}/next", response_model=DailyBatch)
+def next_round(
+    level: int,
+    lang: str = "en",
+    user_id: str = Depends(current_user),
+    repo: Repo = Depends(get_repo),
+) -> DailyBatch:
+    """The player's next round on an open level, with what their tools show."""
+    lang = normalize_lang(lang)
+    items = repo.get_items(user_id)
+    if level not in LEVELS or level > _progress(repo, user_id, items).level:
+        raise ApiError(403, "LEVEL_LOCKED", "Nivået er ikke åpnet ennå")
+    found = repo.next_level_round(user_id, level)
+    if found is None:
+        raise ApiError(404, "LEVEL_EMPTY", "Ingen flere saker på dette nivået")
+    meta, cards = found
+    tools = []
+    if items.keys() & {"textbook", "fax", "terminal"}:
+        tools = [
+            CardTools(
+                card_no=no,
+                marks=d["marks"] if "textbook" in items else None,
+                sector=d["sector"] if "fax" in items else None,
+                history=d["history"] if "terminal" in items else None,
+            )
+            for no, d in sorted(repo.get_dossiers(meta.batch_id).items())
+        ]
+    return DailyBatch(
+        batch_id=meta.batch_id, mode=meta.mode, is_daily=False, level=level,
+        horizon_years=meta.horizon_years,
+        intro=Intro(**localize_intro(meta.intro, meta.intro_en, lang)),
+        cards=_localize_cards(cards, lang), tools=tools,
+    )
+
+
+@app.post("/v1/office/buy", response_model=Career)
+def buy(
+    request: BuyRequest,
+    user_id: str = Depends(current_user),
+    repo: Repo = Depends(get_repo),
+) -> Career:
+    item = ITEMS.get(request.item)
+    why = "UNKNOWN_ITEM" if item is None else repo.buy_item(user_id, item)
+    if why is not None:
+        raise ApiError(404 if why == "UNKNOWN_ITEM" else 409, why, "Kan ikke kjøpe denne")
+    return career(user_id, repo)

@@ -33,6 +33,9 @@ void main() {
   });
 
   testWidgets('a new player reads the letter once', (tester) async {
+    tester.view.physicalSize = const Size(390, 1500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     await FirstTime.load();
     await tester.pumpWidget(localizedApp(HomeScreen(apiClient: FakeApi())));

@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'career.dart';
 import 'game_card.dart';
 import 'reveal.dart';
 
@@ -36,6 +37,8 @@ abstract class DailyBatch with _$DailyBatch {
     @Default(<GameCard>[]) List<GameCard> cards,
     @Default(false) bool alreadyPlayed,
     Reveal? reveal, // set when alreadyPlayed
+    int? level, // career round
+    @Default(<CardTools>[]) List<CardTools> tools, // empty in the daily case
   }) = _DailyBatch;
 
   factory DailyBatch.fromJson(Map<String, dynamic> json) => _$DailyBatchFromJson(json);

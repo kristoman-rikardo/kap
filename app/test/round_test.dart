@@ -325,7 +325,7 @@ void main() {
 
   group('home', () {
     testWidgets('shows today\'s folder and the logbook, and reloads after a round', (tester) async {
-      phone(tester);
+      phone(tester, const Size(390, 1700));
       const before = MeStats(
         streak: 1,
         roundsPlayed: 1,
@@ -348,6 +348,7 @@ void main() {
     });
 
     testWidgets('the language switch is remembered', (tester) async {
+      phone(tester);
       SharedPreferences.setMockInitialValues({});
       final locale = LocaleController(const Locale('en'));
       await tester.pumpWidget(

@@ -961,6 +961,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sit down'**
   String get letterButton;
+
+  /// No description provided for @room1.
+  ///
+  /// In en, this message translates to:
+  /// **'The basement'**
+  String get room1;
+
+  /// No description provided for @room2.
+  ///
+  /// In en, this message translates to:
+  /// **'The back room'**
+  String get room2;
+
+  /// No description provided for @room3.
+  ///
+  /// In en, this message translates to:
+  /// **'The street office'**
+  String get room3;
+
+  /// No description provided for @room4.
+  ///
+  /// In en, this message translates to:
+  /// **'The corner office'**
+  String get room4;
+
+  /// No description provided for @room5.
+  ///
+  /// In en, this message translates to:
+  /// **'Omaha'**
+  String get room5;
+
+  /// No description provided for @levelTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String levelTab(int level);
+
+  /// No description provided for @starsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{have} of {need} stars'**
+  String starsProgress(int have, int need);
+
+  /// No description provided for @starsToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One more star and you move up.} other{{count} more stars and you move up.}}'**
+  String starsToGo(int count);
+
+  /// No description provided for @topLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'The hardest cases there are.'**
+  String get topLevel;
+
+  /// No description provided for @allCasesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You have closed every case here.'**
+  String get allCasesDone;
+
+  /// No description provided for @careerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a case'**
+  String get careerButton;
+
+  /// No description provided for @catalogueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
+  String get catalogueTitle;
+
+  /// No description provided for @owned.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours'**
+  String get owned;
+
+  /// No description provided for @needsLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String needsLevel(int level);
+
+  /// No description provided for @buyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not go through. Try again.'**
+  String get buyFailed;
+
+  /// No description provided for @verdictPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pay'**
+  String get verdictPay;
+
+  /// No description provided for @movedUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You move up'**
+  String get movedUpTitle;
+
+  /// No description provided for @movedUpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Move in'**
+  String get movedUpButton;
+
+  /// No description provided for @movedUp2.
+  ///
+  /// In en, this message translates to:
+  /// **'Cases are closer now. The catalogue has a fax machine that knows what is normal in a sector.'**
+  String get movedUp2;
+
+  /// No description provided for @movedUp3.
+  ///
+  /// In en, this message translates to:
+  /// **'The easy ones are gone. A used terminal is for sale. It shows five years of accounts instead of one.'**
+  String get movedUp3;
+
+  /// No description provided for @movedUp4.
+  ///
+  /// In en, this message translates to:
+  /// **'From here, good numbers are not enough. Ask what everybody else already believes.'**
+  String get movedUp4;
+
+  /// No description provided for @movedUp5.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat fields, a low sun, and the hardest cases in the building.'**
+  String get movedUp5;
+
+  /// No description provided for @itemLamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk lamp'**
+  String get itemLamp;
+
+  /// No description provided for @itemLampText.
+  ///
+  /// In en, this message translates to:
+  /// **'For the late hours.'**
+  String get itemLampText;
+
+  /// No description provided for @itemPlant.
+  ///
+  /// In en, this message translates to:
+  /// **'Pot plant'**
+  String get itemPlant;
+
+  /// No description provided for @itemPlantText.
+  ///
+  /// In en, this message translates to:
+  /// **'Grows slowly. Good example.'**
+  String get itemPlantText;
+
+  /// No description provided for @itemTextbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting textbook'**
+  String get itemTextbook;
+
+  /// No description provided for @itemTextbookText.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings the numbers that stand out.'**
+  String get itemTextbookText;
+
+  /// No description provided for @itemRug.
+  ///
+  /// In en, this message translates to:
+  /// **'Persian rug'**
+  String get itemRug;
+
+  /// No description provided for @itemRugText.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought at half price.'**
+  String get itemRugText;
+
+  /// No description provided for @itemClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Wall clock'**
+  String get itemClock;
+
+  /// No description provided for @itemClockText.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is on your side.'**
+  String get itemClockText;
+
+  /// No description provided for @itemFax.
+  ///
+  /// In en, this message translates to:
+  /// **'Fax machine'**
+  String get itemFax;
+
+  /// No description provided for @itemFaxText.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends you what is normal for the sector.'**
+  String get itemFaxText;
+
+  /// No description provided for @itemBookshelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookshelf'**
+  String get itemBookshelf;
+
+  /// No description provided for @itemBookshelfText.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual reports, read twice.'**
+  String get itemBookshelfText;
+
+  /// No description provided for @itemArmchair.
+  ///
+  /// In en, this message translates to:
+  /// **'Leather armchair'**
+  String get itemArmchair;
+
+  /// No description provided for @itemArmchairText.
+  ///
+  /// In en, this message translates to:
+  /// **'For sitting on your hands.'**
+  String get itemArmchairText;
+
+  /// No description provided for @itemTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Used terminal'**
+  String get itemTerminal;
+
+  /// No description provided for @itemTerminalText.
+  ///
+  /// In en, this message translates to:
+  /// **'Five years of accounts for every file.'**
+  String get itemTerminalText;
+
+  /// No description provided for @itemPainting.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil painting'**
+  String get itemPainting;
+
+  /// No description provided for @itemPaintingText.
+  ///
+  /// In en, this message translates to:
+  /// **'A castle. Note the moat.'**
+  String get itemPaintingText;
+
+  /// No description provided for @itemGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get itemGlobe;
+
+  /// No description provided for @itemGlobeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Most of it is not for sale.'**
+  String get itemGlobeText;
+
+  /// No description provided for @itemTrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Model railway'**
+  String get itemTrain;
+
+  /// No description provided for @itemTrainText.
+  ///
+  /// In en, this message translates to:
+  /// **'The full-size one costs 44 billion.'**
+  String get itemTrainText;
+
+  /// No description provided for @markHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher than most in the sector.'**
+  String get markHigh;
+
+  /// No description provided for @markLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower than most in the sector.'**
+  String get markLow;
+
+  /// No description provided for @markLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost money while most in the sector did not.'**
+  String get markLoss;
+
+  /// No description provided for @faxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{sector}: what is normal'**
+  String faxTitle(String sector);
+
+  /// No description provided for @faxThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This one'**
+  String get faxThis;
+
+  /// No description provided for @faxTypical.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical'**
+  String get faxTypical;
 }
 
 class _AppLocalizationsDelegate

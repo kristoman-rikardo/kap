@@ -285,7 +285,9 @@ as String,
 mixin _$DailyBatch {
 
  int get batchId; String get mode; bool get isDaily; String? get dailyDate;// null for practice batches (05 §4.2)
- int get horizonYears; Intro get intro; List<GameCard> get cards; bool get alreadyPlayed; Reveal? get reveal;
+ int get horizonYears; Intro get intro; List<GameCard> get cards; bool get alreadyPlayed; Reveal? get reveal;// set when alreadyPlayed
+ int? get level;// career round
+ List<CardTools> get tools;
 /// Create a copy of DailyBatch
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -298,16 +300,16 @@ $DailyBatchCopyWith<DailyBatch> get copyWith => _$DailyBatchCopyWithImpl<DailyBa
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DailyBatch&&(identical(other.batchId, batchId) || other.batchId == batchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.isDaily, isDaily) || other.isDaily == isDaily)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&(identical(other.intro, intro) || other.intro == intro)&&const DeepCollectionEquality().equals(other.cards, cards)&&(identical(other.alreadyPlayed, alreadyPlayed) || other.alreadyPlayed == alreadyPlayed)&&(identical(other.reveal, reveal) || other.reveal == reveal));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DailyBatch&&(identical(other.batchId, batchId) || other.batchId == batchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.isDaily, isDaily) || other.isDaily == isDaily)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&(identical(other.intro, intro) || other.intro == intro)&&const DeepCollectionEquality().equals(other.cards, cards)&&(identical(other.alreadyPlayed, alreadyPlayed) || other.alreadyPlayed == alreadyPlayed)&&(identical(other.reveal, reveal) || other.reveal == reveal)&&(identical(other.level, level) || other.level == level)&&const DeepCollectionEquality().equals(other.tools, tools));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,batchId,mode,isDaily,dailyDate,horizonYears,intro,const DeepCollectionEquality().hash(cards),alreadyPlayed,reveal);
+int get hashCode => Object.hash(runtimeType,batchId,mode,isDaily,dailyDate,horizonYears,intro,const DeepCollectionEquality().hash(cards),alreadyPlayed,reveal,level,const DeepCollectionEquality().hash(tools));
 
 @override
 String toString() {
-  return 'DailyBatch(batchId: $batchId, mode: $mode, isDaily: $isDaily, dailyDate: $dailyDate, horizonYears: $horizonYears, intro: $intro, cards: $cards, alreadyPlayed: $alreadyPlayed, reveal: $reveal)';
+  return 'DailyBatch(batchId: $batchId, mode: $mode, isDaily: $isDaily, dailyDate: $dailyDate, horizonYears: $horizonYears, intro: $intro, cards: $cards, alreadyPlayed: $alreadyPlayed, reveal: $reveal, level: $level, tools: $tools)';
 }
 
 
@@ -318,7 +320,7 @@ abstract mixin class $DailyBatchCopyWith<$Res>  {
   factory $DailyBatchCopyWith(DailyBatch value, $Res Function(DailyBatch) _then) = _$DailyBatchCopyWithImpl;
 @useResult
 $Res call({
- int batchId, String mode, bool isDaily, String? dailyDate, int horizonYears, Intro intro, List<GameCard> cards, bool alreadyPlayed, Reveal? reveal
+ int batchId, String mode, bool isDaily, String? dailyDate, int horizonYears, Intro intro, List<GameCard> cards, bool alreadyPlayed, Reveal? reveal, int? level, List<CardTools> tools
 });
 
 
@@ -335,7 +337,7 @@ class _$DailyBatchCopyWithImpl<$Res>
 
 /// Create a copy of DailyBatch
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? batchId = null,Object? mode = null,Object? isDaily = null,Object? dailyDate = freezed,Object? horizonYears = null,Object? intro = null,Object? cards = null,Object? alreadyPlayed = null,Object? reveal = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? batchId = null,Object? mode = null,Object? isDaily = null,Object? dailyDate = freezed,Object? horizonYears = null,Object? intro = null,Object? cards = null,Object? alreadyPlayed = null,Object? reveal = freezed,Object? level = freezed,Object? tools = null,}) {
   return _then(_self.copyWith(
 batchId: null == batchId ? _self.batchId : batchId // ignore: cast_nullable_to_non_nullable
 as int,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
@@ -346,7 +348,9 @@ as int,intro: null == intro ? _self.intro : intro // ignore: cast_nullable_to_no
 as Intro,cards: null == cards ? _self.cards : cards // ignore: cast_nullable_to_non_nullable
 as List<GameCard>,alreadyPlayed: null == alreadyPlayed ? _self.alreadyPlayed : alreadyPlayed // ignore: cast_nullable_to_non_nullable
 as bool,reveal: freezed == reveal ? _self.reveal : reveal // ignore: cast_nullable_to_non_nullable
-as Reveal?,
+as Reveal?,level: freezed == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
+as int?,tools: null == tools ? _self.tools : tools // ignore: cast_nullable_to_non_nullable
+as List<CardTools>,
   ));
 }
 /// Create a copy of DailyBatch
@@ -452,10 +456,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int batchId,  String mode,  bool isDaily,  String? dailyDate,  int horizonYears,  Intro intro,  List<GameCard> cards,  bool alreadyPlayed,  Reveal? reveal)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int batchId,  String mode,  bool isDaily,  String? dailyDate,  int horizonYears,  Intro intro,  List<GameCard> cards,  bool alreadyPlayed,  Reveal? reveal,  int? level,  List<CardTools> tools)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DailyBatch() when $default != null:
-return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.horizonYears,_that.intro,_that.cards,_that.alreadyPlayed,_that.reveal);case _:
+return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.horizonYears,_that.intro,_that.cards,_that.alreadyPlayed,_that.reveal,_that.level,_that.tools);case _:
   return orElse();
 
 }
@@ -473,10 +477,10 @@ return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.hor
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int batchId,  String mode,  bool isDaily,  String? dailyDate,  int horizonYears,  Intro intro,  List<GameCard> cards,  bool alreadyPlayed,  Reveal? reveal)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int batchId,  String mode,  bool isDaily,  String? dailyDate,  int horizonYears,  Intro intro,  List<GameCard> cards,  bool alreadyPlayed,  Reveal? reveal,  int? level,  List<CardTools> tools)  $default,) {final _that = this;
 switch (_that) {
 case _DailyBatch():
-return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.horizonYears,_that.intro,_that.cards,_that.alreadyPlayed,_that.reveal);case _:
+return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.horizonYears,_that.intro,_that.cards,_that.alreadyPlayed,_that.reveal,_that.level,_that.tools);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -493,10 +497,10 @@ return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.hor
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int batchId,  String mode,  bool isDaily,  String? dailyDate,  int horizonYears,  Intro intro,  List<GameCard> cards,  bool alreadyPlayed,  Reveal? reveal)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int batchId,  String mode,  bool isDaily,  String? dailyDate,  int horizonYears,  Intro intro,  List<GameCard> cards,  bool alreadyPlayed,  Reveal? reveal,  int? level,  List<CardTools> tools)?  $default,) {final _that = this;
 switch (_that) {
 case _DailyBatch() when $default != null:
-return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.horizonYears,_that.intro,_that.cards,_that.alreadyPlayed,_that.reveal);case _:
+return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.horizonYears,_that.intro,_that.cards,_that.alreadyPlayed,_that.reveal,_that.level,_that.tools);case _:
   return null;
 
 }
@@ -508,7 +512,7 @@ return $default(_that.batchId,_that.mode,_that.isDaily,_that.dailyDate,_that.hor
 @JsonSerializable()
 
 class _DailyBatch implements DailyBatch {
-  const _DailyBatch({required this.batchId, required this.mode, required this.isDaily, this.dailyDate, required this.horizonYears, required this.intro, final  List<GameCard> cards = const <GameCard>[], this.alreadyPlayed = false, this.reveal}): _cards = cards;
+  const _DailyBatch({required this.batchId, required this.mode, required this.isDaily, this.dailyDate, required this.horizonYears, required this.intro, final  List<GameCard> cards = const <GameCard>[], this.alreadyPlayed = false, this.reveal, this.level, final  List<CardTools> tools = const <CardTools>[]}): _cards = cards,_tools = tools;
   factory _DailyBatch.fromJson(Map<String, dynamic> json) => _$DailyBatchFromJson(json);
 
 @override final  int batchId;
@@ -527,6 +531,17 @@ class _DailyBatch implements DailyBatch {
 
 @override@JsonKey() final  bool alreadyPlayed;
 @override final  Reveal? reveal;
+// set when alreadyPlayed
+@override final  int? level;
+// career round
+ final  List<CardTools> _tools;
+// career round
+@override@JsonKey() List<CardTools> get tools {
+  if (_tools is EqualUnmodifiableListView) return _tools;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tools);
+}
+
 
 /// Create a copy of DailyBatch
 /// with the given fields replaced by the non-null parameter values.
@@ -541,16 +556,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DailyBatch&&(identical(other.batchId, batchId) || other.batchId == batchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.isDaily, isDaily) || other.isDaily == isDaily)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&(identical(other.intro, intro) || other.intro == intro)&&const DeepCollectionEquality().equals(other._cards, _cards)&&(identical(other.alreadyPlayed, alreadyPlayed) || other.alreadyPlayed == alreadyPlayed)&&(identical(other.reveal, reveal) || other.reveal == reveal));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DailyBatch&&(identical(other.batchId, batchId) || other.batchId == batchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.isDaily, isDaily) || other.isDaily == isDaily)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&(identical(other.intro, intro) || other.intro == intro)&&const DeepCollectionEquality().equals(other._cards, _cards)&&(identical(other.alreadyPlayed, alreadyPlayed) || other.alreadyPlayed == alreadyPlayed)&&(identical(other.reveal, reveal) || other.reveal == reveal)&&(identical(other.level, level) || other.level == level)&&const DeepCollectionEquality().equals(other._tools, _tools));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,batchId,mode,isDaily,dailyDate,horizonYears,intro,const DeepCollectionEquality().hash(_cards),alreadyPlayed,reveal);
+int get hashCode => Object.hash(runtimeType,batchId,mode,isDaily,dailyDate,horizonYears,intro,const DeepCollectionEquality().hash(_cards),alreadyPlayed,reveal,level,const DeepCollectionEquality().hash(_tools));
 
 @override
 String toString() {
-  return 'DailyBatch(batchId: $batchId, mode: $mode, isDaily: $isDaily, dailyDate: $dailyDate, horizonYears: $horizonYears, intro: $intro, cards: $cards, alreadyPlayed: $alreadyPlayed, reveal: $reveal)';
+  return 'DailyBatch(batchId: $batchId, mode: $mode, isDaily: $isDaily, dailyDate: $dailyDate, horizonYears: $horizonYears, intro: $intro, cards: $cards, alreadyPlayed: $alreadyPlayed, reveal: $reveal, level: $level, tools: $tools)';
 }
 
 
@@ -561,7 +576,7 @@ abstract mixin class _$DailyBatchCopyWith<$Res> implements $DailyBatchCopyWith<$
   factory _$DailyBatchCopyWith(_DailyBatch value, $Res Function(_DailyBatch) _then) = __$DailyBatchCopyWithImpl;
 @override @useResult
 $Res call({
- int batchId, String mode, bool isDaily, String? dailyDate, int horizonYears, Intro intro, List<GameCard> cards, bool alreadyPlayed, Reveal? reveal
+ int batchId, String mode, bool isDaily, String? dailyDate, int horizonYears, Intro intro, List<GameCard> cards, bool alreadyPlayed, Reveal? reveal, int? level, List<CardTools> tools
 });
 
 
@@ -578,7 +593,7 @@ class __$DailyBatchCopyWithImpl<$Res>
 
 /// Create a copy of DailyBatch
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? batchId = null,Object? mode = null,Object? isDaily = null,Object? dailyDate = freezed,Object? horizonYears = null,Object? intro = null,Object? cards = null,Object? alreadyPlayed = null,Object? reveal = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? batchId = null,Object? mode = null,Object? isDaily = null,Object? dailyDate = freezed,Object? horizonYears = null,Object? intro = null,Object? cards = null,Object? alreadyPlayed = null,Object? reveal = freezed,Object? level = freezed,Object? tools = null,}) {
   return _then(_DailyBatch(
 batchId: null == batchId ? _self.batchId : batchId // ignore: cast_nullable_to_non_nullable
 as int,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
@@ -589,7 +604,9 @@ as int,intro: null == intro ? _self.intro : intro // ignore: cast_nullable_to_no
 as Intro,cards: null == cards ? _self._cards : cards // ignore: cast_nullable_to_non_nullable
 as List<GameCard>,alreadyPlayed: null == alreadyPlayed ? _self.alreadyPlayed : alreadyPlayed // ignore: cast_nullable_to_non_nullable
 as bool,reveal: freezed == reveal ? _self.reveal : reveal // ignore: cast_nullable_to_non_nullable
-as Reveal?,
+as Reveal?,level: freezed == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
+as int?,tools: null == tools ? _self._tools : tools // ignore: cast_nullable_to_non_nullable
+as List<CardTools>,
   ));
 }
 

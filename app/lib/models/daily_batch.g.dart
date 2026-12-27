@@ -32,6 +32,12 @@ _DailyBatch _$DailyBatchFromJson(Map<String, dynamic> json) => _DailyBatch(
       const <GameCard>[],
   alreadyPlayed: json['already_played'] as bool? ?? false,
   reveal: json['reveal'] == null ? null : Reveal.fromJson(json['reveal'] as Map<String, dynamic>),
+  level: (json['level'] as num?)?.toInt(),
+  tools:
+      (json['tools'] as List<dynamic>?)
+          ?.map((e) => CardTools.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <CardTools>[],
 );
 
 Map<String, dynamic> _$DailyBatchToJson(_DailyBatch instance) => <String, dynamic>{
@@ -44,4 +50,6 @@ Map<String, dynamic> _$DailyBatchToJson(_DailyBatch instance) => <String, dynami
   'cards': instance.cards.map((e) => e.toJson()).toList(),
   'already_played': instance.alreadyPlayed,
   'reveal': instance.reveal?.toJson(),
+  'level': instance.level,
+  'tools': instance.tools.map((e) => e.toJson()).toList(),
 };

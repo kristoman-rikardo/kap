@@ -247,5 +247,95 @@
   "letterBody1": "Real companies land on this desk with their numbers, their story and one thing missing:",
   "letterCompany": "Name:",
   "letterBody2": "Without the name there is no hype to follow. There is only the business. Decide, stamp the file, and see what really happened.",
-  "letterButton": "Sit down"
+  "letterButton": "Sit down",
+  "room1": "The basement",
+  "room2": "The back room",
+  "room3": "The street office",
+  "room4": "The corner office",
+  "room5": "Omaha",
+  "levelTab": "Level {level}",
+  "@levelTab": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "starsProgress": "{have} of {need} stars",
+  "@starsProgress": {
+    "placeholders": {
+      "have": {
+        "type": "int"
+      },
+      "need": {
+        "type": "int"
+      }
+    }
+  },
+  "starsToGo": "{count, plural, =1{One more star and you move up.} other{{count} more stars and you move up.}}",
+  "@starsToGo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "topLevel": "The hardest cases there are.",
+  "allCasesDone": "You have closed every case here.",
+  "careerButton": "Take a case",
+  "catalogueTitle": "Catalogue",
+  "owned": "Yours",
+  "needsLevel": "Level {level}",
+  "@needsLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "buyFailed": "That did not go through. Try again.",
+  "verdictPay": "Your pay",
+  "movedUpTitle": "You move up",
+  "movedUpButton": "Move in",
+  "movedUp2": "Cases are closer now. The catalogue has a fax machine that knows what is normal in a sector.",
+  "movedUp3": "The easy ones are gone. A used terminal is for sale. It shows five years of accounts instead of one.",
+  "movedUp4": "From here, good numbers are not enough. Ask what everybody else already believes.",
+  "movedUp5": "Flat fields, a low sun, and the hardest cases in the building.",
+  "itemLamp": "Desk lamp",
+  "itemLampText": "For the late hours.",
+  "itemPlant": "Pot plant",
+  "itemPlantText": "Grows slowly. Good example.",
+  "itemTextbook": "Accounting textbook",
+  "itemTextbookText": "Rings the numbers that stand out.",
+  "itemRug": "Persian rug",
+  "itemRugText": "Bought at half price.",
+  "itemClock": "Wall clock",
+  "itemClockText": "Time is on your side.",
+  "itemFax": "Fax machine",
+  "itemFaxText": "Sends you what is normal for the sector.",
+  "itemBookshelf": "Bookshelf",
+  "itemBookshelfText": "Annual reports, read twice.",
+  "itemArmchair": "Leather armchair",
+  "itemArmchairText": "For sitting on your hands.",
+  "itemTerminal": "Used terminal",
+  "itemTerminalText": "Five years of accounts for every file.",
+  "itemPainting": "Oil painting",
+  "itemPaintingText": "A castle. Note the moat.",
+  "itemGlobe": "Globe",
+  "itemGlobeText": "Most of it is not for sale.",
+  "itemTrain": "Model railway",
+  "itemTrainText": "The full-size one costs 44 billion.",
+  "markHigh": "Higher than most in the sector.",
+  "markLow": "Lower than most in the sector.",
+  "markLoss": "Lost money while most in the sector did not.",
+  "faxTitle": "{sector}: what is normal",
+  "@faxTitle": {
+    "placeholders": {
+      "sector": {
+        "type": "String"
+      }
+    }
+  },
+  "faxThis": "This one",
+  "faxTypical": "Typical"
 }

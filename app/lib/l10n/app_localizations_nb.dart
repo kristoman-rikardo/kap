@@ -495,4 +495,181 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get letterButton => 'Sett deg';
+
+  @override
+  String get room1 => 'Kjelleren';
+
+  @override
+  String get room2 => 'Bakrommet';
+
+  @override
+  String get room3 => 'Kontoret mot gata';
+
+  @override
+  String get room4 => 'Hjørnekontoret';
+
+  @override
+  String get room5 => 'Omaha';
+
+  @override
+  String levelTab(int level) {
+    return 'Nivå $level';
+  }
+
+  @override
+  String starsProgress(int have, int need) {
+    return '$have av $need stjerner';
+  }
+
+  @override
+  String starsToGo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stjerner til, så rykker du opp.',
+      one: 'Én stjerne til, så rykker du opp.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get topLevel => 'De vanskeligste sakene som finnes.';
+
+  @override
+  String get allCasesDone => 'Du har løst alle sakene her.';
+
+  @override
+  String get careerButton => 'Ta en case';
+
+  @override
+  String get catalogueTitle => 'Katalog';
+
+  @override
+  String get owned => 'Ditt';
+
+  @override
+  String needsLevel(int level) {
+    return 'Nivå $level';
+  }
+
+  @override
+  String get buyFailed => 'Det gikk ikke. Prøv igjen.';
+
+  @override
+  String get verdictPay => 'Lønna di';
+
+  @override
+  String get movedUpTitle => 'Du rykker opp';
+
+  @override
+  String get movedUpButton => 'Flytt inn';
+
+  @override
+  String get movedUp2 =>
+      'Sakene er jevnere nå. I katalogen finnes en faks som vet hva som er vanlig i en sektor.';
+
+  @override
+  String get movedUp3 =>
+      'De lette sakene er borte. En brukt terminal er til salgs. Den viser fem år med regnskap i stedet for ett.';
+
+  @override
+  String get movedUp4 =>
+      'Herfra holder det ikke med gode tall. Spør hva alle andre allerede tror.';
+
+  @override
+  String get movedUp5 =>
+      'Flate jorder, lav sol og de vanskeligste sakene i huset.';
+
+  @override
+  String get itemLamp => 'Skrivebordslampe';
+
+  @override
+  String get itemLampText => 'Til de sene timene.';
+
+  @override
+  String get itemPlant => 'Potteplante';
+
+  @override
+  String get itemPlantText => 'Vokser sakte. Et godt forbilde.';
+
+  @override
+  String get itemTextbook => 'Lærebok i regnskap';
+
+  @override
+  String get itemTextbookText => 'Ringer rundt tallene som skiller seg ut.';
+
+  @override
+  String get itemRug => 'Persisk teppe';
+
+  @override
+  String get itemRugText => 'Kjøpt til halv pris.';
+
+  @override
+  String get itemClock => 'Veggklokke';
+
+  @override
+  String get itemClockText => 'Tiden er på din side.';
+
+  @override
+  String get itemFax => 'Faks';
+
+  @override
+  String get itemFaxText => 'Sender deg det som er vanlig i sektoren.';
+
+  @override
+  String get itemBookshelf => 'Bokhylle';
+
+  @override
+  String get itemBookshelfText => 'Årsrapporter, lest to ganger.';
+
+  @override
+  String get itemArmchair => 'Skinnstol';
+
+  @override
+  String get itemArmchairText => 'Til å sitte stille i.';
+
+  @override
+  String get itemTerminal => 'Brukt terminal';
+
+  @override
+  String get itemTerminalText => 'Fem år med regnskap til hver mappe.';
+
+  @override
+  String get itemPainting => 'Oljemaleri';
+
+  @override
+  String get itemPaintingText => 'Et slott. Legg merke til vollgraven.';
+
+  @override
+  String get itemGlobe => 'Globus';
+
+  @override
+  String get itemGlobeText => 'Det meste er ikke til salgs.';
+
+  @override
+  String get itemTrain => 'Modelljernbane';
+
+  @override
+  String get itemTrainText => 'Den i full størrelse koster 44 milliarder.';
+
+  @override
+  String get markHigh => 'Høyere enn de fleste i sektoren.';
+
+  @override
+  String get markLow => 'Lavere enn de fleste i sektoren.';
+
+  @override
+  String get markLoss =>
+      'Gikk med tap da de fleste i sektoren ikke gjorde det.';
+
+  @override
+  String faxTitle(String sector) {
+    return '$sector: det vanlige';
+  }
+
+  @override
+  String get faxThis => 'Denne';
+
+  @override
+  String get faxTypical => 'Vanlig';
 }

@@ -12,6 +12,7 @@ _SessionSummary _$SessionSummaryFromJson(Map<String, dynamic> json) => _SessionS
   submittedAt: json['submitted_at'] as String?,
   score: (json['score'] as num?)?.toDouble(),
   hitRate: (json['hit_rate'] as num?)?.toDouble(),
+  level: (json['level'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SessionSummaryToJson(_SessionSummary instance) => <String, dynamic>{
@@ -20,6 +21,7 @@ Map<String, dynamic> _$SessionSummaryToJson(_SessionSummary instance) => <String
   'submitted_at': instance.submittedAt,
   'score': instance.score,
   'hit_rate': instance.hitRate,
+  'level': instance.level,
 };
 
 _MeStats _$MeStatsFromJson(Map<String, dynamic> json) => _MeStats(
