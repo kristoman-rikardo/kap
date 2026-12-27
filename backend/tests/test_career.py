@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend.career import ITEMS, SHOP, STARS_TO_NEXT, pick_round, progress, round_money, why_not_buy
 from backend.curator.career_rounds import MAX_PER_DATE, assign_levels, history, marks, sector_medians
-from backend.curator.readability import metrics, readability
+from backend.curator.readability import metrics, misleading, readability
 from backend.devserver import LocalRepo
 from backend.main import app
 from backend.repo import get_repo
@@ -112,13 +112,15 @@ def test_readability_rewards_rounds_where_sense_pays():
     fair = readability(cards, [3, 3, -0.5, -0.5, -0.5], 0.5, 0.1, 5)
     trap = readability(cards, [-0.5, -0.5, 3, 3, 3], 0.5, 0.1, 5)
     assert fair > 200 and trap < -200
+    assert misleading(cards, [0.2, 0.2, -0.2, -0.2, -0.2]) == 0
+    assert misleading(cards, [-0.2, 0.2, 0.2, -0.2, 0.01]) == 2  # a near tie misleads nobody
 
 
 def test_levels_get_harder_leave_traps_out_and_mix_periods():
-    rounds = [{"id": i, "date": i % 4, "readability": 200 - 2 * i} for i in range(150)]
+    rounds = [{"id": i, "date": i % 4, "readability": 200 - 2 * i, "misleading": 3 if i == 5 else 0} for i in range(150)]
     lv = assign_levels(rounds)
     read = {r["id"]: r["readability"] for r in rounds}
-    assert all(read[i] >= -60 for i in lv)
+    assert all(read[i] >= -20 for i in lv) and 5 not in lv
     mean = [sum(read[i] for i, (x, _) in lv.items() if x == k) / sum(1 for x, _ in lv.values() if x == k) for k in range(1, 6)]
     assert mean == sorted(mean, reverse=True)
     for k in range(1, 6):
@@ -239,3 +241,30 @@ def test_certificates_are_the_best_buys(world, auth_headers):
     batch, _ = play(client, auth_headers)
     certs = client.get("/v1/career", headers=auth_headers).json()["certificates"]
     assert [c["ret"] for c in certs] == [3.0, 1.5, 1.2]
+
+
+def test_a_daily_case_is_drawn_fair():
+    import random
+
+    from backend.curator.draw import DrawError, draw_batch
+    from backend.curator.readability import fair_daily, rule_scores, candidate_metrics
+    from backend.curator.universe import Candidate
+
+    rng = random.Random(1)
+    cands = [
+        Candidate(company_id=i, ticker=str(i), name=str(i), sector=f"s{i % 9}", sector_coarse="x",
+                  alpha_ann=rng.uniform(-0.3, 0.3), ret_cum=0, ret_ann=0, event="none", price_t0=10,
+                  mktcap_t0=1, cap_band=("mid", "large")[i % 2],
+                  fy={"eps": rng.uniform(0.1, 2), "revenue": 100.0, "shares_out_dil": 10,
+                      "debt_to_equity": rng.uniform(0, 3), "gross_margin": 0.4,
+                      "operating_margin": rng.uniform(0, 0.3), "net_margin": 0.05, "roic": rng.uniform(0, 0.3)},
+                  prior_fy=[{"revenue": 90.0, "eps": 1.0}] * 3)
+        for i in range(80)
+    ]
+    for seed in range(12):
+        cards = draw_batch(cands, seed, accept=fair_daily(-0.05))
+        s = rule_scores([candidate_metrics(c) for c in cards], [c.alpha_ann for c in cards], -0.05)
+        assert sum(s) / len(s) >= 0
+        assert cards == draw_batch(cands, seed, accept=fair_daily(-0.05))
+    with pytest.raises(DrawError):
+        draw_batch(cands, 1, accept=lambda _: False)

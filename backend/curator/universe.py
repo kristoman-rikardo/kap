@@ -12,7 +12,7 @@ import datetime as dt
 from dataclasses import dataclass, field
 
 from backend.config.targets import Target
-from backend.pipeline.financials import fundamentals_asof
+from backend.pipeline.financials import fundamentals_asof_many
 
 THETA = 0.10                       # winner/loser partition (04 §3.2)
 CAP_LARGE_BN = 10.0                # 2026 USD (04 §5.2)
@@ -138,11 +138,12 @@ def qualified(conn, target: Target) -> tuple[list[Candidate], dict[str, int]]:
     rows = conn.execute(
         _SQL, (target.decision_date, target.horizon_years, target.decision_date)
     ).fetchall()
+    accounts = fundamentals_asof_many(conn, [r[0] for r in rows if r[14]], target.decision_date)
     out: list[Candidate] = []
     reasons: dict[str, int] = {}
     for (cid, ticker, name, sector, coarse, iconic, country, currency,
          alpha, ret_cum, ret_ann, event, price_t0, mktcap, cov) in rows:
-        f = fundamentals_asof(conn, cid, target.decision_date) if cov else None
+        f = accounts.get(cid)
         fy = f["fy"] if f else None
         shares = fy.get("shares_out_dil") if fy else None
         km = (fy.get("extra") or {}).get("market_cap_km") if fy else None

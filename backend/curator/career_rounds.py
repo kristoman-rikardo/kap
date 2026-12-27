@@ -19,7 +19,10 @@ from psycopg.types.json import Jsonb
 
 from backend.career import LEVELS
 from backend.config.targets import target_for
-from backend.curator.readability import TRAP, metrics, readability
+from backend.curator.readability import (
+    MAX_MISLEADING, MISLEADING_PENALTY, TRAP, candidate_metrics, metrics, misleading, readability,
+)
+from backend.scoring import annualize
 
 MAX_PER_DATE = 6        # per level, so no level becomes "the one about the year 2000"
 MIN_PEERS = 6           # fewer than this and the sector's typical number means nothing
@@ -28,9 +31,12 @@ HISTORY_YEARS = 5
 
 
 def assign_levels(rounds: list[dict]) -> dict[int, tuple[int, int]]:
-    """{batch_id: (level, order)}. `rounds` have id, date, readability. Most readable first,
-    split evenly, at most MAX_PER_DATE from one date on a level (the rest move on)."""
-    left = sorted((r for r in rounds if r["readability"] >= TRAP), key=lambda r: (-r["readability"], r["id"]))
+    """{batch_id: (level, order)}. `rounds` have id, date, readability, misleading. Easiest
+    first, split evenly, at most MAX_PER_DATE from one date on a level (the rest move on)."""
+    left = sorted(
+        (r for r in rounds if r["readability"] >= TRAP and r["misleading"] <= MAX_MISLEADING),
+        key=lambda r: (MISLEADING_PENALTY * r["misleading"] - r["readability"], r["id"]),
+    )
     size = -(-len(left) // len(LEVELS))
     out: dict[int, tuple[int, int]] = {}
     for level in LEVELS:
@@ -128,15 +134,14 @@ def _load(conn) -> list[dict]:
                group by b.id"""
         ).fetchall()
     for r in rows:
-        r["readability"] = readability(
-            [metrics(c["payload"]) for c in r["cards"]], [float(c["ret"]) for c in r["cards"]],
-            r["rm"], r["rf"], r["years"],
-        )
+        nums, rets = [metrics(c["payload"]) for c in r["cards"]], [float(c["ret"]) for c in r["cards"]]
+        r["readability"] = readability(nums, rets, r["rm"], r["rf"], r["years"])
+        r_m = annualize(r["rm"], r["years"])
+        r["misleading"] = misleading(nums, [annualize(x, r["years"]) - r_m for x in rets])
     return rows
 
 
 def build(conn) -> dict[int, int]:
-    from backend.curator.cards import fundamentals_for, growth_for
     from backend.curator.universe import qualified
     from backend.db import pool
 
@@ -161,10 +166,7 @@ def build(conn) -> dict[int, int]:
         nums, by_id = {}, {}
         for c in cands:
             by_id[c.company_id] = c
-            nums[c.company_id] = metrics({
-                "fundamentals": fundamentals_for(c.fy, c.price_t0).model_dump(),
-                "growth": growth_for(c.fy, c.prior_fy).model_dump(),
-            })
+            nums[c.company_id] = candidate_metrics(c)
         fine, coarse = {}, {}
         for c in cands:
             fine.setdefault(c.sector_coarse, []).append(nums[c.company_id])

@@ -10,8 +10,15 @@ from __future__ import annotations
 
 from backend.scoring import DEFAULT_CONFIG, annualize, squash
 
-# Below this a round teaches that thinking does not pay. About a third of the rounds.
-TRAP = -60.0
+# Below this a round teaches that thinking does not pay. A play test of 30 rounds on
+# 2026-12-27 found rounds down to -60 unfair rather than hard, so the line is close to zero.
+TRAP = -20.0
+MAX_MISLEADING = 2
+# What one misleading card costs when rounds are sorted by difficulty.
+MISLEADING_PENALTY = 40.0
+# The daily case is for everyone at once: sensible thinking should not lose on average.
+DAILY_MIN = 0.0
+DAILY_MAX_MISLEADING = 1
 
 
 def _value(c: dict) -> float:
@@ -67,7 +74,38 @@ def rule_scores(cards: list[dict], alphas: list[float], alpha_cash: float) -> li
     return out
 
 
+def misleading(cards: list[dict], alphas: list[float]) -> int:
+    """Cards where the rules mostly agree and the stock clearly went the other way."""
+    sign = {"long": 1, "short": -1, "cash": 0}
+    n = 0
+    for card, alpha in zip(cards, alphas, strict=True):
+        vote = sum(sign[choose(r, card)] for r in RULES)
+        n += abs(vote) >= 2 and abs(alpha) > 0.03 and vote * alpha < 0
+    return n
+
+
 def readability(cards: list[dict], returns: list[float], R_m: float, R_f: float, years: float) -> float:
     r_m, r_f = annualize(R_m, years), annualize(R_f, years)
     s = rule_scores(cards, [annualize(R, years) - r_m for R in returns], r_f - r_m)
     return sum(s) / len(s)
+
+
+def candidate_metrics(c) -> dict:
+    """The card numbers for a curator Candidate, before it is sealed."""
+    from backend.curator.cards import fundamentals_for, growth_for
+
+    return metrics({
+        "fundamentals": fundamentals_for(c.fy, c.price_t0).model_dump(),
+        "growth": growth_for(c.fy, c.prior_fy).model_dump(),
+    })
+
+
+def fair_daily(alpha_cash: float):
+    """The `accept` rule for draw_batch when drawing a daily case."""
+    def accept(cards) -> bool:
+        nums, alphas = [candidate_metrics(c) for c in cards], [c.alpha_ann for c in cards]
+        if misleading(nums, alphas) > DAILY_MAX_MISLEADING:
+            return False
+        s = rule_scores(nums, alphas, alpha_cash)
+        return sum(s) / len(s) >= DAILY_MIN
+    return accept

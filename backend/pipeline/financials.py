@@ -173,17 +173,24 @@ _COLS = [
 def fundamentals_asof(conn, company_id: int, decision_date) -> dict | None:
     """DB-backed `pick_fy_asof`; lifts extra.shares_out_dil onto each row and
     converts numerics to float."""
+    return fundamentals_asof_many(conn, [company_id], decision_date).get(company_id)
+
+
+def fundamentals_asof_many(conn, company_ids: list[int], decision_date) -> dict[int, dict]:
+    """`fundamentals_asof` for many companies in one query. Companies without a
+    visible annual row are left out."""
     rows = conn.execute(
-        f"select {', '.join(_COLS)} from financials where company_id=%s "
+        f"select company_id, {', '.join(_COLS)} from financials where company_id = any(%s) "
         "and filing_date <= %s",
-        (company_id, decision_date),
+        (company_ids, decision_date),
     ).fetchall()
-    dicts = []
-    for r in rows:
+    by_company: dict[int, list[dict]] = {}
+    for cid, *r in rows:
         d = dict(zip(_COLS, r))
         for k in ("revenue", "net_income", "eps", "debt_to_equity", "gross_margin",
                   "operating_margin", "net_margin", "roic"):
             d[k] = float(d[k]) if d[k] is not None else None
         d["shares_out_dil"] = (d.get("extra") or {}).get("shares_out_dil")
-        dicts.append(d)
-    return pick_fy_asof(dicts, decision_date)
+        by_company.setdefault(cid, []).append(d)
+    picked = {cid: pick_fy_asof(ds, decision_date) for cid, ds in by_company.items()}
+    return {cid: f for cid, f in picked.items() if f is not None}

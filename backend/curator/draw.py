@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import random
+from collections.abc import Callable
 
 from backend.curator.universe import THETA, Candidate
 from backend.scoring import DEFAULT_CONFIG, ScoringConfig, squash
@@ -76,8 +77,11 @@ def _violations(cards: list[Candidate], require_caps: bool) -> bool:
 
 
 def draw_batch(
-    cands: list[Candidate], seed: int, theta: float = THETA, max_tries: int = 400
+    cands: list[Candidate], seed: int, theta: float = THETA, max_tries: int = 400,
+    accept: Callable[[list[Candidate]], bool] | None = None,
 ) -> list[Candidate]:
+    """`accept` is an extra demand on the five cards, e.g. that the round is fair to a
+    thinking human (backend.curator.readability). Same seed, same demand, same draw."""
     W, L, _ = partition(cands, theta)
     if not W or not L:
         raise DrawError(f"ingen vinner/taper: |W|={len(W)}, |L|={len(L)}")
@@ -97,7 +101,8 @@ def draw_batch(
                 pool = [c for c in by_id if c.company_id not in (w.company_id, l.company_id)]
                 rest = rng.sample(pool, BATCH_SIZE - 2)
                 cards = [w, l, *rest]
-                if not _violations(cards, require_caps) and balanced(cards, side):
+                if (not _violations(cards, require_caps) and balanced(cards, side)
+                            and (accept is None or accept(cards))):
                     rng.shuffle(cards)  # card order carries no information
                     return cards
     raise DrawError("constraints uoppnåelige etter re-trekk")
