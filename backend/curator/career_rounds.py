@@ -30,6 +30,8 @@ MAX_PER_DATE = 6        # per level, so no level becomes "the one about the year
 MIN_PEERS = 6           # fewer than this and the sector's typical number means nothing
 MAX_MARKS = 3
 HISTORY_YEARS = 5
+# Taken out by hand after play tests: within the limits, but upbeat or level cards that lost badly.
+RETIRED = {200, 446}
 
 
 def assign_levels(rounds: list[dict]) -> dict[int, tuple[int, int]]:
@@ -162,7 +164,7 @@ def build(conn) -> dict[int, int]:
         universe = dict(zip(dates, ex.map(load, dates), strict=True))
     known = {d: {c.company_id for c in cs} for d, cs in universe.items()}
     # A round with a card that failed a later data check is not playable any more.
-    sound = [r for r in rounds if all(c["cid"] in known[r["date"]] for c in r["cards"])]
+    sound = [r for r in rounds if r["id"] not in RETIRED and all(c["cid"] in known[r["date"]] for c in r["cards"])]
     levels = assign_levels(sound)
     with conn.cursor() as cur:
         cur.executemany(

@@ -234,7 +234,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectorCoarseCommunication => 'Communication';
 
   @override
-  String get sectorCoarseConsumerCyclical => 'Shopping and leisure';
+  String get sectorCoarseConsumerCyclical => 'Goods that can wait';
 
   @override
   String get sectorCoarseConsumerDefensive => 'Everyday goods';
@@ -345,7 +345,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get meaningDebt =>
-      'Debt for every dollar the owners have in the company. Above 2 is heavy and hurts when rates rise. Banks always have much. Below zero means the company owes more than it owns.';
+      'Debt for every dollar the owners have in the company. Above 2 is heavy and hurts when rates rise. Banks always have much. \"neg.\" means the company owes more than it owns.';
 
   @override
   String get meaningGross =>

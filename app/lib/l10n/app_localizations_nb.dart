@@ -235,7 +235,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get sectorCoarseCommunication => 'Kommunikasjon';
 
   @override
-  String get sectorCoarseConsumerCyclical => 'Handel og fritid';
+  String get sectorCoarseConsumerCyclical => 'Varer som kan vente';
 
   @override
   String get sectorCoarseConsumerDefensive => 'Dagligvarer';
@@ -346,7 +346,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get meaningDebt =>
-      'Gjeld per krone eierne har i selskapet. Over 2 er mye og svir når renta stiger. Banker har alltid mye. Under null betyr at selskapet skylder mer enn det eier.';
+      'Gjeld per krone eierne har i selskapet. Over 2 er mye og svir når renta stiger. Banker har alltid mye. «neg.» betyr at selskapet skylder mer enn det eier.';
 
   @override
   String get meaningGross =>

@@ -533,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectorCoarseConsumerCyclical.
   ///
   /// In en, this message translates to:
-  /// **'Shopping and leisure'**
+  /// **'Goods that can wait'**
   String get sectorCoarseConsumerCyclical;
 
   /// No description provided for @sectorCoarseConsumerDefensive.
@@ -725,7 +725,7 @@ abstract class AppLocalizations {
   /// No description provided for @meaningDebt.
   ///
   /// In en, this message translates to:
-  /// **'Debt for every dollar the owners have in the company. Above 2 is heavy and hurts when rates rise. Banks always have much. Below zero means the company owes more than it owns.'**
+  /// **'Debt for every dollar the owners have in the company. Above 2 is heavy and hurts when rates rise. Banks always have much. \"neg.\" means the company owes more than it owns.'**
   String get meaningDebt;
 
   /// No description provided for @meaningGross.

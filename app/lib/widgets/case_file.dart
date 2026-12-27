@@ -42,7 +42,7 @@ String metricValue(AppLocalizations l, AppNumberFormat f, CardPayload p, Metric 
     Metric.pe =>
       x.pe == null ? l.metricPeNegative : f.decimal(x.pe!, decimals: x.pe! >= 100 ? 0 : 1),
     Metric.ps => f.decimal(x.ps),
-    Metric.debt => f.decimal(x.debtToEquity),
+    Metric.debt => x.debtToEquity < 0 ? l.metricPeNegative : f.decimal(x.debtToEquity),
     Metric.gross => f.percent(x.grossMargin),
     Metric.operating => f.percent(x.operatingMargin),
     Metric.net => f.percent(x.netMargin),
