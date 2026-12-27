@@ -211,6 +211,53 @@ class _Memo extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final intro = batch.intro;
+    // A short phone gets the rule first: the button never waits for a scroll.
+    final short = MediaQuery.sizeOf(context).height < 640;
+    final market = [
+      Text(l.memoTitle, style: Moat.serif(short ? 24 : 30, weight: 600, height: 1.05)),
+      const SizedBox(height: 12),
+      if (intro.marketSentiment.trim().isNotEmpty)
+        Text(intro.marketSentiment, style: Moat.serif(18, height: 1.36)),
+      if (intro.ratePicture.trim().isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(intro.ratePicture, style: Moat.serif(18, height: 1.36)),
+      ],
+    ];
+    final rules = [
+      Text(l.memoHold(batch.horizonYears), style: Moat.serif(18, weight: 600, height: 1.3)),
+      const SizedBox(height: 6),
+      for (final (c, text) in [
+        (Choice.long, l.ruleBuy),
+        (Choice.short, l.ruleSell),
+        (Choice.cash, l.ruleCash),
+      ])
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 104,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    child: StampMark(
+                      text: choiceLabel(l, c),
+                      color: choiceInk(c),
+                      size: 16,
+                      angle: -0.04,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(child: Text(text, style: Moat.serif(17, height: 1.2))),
+            ],
+          ),
+        ),
+    ];
+    final divider = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Container(height: 1.2, color: Moat.ink),
+    );
     return PaperWithButton(
       button: l.memoOpenButton,
       onPressed: onOpen,
@@ -223,46 +270,7 @@ class _Memo extends StatelessWidget {
           children: [
             Text(title, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
             const SizedBox(height: 10),
-            Text(l.memoTitle, style: Moat.serif(30, weight: 600, height: 1.05)),
-            const SizedBox(height: 12),
-            if (intro.marketSentiment.trim().isNotEmpty)
-              Text(intro.marketSentiment, style: Moat.serif(18, height: 1.36)),
-            if (intro.ratePicture.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(intro.ratePicture, style: Moat.serif(18, height: 1.36)),
-            ],
-            const SizedBox(height: 14),
-            Container(height: 1.2, color: Moat.ink),
-            const SizedBox(height: 10),
-            Text(l.memoHold(batch.horizonYears), style: Moat.serif(18, weight: 600, height: 1.3)),
-            const SizedBox(height: 6),
-            for (final (c, text) in [
-              (Choice.long, l.ruleBuy),
-              (Choice.short, l.ruleSell),
-              (Choice.cash, l.ruleCash),
-            ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 92,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          child: StampMark(
-                            text: choiceLabel(l, c),
-                            color: choiceInk(c),
-                            size: 16,
-                            angle: -0.04,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(child: Text(text, style: Moat.serif(17, height: 1.2))),
-                  ],
-                ),
-              ),
+            ...short ? [...rules, divider, ...market] : [...market, divider, ...rules],
           ],
         ),
       ),

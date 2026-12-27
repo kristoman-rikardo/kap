@@ -100,8 +100,11 @@ def localize_card_payload(payload: dict, lang: str) -> dict:
     macro["sector_sentiment"] = _code(macro.get("sector_sentiment"), SECTOR_SENTIMENT)
     out["macro"] = macro
     out["sector_coarse"] = code_for_sector_coarse(payload.get("sector_coarse"))
-    out["narrative"] = localize_text(payload.get("narrative"), payload.get("narrative_en"), lang)
-    out.pop("narrative_en", None)
+    # The short story when there is one in the player's language, else the long original.
+    short = payload.get("short_en" if lang == "en" else "short")
+    out["narrative"] = short or localize_text(payload.get("narrative"), payload.get("narrative_en"), lang)
+    for key in ("narrative_en", "short", "short_en"):
+        out.pop(key, None)
     return out
 
 

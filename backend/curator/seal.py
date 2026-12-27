@@ -115,12 +115,12 @@ def build_intro(macro_row: dict, intro_row: dict | None) -> Intro:
 def load_narratives(conn, company_ids: list[int], target: Target) -> dict[int, dict]:
     rows = conn.execute(
         """select company_id, narrative, sector_sentiment, clue, result_explanation, status,
-                  narrative_en, clue_en, result_explanation_en
+                  narrative_en, clue_en, result_explanation_en, short_nb, short_en
            from narratives where decision_date=%s and horizon_years=%s and company_id = any(%s)""",
         (target.decision_date, target.horizon_years, company_ids),
     ).fetchall()
     keys = ["company_id", "narrative", "sector_sentiment", "clue", "result_explanation", "status",
-            "narrative_en", "clue_en", "result_explanation_en"]
+            "narrative_en", "clue_en", "result_explanation_en", "short_nb", "short_en"]
     return {r[0]: dict(zip(keys, r)) for r in rows}
 
 
@@ -238,6 +238,8 @@ def seal_batch(conn, batch_id: int, allow_missing_narratives: bool = False,
         payload_dict = payload.model_dump()
         if n.get("narrative_en"):
             payload_dict["narrative_en"] = n["narrative_en"]
+        if n.get("short_nb") and n.get("short_en"):
+            payload_dict |= {"short": n["short_nb"], "short_en": n["short_en"]}
         rows.append((
             batch_id, no, cid, Jsonb(payload_dict),
             payload.fundamentals.pe, payload.fundamentals.debt_to_equity,

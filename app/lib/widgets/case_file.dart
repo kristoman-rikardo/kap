@@ -204,11 +204,14 @@ class _Number extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              metric == Metric.roic ? l.metricRoicShort : label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Moat.serif(14, color: Moat.inkSoft),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                metric == Metric.roic ? l.metricRoicShort : label,
+                maxLines: 1,
+                style: Moat.serif(14, color: Moat.inkSoft),
+              ),
             ),
             CustomPaint(
               foregroundPainter: mark == null ? null : const _PencilRing(),
