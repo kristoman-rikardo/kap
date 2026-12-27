@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Career {
 
- int get level; int get money; List<LevelState> get levels; List<ShopItem> get shop; List<Certificate> get certificates;
+ int get level; int get money; List<LevelState> get levels; List<ShopItem> get shop; List<Certificate> get certificates; List<Calls> get calls;
 /// Create a copy of Career
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $CareerCopyWith<Career> get copyWith => _$CareerCopyWithImpl<Career>(this as Car
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Career&&(identical(other.level, level) || other.level == level)&&(identical(other.money, money) || other.money == money)&&const DeepCollectionEquality().equals(other.levels, levels)&&const DeepCollectionEquality().equals(other.shop, shop)&&const DeepCollectionEquality().equals(other.certificates, certificates));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Career&&(identical(other.level, level) || other.level == level)&&(identical(other.money, money) || other.money == money)&&const DeepCollectionEquality().equals(other.levels, levels)&&const DeepCollectionEquality().equals(other.shop, shop)&&const DeepCollectionEquality().equals(other.certificates, certificates)&&const DeepCollectionEquality().equals(other.calls, calls));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,level,money,const DeepCollectionEquality().hash(levels),const DeepCollectionEquality().hash(shop),const DeepCollectionEquality().hash(certificates));
+int get hashCode => Object.hash(runtimeType,level,money,const DeepCollectionEquality().hash(levels),const DeepCollectionEquality().hash(shop),const DeepCollectionEquality().hash(certificates),const DeepCollectionEquality().hash(calls));
 
 @override
 String toString() {
-  return 'Career(level: $level, money: $money, levels: $levels, shop: $shop, certificates: $certificates)';
+  return 'Career(level: $level, money: $money, levels: $levels, shop: $shop, certificates: $certificates, calls: $calls)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $CareerCopyWith<$Res>  {
   factory $CareerCopyWith(Career value, $Res Function(Career) _then) = _$CareerCopyWithImpl;
 @useResult
 $Res call({
- int level, int money, List<LevelState> levels, List<ShopItem> shop, List<Certificate> certificates
+ int level, int money, List<LevelState> levels, List<ShopItem> shop, List<Certificate> certificates, List<Calls> calls
 });
 
 
@@ -65,14 +65,15 @@ class _$CareerCopyWithImpl<$Res>
 
 /// Create a copy of Career
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? level = null,Object? money = null,Object? levels = null,Object? shop = null,Object? certificates = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? level = null,Object? money = null,Object? levels = null,Object? shop = null,Object? certificates = null,Object? calls = null,}) {
   return _then(_self.copyWith(
 level: null == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
 as int,money: null == money ? _self.money : money // ignore: cast_nullable_to_non_nullable
 as int,levels: null == levels ? _self.levels : levels // ignore: cast_nullable_to_non_nullable
 as List<LevelState>,shop: null == shop ? _self.shop : shop // ignore: cast_nullable_to_non_nullable
 as List<ShopItem>,certificates: null == certificates ? _self.certificates : certificates // ignore: cast_nullable_to_non_nullable
-as List<Certificate>,
+as List<Certificate>,calls: null == calls ? _self.calls : calls // ignore: cast_nullable_to_non_nullable
+as List<Calls>,
   ));
 }
 
@@ -157,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int level,  int money,  List<LevelState> levels,  List<ShopItem> shop,  List<Certificate> certificates)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int level,  int money,  List<LevelState> levels,  List<ShopItem> shop,  List<Certificate> certificates,  List<Calls> calls)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Career() when $default != null:
-return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificates);case _:
+return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificates,_that.calls);case _:
   return orElse();
 
 }
@@ -178,10 +179,10 @@ return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int level,  int money,  List<LevelState> levels,  List<ShopItem> shop,  List<Certificate> certificates)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int level,  int money,  List<LevelState> levels,  List<ShopItem> shop,  List<Certificate> certificates,  List<Calls> calls)  $default,) {final _that = this;
 switch (_that) {
 case _Career():
-return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificates);case _:
+return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificates,_that.calls);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +199,10 @@ return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int level,  int money,  List<LevelState> levels,  List<ShopItem> shop,  List<Certificate> certificates)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int level,  int money,  List<LevelState> levels,  List<ShopItem> shop,  List<Certificate> certificates,  List<Calls> calls)?  $default,) {final _that = this;
 switch (_that) {
 case _Career() when $default != null:
-return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificates);case _:
+return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificates,_that.calls);case _:
   return null;
 
 }
@@ -213,7 +214,7 @@ return $default(_that.level,_that.money,_that.levels,_that.shop,_that.certificat
 @JsonSerializable()
 
 class _Career extends Career {
-  const _Career({required this.level, required this.money, required final  List<LevelState> levels, required final  List<ShopItem> shop, final  List<Certificate> certificates = const <Certificate>[]}): _levels = levels,_shop = shop,_certificates = certificates,super._();
+  const _Career({required this.level, required this.money, required final  List<LevelState> levels, required final  List<ShopItem> shop, final  List<Certificate> certificates = const <Certificate>[], final  List<Calls> calls = const <Calls>[]}): _levels = levels,_shop = shop,_certificates = certificates,_calls = calls,super._();
   factory _Career.fromJson(Map<String, dynamic> json) => _$CareerFromJson(json);
 
 @override final  int level;
@@ -239,6 +240,13 @@ class _Career extends Career {
   return EqualUnmodifiableListView(_certificates);
 }
 
+ final  List<Calls> _calls;
+@override@JsonKey() List<Calls> get calls {
+  if (_calls is EqualUnmodifiableListView) return _calls;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_calls);
+}
+
 
 /// Create a copy of Career
 /// with the given fields replaced by the non-null parameter values.
@@ -253,16 +261,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Career&&(identical(other.level, level) || other.level == level)&&(identical(other.money, money) || other.money == money)&&const DeepCollectionEquality().equals(other._levels, _levels)&&const DeepCollectionEquality().equals(other._shop, _shop)&&const DeepCollectionEquality().equals(other._certificates, _certificates));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Career&&(identical(other.level, level) || other.level == level)&&(identical(other.money, money) || other.money == money)&&const DeepCollectionEquality().equals(other._levels, _levels)&&const DeepCollectionEquality().equals(other._shop, _shop)&&const DeepCollectionEquality().equals(other._certificates, _certificates)&&const DeepCollectionEquality().equals(other._calls, _calls));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,level,money,const DeepCollectionEquality().hash(_levels),const DeepCollectionEquality().hash(_shop),const DeepCollectionEquality().hash(_certificates));
+int get hashCode => Object.hash(runtimeType,level,money,const DeepCollectionEquality().hash(_levels),const DeepCollectionEquality().hash(_shop),const DeepCollectionEquality().hash(_certificates),const DeepCollectionEquality().hash(_calls));
 
 @override
 String toString() {
-  return 'Career(level: $level, money: $money, levels: $levels, shop: $shop, certificates: $certificates)';
+  return 'Career(level: $level, money: $money, levels: $levels, shop: $shop, certificates: $certificates, calls: $calls)';
 }
 
 
@@ -273,7 +281,7 @@ abstract mixin class _$CareerCopyWith<$Res> implements $CareerCopyWith<$Res> {
   factory _$CareerCopyWith(_Career value, $Res Function(_Career) _then) = __$CareerCopyWithImpl;
 @override @useResult
 $Res call({
- int level, int money, List<LevelState> levels, List<ShopItem> shop, List<Certificate> certificates
+ int level, int money, List<LevelState> levels, List<ShopItem> shop, List<Certificate> certificates, List<Calls> calls
 });
 
 
@@ -290,14 +298,15 @@ class __$CareerCopyWithImpl<$Res>
 
 /// Create a copy of Career
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? level = null,Object? money = null,Object? levels = null,Object? shop = null,Object? certificates = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? level = null,Object? money = null,Object? levels = null,Object? shop = null,Object? certificates = null,Object? calls = null,}) {
   return _then(_Career(
 level: null == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
 as int,money: null == money ? _self.money : money // ignore: cast_nullable_to_non_nullable
 as int,levels: null == levels ? _self._levels : levels // ignore: cast_nullable_to_non_nullable
 as List<LevelState>,shop: null == shop ? _self._shop : shop // ignore: cast_nullable_to_non_nullable
 as List<ShopItem>,certificates: null == certificates ? _self._certificates : certificates // ignore: cast_nullable_to_non_nullable
-as List<Certificate>,
+as List<Certificate>,calls: null == calls ? _self._calls : calls // ignore: cast_nullable_to_non_nullable
+as List<Calls>,
   ));
 }
 
@@ -853,6 +862,275 @@ as int,minLevel: null == minLevel ? _self.minLevel : minLevel // ignore: cast_nu
 as int,tool: null == tool ? _self.tool : tool // ignore: cast_nullable_to_non_nullable
 as bool,owned: null == owned ? _self.owned : owned // ignore: cast_nullable_to_non_nullable
 as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$Calls {
+
+ Choice get choice; int get right; int get total;
+/// Create a copy of Calls
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CallsCopyWith<Calls> get copyWith => _$CallsCopyWithImpl<Calls>(this as Calls, _$identity);
+
+  /// Serializes this Calls to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Calls&&(identical(other.choice, choice) || other.choice == choice)&&(identical(other.right, right) || other.right == right)&&(identical(other.total, total) || other.total == total));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,choice,right,total);
+
+@override
+String toString() {
+  return 'Calls(choice: $choice, right: $right, total: $total)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CallsCopyWith<$Res>  {
+  factory $CallsCopyWith(Calls value, $Res Function(Calls) _then) = _$CallsCopyWithImpl;
+@useResult
+$Res call({
+ Choice choice, int right, int total
+});
+
+
+
+
+}
+/// @nodoc
+class _$CallsCopyWithImpl<$Res>
+    implements $CallsCopyWith<$Res> {
+  _$CallsCopyWithImpl(this._self, this._then);
+
+  final Calls _self;
+  final $Res Function(Calls) _then;
+
+/// Create a copy of Calls
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? choice = null,Object? right = null,Object? total = null,}) {
+  return _then(_self.copyWith(
+choice: null == choice ? _self.choice : choice // ignore: cast_nullable_to_non_nullable
+as Choice,right: null == right ? _self.right : right // ignore: cast_nullable_to_non_nullable
+as int,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [Calls].
+extension CallsPatterns on Calls {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _Calls value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _Calls() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _Calls value)  $default,){
+final _that = this;
+switch (_that) {
+case _Calls():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _Calls value)?  $default,){
+final _that = this;
+switch (_that) {
+case _Calls() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Choice choice,  int right,  int total)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _Calls() when $default != null:
+return $default(_that.choice,_that.right,_that.total);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Choice choice,  int right,  int total)  $default,) {final _that = this;
+switch (_that) {
+case _Calls():
+return $default(_that.choice,_that.right,_that.total);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Choice choice,  int right,  int total)?  $default,) {final _that = this;
+switch (_that) {
+case _Calls() when $default != null:
+return $default(_that.choice,_that.right,_that.total);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _Calls implements Calls {
+  const _Calls({required this.choice, required this.right, required this.total});
+  factory _Calls.fromJson(Map<String, dynamic> json) => _$CallsFromJson(json);
+
+@override final  Choice choice;
+@override final  int right;
+@override final  int total;
+
+/// Create a copy of Calls
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CallsCopyWith<_Calls> get copyWith => __$CallsCopyWithImpl<_Calls>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CallsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Calls&&(identical(other.choice, choice) || other.choice == choice)&&(identical(other.right, right) || other.right == right)&&(identical(other.total, total) || other.total == total));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,choice,right,total);
+
+@override
+String toString() {
+  return 'Calls(choice: $choice, right: $right, total: $total)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CallsCopyWith<$Res> implements $CallsCopyWith<$Res> {
+  factory _$CallsCopyWith(_Calls value, $Res Function(_Calls) _then) = __$CallsCopyWithImpl;
+@override @useResult
+$Res call({
+ Choice choice, int right, int total
+});
+
+
+
+
+}
+/// @nodoc
+class __$CallsCopyWithImpl<$Res>
+    implements _$CallsCopyWith<$Res> {
+  __$CallsCopyWithImpl(this._self, this._then);
+
+  final _Calls _self;
+  final $Res Function(_Calls) _then;
+
+/// Create a copy of Calls
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? choice = null,Object? right = null,Object? total = null,}) {
+  return _then(_Calls(
+choice: null == choice ? _self.choice : choice // ignore: cast_nullable_to_non_nullable
+as Choice,right: null == right ? _self.right : right // ignore: cast_nullable_to_non_nullable
+as int,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

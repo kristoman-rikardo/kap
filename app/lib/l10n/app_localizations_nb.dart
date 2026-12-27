@@ -724,7 +724,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get ruleCash =>
-      'Stå utenfor og få renter. Bra når hele markedet faller.';
+      'Ta renter i stedet. Lønner seg når hele markedet faller, koster når det stiger.';
 
   @override
   String get pointsNote =>
@@ -761,4 +761,23 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get moatMeaning => 'Du slo Orakelet uten å kjenne et eneste navn.';
+
+  @override
+  String othersLine(String pct, int players) {
+    return 'Du slo $pct av $players andre spillere.';
+  }
+
+  @override
+  String get dailyNoTools =>
+      'Alle får de samme fem mappene i dag, så verktøyene dine blir i skuffen.';
+
+  @override
+  String recordBuy(int right, int total) {
+    return 'Riktig på $right av $total kjøp.';
+  }
+
+  @override
+  String recordSell(int right, int total) {
+    return 'Riktig på $right av $total salg.';
+  }
 }

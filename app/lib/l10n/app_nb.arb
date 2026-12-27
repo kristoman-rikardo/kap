@@ -214,7 +214,7 @@
   "yearAgo": "{n} år før",
   "ruleBuy": "Den slår indeksen, snittet av de store selskapene.",
   "ruleSell": "Den gjør det dårligere enn indeksen.",
-  "ruleCash": "Stå utenfor og få renter. Bra når hele markedet faller.",
+  "ruleCash": "Ta renter i stedet. Lønner seg når hele markedet faller, koster når det stiger.",
   "pointsNote": "Stempelet er poengene dine: hvor tydelig du gjorde det bedre eller dårligere enn indeksen, fra −100 til +100.",
   "moodLine": "Stemningen blant investorene i sektoren: {mood}.",
   "chartTitle": "Der runden din snudde",
@@ -225,5 +225,9 @@
   "markHighShort": "høyt",
   "markLossShort": "tap",
   "closeLabel": "Lukk",
-  "moatMeaning": "Du slo Orakelet uten å kjenne et eneste navn."
+  "moatMeaning": "Du slo Orakelet uten å kjenne et eneste navn.",
+  "othersLine": "Du slo {pct} av {players} andre spillere.",
+  "dailyNoTools": "Alle får de samme fem mappene i dag, så verktøyene dine blir i skuffen.",
+  "recordBuy": "Riktig på {right} av {total} kjøp.",
+  "recordSell": "Riktig på {right} av {total} salg."
 }

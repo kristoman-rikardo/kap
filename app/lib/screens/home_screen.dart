@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/number_format.dart';
 import '../models/career.dart';
+import '../models/choice.dart';
 import '../models/me_stats.dart';
 import '../services/api_client.dart';
 import '../services/first_time.dart';
@@ -74,7 +75,18 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _openDaily() => _open(RoundScreen(apiClient: _api));
+  void _openDaily(Career career) {
+    final tools = career.shop.any((i) => i.tool && i.owned);
+    _open(
+      RoundScreen(
+        apiClient: _api,
+        memoNote: tools ? AppLocalizations.of(context).dailyNoTools : null,
+      ),
+    );
+  }
+
+  void _openOld(SessionSummary s) =>
+      _open(RoundScreen(apiClient: _api, load: (api) => api.getResult(s.batchId!)));
 
   void _openLevel(int level) => _open(
     RoundScreen(
@@ -112,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final (stats, career) = data;
           _knownLevel = career.level;
           final l = AppLocalizations.of(context);
-          final daily = DailyFolder(stats: stats, onOpen: _openDaily);
+          final daily = DailyFolder(stats: stats, onOpen: () => _openDaily(career));
           final work = CareerFolder(career: career, onOpen: _openLevel);
           final fresh = stats.roundsPlayed == 0;
           return ListView(
@@ -150,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
               daily,
               if (stats.recent.isNotEmpty) ...[
                 const SizedBox(height: 26),
-                _Logbook(recent: stats.recent),
+                _Logbook(recent: stats.recent, calls: career.calls, onOpen: _openOld),
               ],
             ],
           );
@@ -424,9 +436,11 @@ class Folder extends StatelessWidget {
 }
 
 class _Logbook extends StatelessWidget {
-  const _Logbook({required this.recent});
+  const _Logbook({required this.recent, required this.calls, required this.onOpen});
 
   final List<SessionSummary> recent;
+  final List<Calls> calls;
+  final void Function(SessionSummary) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -441,28 +455,46 @@ class _Logbook extends StatelessWidget {
           Text(l.homeRecentRoundsTitle, style: Moat.serif(20, weight: 600)),
           const SizedBox(height: 6),
           for (final s in recent.take(5))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      (s.dailyDate == null
-                              ? null
-                              : DateFormat.MMMMd(
-                                  l.localeName,
-                                ).format(DateTime.parse(s.dailyDate!))) ??
-                          l.homeOldCase,
-                      style: Moat.serif(17),
-                    ),
+            Semantics(
+              container: true,
+              button: s.batchId != null,
+              onTap: s.batchId == null ? null : () => onOpen(s),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: s.batchId == null ? null : () => onOpen(s),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          (s.dailyDate == null
+                                  ? null
+                                  : DateFormat.MMMMd(
+                                      l.localeName,
+                                    ).format(DateTime.parse(s.dailyDate!))) ??
+                              (s.level == null ? l.homeOldCase : roomName(l, s.level!)),
+                          style: Moat.serif(17),
+                        ),
+                      ),
+                      Text(
+                        s.score == null ? l.dashPlaceholder : f.signedDecimal(s.score!),
+                        style: Moat.mono(17, bold: true, color: Moat.outcome(s.score ?? 0)),
+                      ),
+                    ],
                   ),
-                  Text(
-                    s.score == null ? l.dashPlaceholder : f.signedDecimal(s.score!),
-                    style: Moat.mono(17, bold: true, color: Moat.outcome(s.score ?? 0)),
-                  ),
-                ],
+                ),
               ),
             ),
+          // A handful of calls says nothing yet.
+          if (calls.fold(0, (n, c) => n + c.total) >= 10) ...[
+            const SizedBox(height: 12),
+            for (final c in calls)
+              Text(switch (c.choice) {
+                Choice.short => l.recordSell(c.right, c.total),
+                _ => l.recordBuy(c.right, c.total),
+              }, style: Moat.serif(17, italic: true, height: 1.4)),
+          ],
         ],
       ),
     );

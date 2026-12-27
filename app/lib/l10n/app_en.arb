@@ -324,7 +324,7 @@
   },
   "ruleBuy": "It will beat the index, the average of the big companies.",
   "ruleSell": "It will do worse than the index.",
-  "ruleCash": "Stay out and collect interest. Good when the whole market falls.",
+  "ruleCash": "Take interest instead. Pays when the whole market falls, costs when it rises.",
   "pointsNote": "The stamp is your points: how clearly you did better or worse than the index, from −100 to +100.",
   "moodLine": "Mood among investors in the sector: {mood}.",
   "chartTitle": "Where your round turned",
@@ -340,6 +340,40 @@
     "placeholders": {
       "mood": {
         "type": "String"
+      }
+    }
+  },
+  "othersLine": "You beat {pct} of {players} other players.",
+  "@othersLine": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      },
+      "players": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyNoTools": "Everyone gets the same five files today, so your tools stay in the drawer.",
+  "recordBuy": "Right on {right} of {total} buys.",
+  "@recordBuy": {
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recordSell": "Right on {right} of {total} sells.",
+  "@recordSell": {
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
     }
   }

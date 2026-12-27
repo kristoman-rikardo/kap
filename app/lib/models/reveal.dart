@@ -91,7 +91,35 @@ abstract class Reveal with _$Reveal {
     @Default(0) int stars,
     @Default(0) int money,
     int? level,
+    Others? others, // daily case, once enough people have played
   }) = _Reveal;
 
   factory Reveal.fromJson(Map<String, dynamic> json) => _$RevealFromJson(json);
+}
+
+/// How the rest did on the same daily case.
+@freezed
+abstract class Others with _$Others {
+  const factory Others({required int players, required double beaten}) = _Others;
+
+  factory Others.fromJson(Map<String, dynamic> json) => _$OthersFromJson(json);
+}
+
+/// Whole points per file that add up to the whole score on the verdict: the
+/// file closest to rounding the other way takes the odd point.
+Map<int, int> shownPoints(Reveal r) {
+  final shown = {for (final c in r.cards) c.cardNo: c.points.round()};
+  int diff = (r.score - r.bonus).round() - shown.values.fold(0, (a, b) => a + b);
+  final int step = diff.sign.toInt();
+  final byRoom = [...r.cards]
+    ..sort(
+      (a, b) =>
+          ((b.points - shown[b.cardNo]!) * step).compareTo((a.points - shown[a.cardNo]!) * step),
+    );
+  for (final c in byRoom) {
+    if (diff == 0) break;
+    shown[c.cardNo] = shown[c.cardNo]! + step;
+    diff -= step;
+  }
+  return shown;
 }

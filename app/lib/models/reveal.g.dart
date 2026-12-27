@@ -110,6 +110,7 @@ _Reveal _$RevealFromJson(Map<String, dynamic> json) => _Reveal(
   stars: (json['stars'] as num?)?.toInt() ?? 0,
   money: (json['money'] as num?)?.toInt() ?? 0,
   level: (json['level'] as num?)?.toInt(),
+  others: json['others'] == null ? null : Others.fromJson(json['others'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$RevealToJson(_Reveal instance) => <String, dynamic>{
@@ -126,4 +127,13 @@ Map<String, dynamic> _$RevealToJson(_Reveal instance) => <String, dynamic>{
   'stars': instance.stars,
   'money': instance.money,
   'level': instance.level,
+  'others': instance.others?.toJson(),
+};
+
+_Others _$OthersFromJson(Map<String, dynamic> json) =>
+    _Others(players: (json['players'] as num).toInt(), beaten: (json['beaten'] as num).toDouble());
+
+Map<String, dynamic> _$OthersToJson(_Others instance) => <String, dynamic>{
+  'players': instance.players,
+  'beaten': instance.beaten,
 };

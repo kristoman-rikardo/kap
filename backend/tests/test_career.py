@@ -286,3 +286,45 @@ def test_a_daily_case_is_drawn_fair():
         assert cards == draw_batch(cands, seed, accept=fair(-0.05))
     with pytest.raises(DrawError):
         draw_batch(cands, 1, accept=lambda _: False)
+
+
+def submit_as(client, name, batch_id, calls):
+    import time
+
+    import jwt
+
+    from backend.tests.conftest import KEY
+
+    now = int(time.time())
+    token = jwt.encode({"sub": name, "aud": "authenticated", "iat": now, "exp": now + 600}, KEY, algorithm="ES256")
+    body = {"choices": [{"card_no": i + 1, "choice": c} for i, c in enumerate(calls)]}
+    return client.post(f"/v1/batches/{batch_id}/submit", json=body, headers={"Authorization": f"Bearer {token}"})
+
+
+def test_the_daily_compares_you_with_the_others_once_there_are_enough(world, auth_headers):
+    _, client = world
+    bad = ["short", "long", "short", "long", "short"]
+    for i in range(4):
+        assert submit_as(client, f"p{i}", 100, bad).json()["others"] is None
+    submit_as(client, "p4", 100, GOOD)
+    mine = submit_as(client, "me", 100, ["long", "short", "long", "short", "cash"]).json()
+    assert mine["others"] == {"players": 5, "beaten": 0.8}
+    assert play(client, auth_headers)[1].json()["others"] is None  # never in the career
+
+
+def test_a_finished_round_can_be_opened_again_and_an_unplayed_one_cannot(world, auth_headers):
+    _, client = world
+    assert client.get("/v1/batches/1/result", headers=auth_headers).status_code == 404
+    batch, first = play(client, auth_headers)
+    again = client.get(f"/v1/batches/{batch['batch_id']}/result", headers=auth_headers).json()
+    assert again["already_played"] and len(again["cards"]) == 5
+    assert again["reveal"]["score"] == first.json()["score"]
+    recent = client.get("/v1/me/stats", headers=auth_headers).json()["recent"]
+    assert recent[0]["batch_id"] == batch["batch_id"]
+
+
+def test_the_record_counts_the_right_side_of_the_index(world, auth_headers):
+    _, client = world
+    play(client, auth_headers, calls=["long", "long", "short", "short", "cash"])
+    calls = {c["choice"]: (c["right"], c["total"]) for c in client.get("/v1/career", headers=auth_headers).json()["calls"]}
+    assert calls == {"long": (1, 2), "short": (1, 2)}

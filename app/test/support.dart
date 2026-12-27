@@ -218,6 +218,14 @@ class FakeApi extends ApiClient {
     );
   }
 
+  int? resultAsked;
+
+  @override
+  Future<DailyBatch> getResult(int batchId) async {
+    resultAsked = batchId;
+    return (await getDaily()).copyWith(alreadyPlayed: true, reveal: sampleReveal);
+  }
+
   int? levelAsked;
 
   @override

@@ -29,7 +29,10 @@ import 'reveal_screen.dart';
 /// state and not an error; an already played round goes straight to the
 /// verdict; a `409 DAILY_ALREADY_PLAYED` on submit shows the stored result.
 class RoundScreen extends StatefulWidget {
-  const RoundScreen({super.key, this.apiClient, this.load, this.title});
+  const RoundScreen({super.key, this.apiClient, this.load, this.title, this.memoNote});
+
+  /// One extra line at the foot of the memo.
+  final String? memoNote;
 
   /// Injectable so tests can supply a fake batch without networking.
   final ApiClient? apiClient;
@@ -173,6 +176,7 @@ class _RoundScreenState extends State<RoundScreen> {
       return _Memo(
         batch: batch,
         title: widget.title ?? l.homeDailyRoundTitle,
+        note: widget.memoNote,
         onOpen: () {
           Sfx.room();
           Sfx.play('paper');
@@ -200,12 +204,14 @@ class _Memo extends StatelessWidget {
   const _Memo({
     required this.batch,
     required this.title,
+    this.note,
     required this.onOpen,
     required this.onClose,
   });
 
   final DailyBatch batch;
   final String title;
+  final String? note;
   final VoidCallback onOpen;
   final VoidCallback onClose;
 
@@ -273,6 +279,10 @@ class _Memo extends StatelessWidget {
             Text(title, style: Moat.mono(13, bold: true, color: Moat.inkSoft)),
             const SizedBox(height: 10),
             ...short ? [...rules, divider, ...market] : [...market, divider, ...rules],
+            if (note != null) ...[
+              const SizedBox(height: 10),
+              Text(note!, style: Moat.serif(16, italic: true, color: Moat.graphite)),
+            ],
           ],
         ),
       ),

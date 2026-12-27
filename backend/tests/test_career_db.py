@@ -77,6 +77,11 @@ def test_career_round_shop_and_certificates(user, round_id):
     assert repo.get_user_sessions(user)[0].money == 250
     assert all(r >= 1 for _, r in repo.best_buys(user))
 
+    right, total = repo.call_record(user)["long"]
+    assert total == 5 and 0 <= right <= 5
+    assert repo.others(user, round_id, 1) == (0, 0)
+    assert len(repo.get_cards(round_id)) == 5
+
     # 250 pays for one lamp and not for a plant after it. Four taps at the same moment must buy exactly one.
     with ThreadPoolExecutor(3) as ex:
         results = list(ex.map(lambda _: repo.buy_item(user, ITEMS["lamp"]), range(4)))

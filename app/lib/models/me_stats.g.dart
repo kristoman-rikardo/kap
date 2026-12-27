@@ -8,6 +8,7 @@ part of 'me_stats.dart';
 
 _SessionSummary _$SessionSummaryFromJson(Map<String, dynamic> json) => _SessionSummary(
   sessionId: (json['session_id'] as num).toInt(),
+  batchId: (json['batch_id'] as num?)?.toInt(),
   dailyDate: json['daily_date'] as String?,
   submittedAt: json['submitted_at'] as String?,
   score: (json['score'] as num?)?.toDouble(),
@@ -17,6 +18,7 @@ _SessionSummary _$SessionSummaryFromJson(Map<String, dynamic> json) => _SessionS
 
 Map<String, dynamic> _$SessionSummaryToJson(_SessionSummary instance) => <String, dynamic>{
   'session_id': instance.sessionId,
+  'batch_id': instance.batchId,
   'daily_date': instance.dailyDate,
   'submitted_at': instance.submittedAt,
   'score': instance.score,

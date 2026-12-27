@@ -20,6 +20,11 @@ _Career _$CareerFromJson(Map<String, dynamic> json) => _Career(
           ?.map((e) => Certificate.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <Certificate>[],
+  calls:
+      (json['calls'] as List<dynamic>?)
+          ?.map((e) => Calls.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <Calls>[],
 );
 
 Map<String, dynamic> _$CareerToJson(_Career instance) => <String, dynamic>{
@@ -28,6 +33,7 @@ Map<String, dynamic> _$CareerToJson(_Career instance) => <String, dynamic>{
   'levels': instance.levels.map((e) => e.toJson()).toList(),
   'shop': instance.shop.map((e) => e.toJson()).toList(),
   'certificates': instance.certificates.map((e) => e.toJson()).toList(),
+  'calls': instance.calls.map((e) => e.toJson()).toList(),
 };
 
 _LevelState _$LevelStateFromJson(Map<String, dynamic> json) => _LevelState(
@@ -63,6 +69,20 @@ Map<String, dynamic> _$ShopItemToJson(_ShopItem instance) => <String, dynamic>{
   'tool': instance.tool,
   'owned': instance.owned,
 };
+
+_Calls _$CallsFromJson(Map<String, dynamic> json) => _Calls(
+  choice: $enumDecode(_$ChoiceEnumMap, json['choice']),
+  right: (json['right'] as num).toInt(),
+  total: (json['total'] as num).toInt(),
+);
+
+Map<String, dynamic> _$CallsToJson(_Calls instance) => <String, dynamic>{
+  'choice': _$ChoiceEnumMap[instance.choice]!,
+  'right': instance.right,
+  'total': instance.total,
+};
+
+const _$ChoiceEnumMap = {Choice.long: 'long', Choice.short: 'short', Choice.cash: 'cash'};
 
 _Certificate _$CertificateFromJson(Map<String, dynamic> json) =>
     _Certificate(name: json['name'] as String, ret: (json['ret'] as num).toDouble());

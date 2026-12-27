@@ -14,7 +14,9 @@ class AppNumberFormat {
     final format = NumberFormat.percentPattern(localeTag)
       ..minimumFractionDigits = decimals
       ..maximumFractionDigits = decimals;
-    return format.format(value);
+    final text = format.format(value);
+    // -0.4% rounds to zero, and zero has no sign.
+    return RegExp('[1-9]').hasMatch(text) ? text : format.format(0);
   }
 
   String decimal(double value, {int decimals = 1}) {
@@ -26,7 +28,9 @@ class AppNumberFormat {
   /// -0.08 -> '−8.0%'. Uses U+2212 (minus sign), not a hyphen, for the
   /// negative case — this is a numeric glyph, not a dash in prose.
   String signedPercent(double value, {int decimals = 1}) =>
-      _sign(value) + percent(value.abs(), decimals: decimals);
+      RegExp('[1-9]').hasMatch(percent(value.abs(), decimals: decimals))
+      ? _sign(value) + percent(value.abs(), decimals: decimals)
+      : percent(0, decimals: decimals);
 
   String signedDecimal(double value, {int decimals = 0}) {
     final text = decimal(value.abs(), decimals: decimals);

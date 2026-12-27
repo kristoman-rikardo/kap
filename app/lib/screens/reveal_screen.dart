@@ -295,7 +295,9 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                                   child: Transform.scale(
                                     scale: 1.9 - 0.9 * land,
                                     child: StampMark(
-                                      text: f.signedDecimal(card.points),
+                                      text: f.signedDecimal(
+                                        shownPoints(r)[card.cardNo]!.toDouble(),
+                                      ),
                                       color: Moat.outcome(card.points),
                                       size: 30,
                                       seed: card.cardNo,
@@ -479,6 +481,13 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                     ),
                   const SizedBox(height: 14),
                   Standings(reveal: r, inked: _starsInked(_c.value)),
+                  if (r.others case final o?) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      l.othersLine(f.percent(o.beaten), o.players),
+                      style: Moat.serif(18, weight: 600, height: 1.25),
+                    ),
+                  ],
                   if (r.money > 0) ...[
                     const SizedBox(height: 8),
                     _Ledger(l.verdictPay, '+${moneyText((r.money * count).round())}', bold: true),
@@ -521,6 +530,7 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
             padding: const EdgeInsets.only(bottom: 10),
             child: _CompanyLine(
               card: c,
+              points: shownPoints(r)[c.cardNo]!,
               onSeeFile: switch (widget.cards.where((x) => x.cardNo == c.cardNo).firstOrNull) {
                 null => null,
                 final file => () => showFileAgain(context, file, widget.cards.length),
@@ -737,9 +747,10 @@ class _InkChart extends CustomPainter {
 
 /// One company in the verdict. Closed: the result. Open: the story.
 class _CompanyLine extends StatefulWidget {
-  const _CompanyLine({required this.card, this.onSeeFile});
+  const _CompanyLine({required this.card, required this.points, this.onSeeFile});
 
   final RevealCard card;
+  final int points;
 
   /// Opens the file as it looked before the answer.
   final VoidCallback? onSeeFile;
@@ -801,7 +812,7 @@ class _CompanyLineState extends State<_CompanyLine> with AutomaticKeepAliveClien
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    f.signedDecimal(c.points),
+                    f.signedDecimal(widget.points.toDouble()),
                     style: Moat.mono(20, bold: true, color: Moat.outcome(c.points)),
                   ),
                   Icon(

@@ -94,6 +94,9 @@ class LocalRepo:
         b = self.batches.get(batch_id)
         return self._meta(b) if b else None
 
+    def get_cards(self, batch_id):
+        return self._cards(self.batches[batch_id])
+
     def get_batch_truth(self, batch_id: int):
         from backend.repo import TruthRow
 
@@ -188,6 +191,22 @@ class LocalRepo:
         if why is None:
             owned[item.key] = item.price
         return why
+
+    def others(self, user_id, batch_id, score):
+        rest = [s["score"] for s in self.sessions if s["batch_id"] == batch_id and s["user_id"] != user_id]
+        return len(rest), sum(x < score for x in rest)
+
+    def call_record(self, user_id):
+        out = {}
+        for s in self._mine(user_id):
+            b = self.batches[s["batch_id"]]
+            ret = {c["card_no"]: c["ret_cum"] for c in b["cards"]}
+            for c in s["choices"]:
+                if c.choice != "cash":
+                    right, total = out.get(c.choice, (0, 0))
+                    hit = (c.choice == "long") == (ret[c.card_no] > b["r_m_cum"])
+                    out[c.choice] = (right + hit, total + 1)
+        return out
 
     def best_buys(self, user_id, limit=3):
         best = {}

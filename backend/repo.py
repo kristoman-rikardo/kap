@@ -103,6 +103,8 @@ class Repo(Protocol):
 
     def get_batch_truth(self, batch_id: int) -> list[TruthRow]: ...
 
+    def get_cards(self, batch_id: int) -> list[dict]: ...
+
     def record_session(
         self,
         user_id: str,
@@ -139,6 +141,14 @@ class Repo(Protocol):
 
     def buy_item(self, user_id: str, item: Item) -> str | None:
         """Kjøp atomisk. Returnerer feilkode (career.why_not_buy) eller None."""
+        ...
+
+    def others(self, user_id: str, batch_id: int, score: float) -> tuple[int, int]:
+        """(andre spillere på runden, hvor mange av dem med lavere poengsum)."""
+        ...
+
+    def call_record(self, user_id: str) -> dict[str, tuple[int, int]]:
+        """{valg: (riktige, alle)} for kjøp og salg. Riktig = riktig side av indeksen."""
         ...
 
     def best_buys(self, user_id: str, limit: int = 3) -> list[tuple[str, float]]:
@@ -257,6 +267,14 @@ class PgRepo:
                 f"select {_META_COLS} from game_batches where id = %s", (batch_id,)
             ).fetchone()
         return None if row is None else _meta_from(row)
+
+    def get_cards(self, batch_id: int) -> list[dict]:
+        with pool().connection() as conn:
+            rows = conn.execute(
+                "select card_no, public_payload from batch_cards where batch_id = %s order by card_no",
+                (batch_id,),
+            ).fetchall()
+        return [{"card_no": r[0], "payload": r[1]} for r in rows]
 
     def get_batch_truth(self, batch_id: int) -> list[TruthRow]:
         with pool().connection() as conn, conn.cursor(row_factory=dict_row) as cur:
@@ -406,6 +424,25 @@ class PgRepo:
                     (user_id, item.key, item.price),
                 )
         return why
+
+    def others(self, user_id: str, batch_id: int, score: float) -> tuple[int, int]:
+        with pool().connection() as conn:
+            return conn.execute(
+                """select count(*), count(*) filter (where score < %s) from game_sessions
+                   where batch_id = %s and user_id <> %s and submitted_at is not null""",
+                (score, batch_id, user_id),
+            ).fetchone()
+
+    def call_record(self, user_id: str) -> dict[str, tuple[int, int]]:
+        with pool().connection() as conn:
+            rows = conn.execute(
+                """select d.choice, count(*) filter (where (d.choice = 'long') = (bc.alpha > 0)), count(*)
+                   from game_sessions s join decisions d on d.session_id = s.id
+                   join batch_cards bc on bc.batch_id = s.batch_id and bc.card_no = d.card_no
+                   where s.user_id = %s and d.choice in ('long', 'short') group by 1""",
+                (user_id,),
+            ).fetchall()
+        return {r[0]: (r[1], r[2]) for r in rows}
 
     def best_buys(self, user_id: str, limit: int = 3) -> list[tuple[str, float]]:
         with pool().connection() as conn:

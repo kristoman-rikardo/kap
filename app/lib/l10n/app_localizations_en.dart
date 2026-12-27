@@ -722,7 +722,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ruleCash =>
-      'Stay out and collect interest. Good when the whole market falls.';
+      'Take interest instead. Pays when the whole market falls, costs when it rises.';
 
   @override
   String get pointsNote =>
@@ -760,4 +760,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get moatMeaning =>
       'You beat the Oracle without knowing a single name.';
+
+  @override
+  String othersLine(String pct, int players) {
+    return 'You beat $pct of $players other players.';
+  }
+
+  @override
+  String get dailyNoTools =>
+      'Everyone gets the same five files today, so your tools stay in the drawer.';
+
+  @override
+  String recordBuy(int right, int total) {
+    return 'Right on $right of $total buys.';
+  }
+
+  @override
+  String recordSell(int right, int total) {
+    return 'Right on $right of $total sells.';
+  }
 }

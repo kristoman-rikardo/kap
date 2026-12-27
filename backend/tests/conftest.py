@@ -82,6 +82,12 @@ class FakeRepo:
     def get_batch_meta(self, batch_id: int):
         return self._meta() if batch_id == 1 else None
 
+    def others(self, user_id, batch_id, score):
+        return 0, 0
+
+    def get_cards(self, batch_id):
+        return self._cards
+
     def get_batch_truth(self, batch_id: int) -> list[TruthRow]:
         return [
             TruthRow(

@@ -169,12 +169,14 @@ class ApiClient {
   }
 
   /// The next unplayed round on an open career level.
-  Future<DailyBatch> getLevelRound(int level) async {
+  Future<DailyBatch> getLevelRound(int level) => _round('/v1/levels/$level/next');
+
+  /// A finished round with its files and answers.
+  Future<DailyBatch> getResult(int batchId) => _round('/v1/batches/$batchId/result');
+
+  Future<DailyBatch> _round(String path) async {
     try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/v1/levels/$level/next',
-        queryParameters: {'lang': lang},
-      );
+      final response = await _dio.get<Map<String, dynamic>>(path, queryParameters: {'lang': lang});
       return DailyBatch.fromJson(response.data!);
     } on DioException catch (e) {
       throw _mapError(e);

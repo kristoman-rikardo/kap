@@ -122,6 +122,7 @@ class Ideal(BaseModel):
 
 class SessionSummary(BaseModel):
     session_id: int
+    batch_id: int
     daily_date: str | None
     submitted_at: str | None  # UTC ISO-8601
     score: float | None
@@ -148,6 +149,13 @@ class RevealTarget(BaseModel):
     persona: str | None = None
 
 
+class Others(BaseModel):
+    """How the rest did on the same daily case."""
+
+    players: int
+    beaten: float  # share of the other players with a lower score
+
+
 class Reveal(BaseModel):
     session_id: int
     score: float
@@ -161,6 +169,7 @@ class Reveal(BaseModel):
     targets: list[RevealTarget] = []
     stars: int = 0
     money: int = 0  # what the round paid (career.round_money)
+    others: Others | None = None  # daily case only, once enough people have played
     level: int | None = None
 
 
@@ -233,12 +242,21 @@ class Certificate(BaseModel):
     ret: float
 
 
+class Calls(BaseModel):
+    """How often a kind of call was right, over everything the player has finished."""
+
+    choice: ChoiceValue
+    right: int
+    total: int
+
+
 class Career(BaseModel):
     level: int
     money: int
     levels: list[LevelState]
     shop: list[ShopItem]
     certificates: list[Certificate]
+    calls: list[Calls] = []
 
 
 class BuyRequest(BaseModel):

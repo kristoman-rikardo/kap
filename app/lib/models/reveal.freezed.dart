@@ -1403,7 +1403,7 @@ mixin _$Reveal {
  int get sessionId; double get score; double get bonus; double? get hitRate;// null when the round had no long/short choices
  Benchmark get benchmark; String get decisionDate; int get horizonYears; List<RevealCard> get cards; Ideal get ideal;// Both default empty/zero so a payload from before docs/reveal.md §2
 // still parses (old daily rounds, cached already_played responses).
- List<RevealTarget> get targets; int get stars; int get money; int? get level;
+ List<RevealTarget> get targets; int get stars; int get money; int? get level; Others? get others;
 /// Create a copy of Reveal
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1416,16 +1416,16 @@ $RevealCopyWith<Reveal> get copyWith => _$RevealCopyWithImpl<Reveal>(this as Rev
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Reveal&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.score, score) || other.score == score)&&(identical(other.bonus, bonus) || other.bonus == bonus)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.benchmark, benchmark) || other.benchmark == benchmark)&&(identical(other.decisionDate, decisionDate) || other.decisionDate == decisionDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&const DeepCollectionEquality().equals(other.cards, cards)&&(identical(other.ideal, ideal) || other.ideal == ideal)&&const DeepCollectionEquality().equals(other.targets, targets)&&(identical(other.stars, stars) || other.stars == stars)&&(identical(other.money, money) || other.money == money)&&(identical(other.level, level) || other.level == level));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Reveal&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.score, score) || other.score == score)&&(identical(other.bonus, bonus) || other.bonus == bonus)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.benchmark, benchmark) || other.benchmark == benchmark)&&(identical(other.decisionDate, decisionDate) || other.decisionDate == decisionDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&const DeepCollectionEquality().equals(other.cards, cards)&&(identical(other.ideal, ideal) || other.ideal == ideal)&&const DeepCollectionEquality().equals(other.targets, targets)&&(identical(other.stars, stars) || other.stars == stars)&&(identical(other.money, money) || other.money == money)&&(identical(other.level, level) || other.level == level)&&(identical(other.others, others) || other.others == others));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sessionId,score,bonus,hitRate,benchmark,decisionDate,horizonYears,const DeepCollectionEquality().hash(cards),ideal,const DeepCollectionEquality().hash(targets),stars,money,level);
+int get hashCode => Object.hash(runtimeType,sessionId,score,bonus,hitRate,benchmark,decisionDate,horizonYears,const DeepCollectionEquality().hash(cards),ideal,const DeepCollectionEquality().hash(targets),stars,money,level,others);
 
 @override
 String toString() {
-  return 'Reveal(sessionId: $sessionId, score: $score, bonus: $bonus, hitRate: $hitRate, benchmark: $benchmark, decisionDate: $decisionDate, horizonYears: $horizonYears, cards: $cards, ideal: $ideal, targets: $targets, stars: $stars, money: $money, level: $level)';
+  return 'Reveal(sessionId: $sessionId, score: $score, bonus: $bonus, hitRate: $hitRate, benchmark: $benchmark, decisionDate: $decisionDate, horizonYears: $horizonYears, cards: $cards, ideal: $ideal, targets: $targets, stars: $stars, money: $money, level: $level, others: $others)';
 }
 
 
@@ -1436,11 +1436,11 @@ abstract mixin class $RevealCopyWith<$Res>  {
   factory $RevealCopyWith(Reveal value, $Res Function(Reveal) _then) = _$RevealCopyWithImpl;
 @useResult
 $Res call({
- int sessionId, double score, double bonus, double? hitRate, Benchmark benchmark, String decisionDate, int horizonYears, List<RevealCard> cards, Ideal ideal, List<RevealTarget> targets, int stars, int money, int? level
+ int sessionId, double score, double bonus, double? hitRate, Benchmark benchmark, String decisionDate, int horizonYears, List<RevealCard> cards, Ideal ideal, List<RevealTarget> targets, int stars, int money, int? level, Others? others
 });
 
 
-$BenchmarkCopyWith<$Res> get benchmark;$IdealCopyWith<$Res> get ideal;
+$BenchmarkCopyWith<$Res> get benchmark;$IdealCopyWith<$Res> get ideal;$OthersCopyWith<$Res>? get others;
 
 }
 /// @nodoc
@@ -1453,7 +1453,7 @@ class _$RevealCopyWithImpl<$Res>
 
 /// Create a copy of Reveal
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = null,Object? score = null,Object? bonus = null,Object? hitRate = freezed,Object? benchmark = null,Object? decisionDate = null,Object? horizonYears = null,Object? cards = null,Object? ideal = null,Object? targets = null,Object? stars = null,Object? money = null,Object? level = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = null,Object? score = null,Object? bonus = null,Object? hitRate = freezed,Object? benchmark = null,Object? decisionDate = null,Object? horizonYears = null,Object? cards = null,Object? ideal = null,Object? targets = null,Object? stars = null,Object? money = null,Object? level = freezed,Object? others = freezed,}) {
   return _then(_self.copyWith(
 sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as int,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
@@ -1468,7 +1468,8 @@ as Ideal,targets: null == targets ? _self.targets : targets // ignore: cast_null
 as List<RevealTarget>,stars: null == stars ? _self.stars : stars // ignore: cast_nullable_to_non_nullable
 as int,money: null == money ? _self.money : money // ignore: cast_nullable_to_non_nullable
 as int,level: freezed == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,others: freezed == others ? _self.others : others // ignore: cast_nullable_to_non_nullable
+as Others?,
   ));
 }
 /// Create a copy of Reveal
@@ -1488,6 +1489,18 @@ $IdealCopyWith<$Res> get ideal {
   
   return $IdealCopyWith<$Res>(_self.ideal, (value) {
     return _then(_self.copyWith(ideal: value));
+  });
+}/// Create a copy of Reveal
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OthersCopyWith<$Res>? get others {
+    if (_self.others == null) {
+    return null;
+  }
+
+  return $OthersCopyWith<$Res>(_self.others!, (value) {
+    return _then(_self.copyWith(others: value));
   });
 }
 }
@@ -1571,10 +1584,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int sessionId,  double score,  double bonus,  double? hitRate,  Benchmark benchmark,  String decisionDate,  int horizonYears,  List<RevealCard> cards,  Ideal ideal,  List<RevealTarget> targets,  int stars,  int money,  int? level)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int sessionId,  double score,  double bonus,  double? hitRate,  Benchmark benchmark,  String decisionDate,  int horizonYears,  List<RevealCard> cards,  Ideal ideal,  List<RevealTarget> targets,  int stars,  int money,  int? level,  Others? others)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Reveal() when $default != null:
-return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benchmark,_that.decisionDate,_that.horizonYears,_that.cards,_that.ideal,_that.targets,_that.stars,_that.money,_that.level);case _:
+return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benchmark,_that.decisionDate,_that.horizonYears,_that.cards,_that.ideal,_that.targets,_that.stars,_that.money,_that.level,_that.others);case _:
   return orElse();
 
 }
@@ -1592,10 +1605,10 @@ return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benc
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int sessionId,  double score,  double bonus,  double? hitRate,  Benchmark benchmark,  String decisionDate,  int horizonYears,  List<RevealCard> cards,  Ideal ideal,  List<RevealTarget> targets,  int stars,  int money,  int? level)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int sessionId,  double score,  double bonus,  double? hitRate,  Benchmark benchmark,  String decisionDate,  int horizonYears,  List<RevealCard> cards,  Ideal ideal,  List<RevealTarget> targets,  int stars,  int money,  int? level,  Others? others)  $default,) {final _that = this;
 switch (_that) {
 case _Reveal():
-return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benchmark,_that.decisionDate,_that.horizonYears,_that.cards,_that.ideal,_that.targets,_that.stars,_that.money,_that.level);case _:
+return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benchmark,_that.decisionDate,_that.horizonYears,_that.cards,_that.ideal,_that.targets,_that.stars,_that.money,_that.level,_that.others);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1612,10 +1625,10 @@ return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benc
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int sessionId,  double score,  double bonus,  double? hitRate,  Benchmark benchmark,  String decisionDate,  int horizonYears,  List<RevealCard> cards,  Ideal ideal,  List<RevealTarget> targets,  int stars,  int money,  int? level)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int sessionId,  double score,  double bonus,  double? hitRate,  Benchmark benchmark,  String decisionDate,  int horizonYears,  List<RevealCard> cards,  Ideal ideal,  List<RevealTarget> targets,  int stars,  int money,  int? level,  Others? others)?  $default,) {final _that = this;
 switch (_that) {
 case _Reveal() when $default != null:
-return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benchmark,_that.decisionDate,_that.horizonYears,_that.cards,_that.ideal,_that.targets,_that.stars,_that.money,_that.level);case _:
+return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benchmark,_that.decisionDate,_that.horizonYears,_that.cards,_that.ideal,_that.targets,_that.stars,_that.money,_that.level,_that.others);case _:
   return null;
 
 }
@@ -1627,7 +1640,7 @@ return $default(_that.sessionId,_that.score,_that.bonus,_that.hitRate,_that.benc
 @JsonSerializable()
 
 class _Reveal implements Reveal {
-  const _Reveal({required this.sessionId, required this.score, required this.bonus, this.hitRate, required this.benchmark, required this.decisionDate, required this.horizonYears, required final  List<RevealCard> cards, required this.ideal, final  List<RevealTarget> targets = const <RevealTarget>[], this.stars = 0, this.money = 0, this.level}): _cards = cards,_targets = targets;
+  const _Reveal({required this.sessionId, required this.score, required this.bonus, this.hitRate, required this.benchmark, required this.decisionDate, required this.horizonYears, required final  List<RevealCard> cards, required this.ideal, final  List<RevealTarget> targets = const <RevealTarget>[], this.stars = 0, this.money = 0, this.level, this.others}): _cards = cards,_targets = targets;
   factory _Reveal.fromJson(Map<String, dynamic> json) => _$RevealFromJson(json);
 
 @override final  int sessionId;
@@ -1660,6 +1673,7 @@ class _Reveal implements Reveal {
 @override@JsonKey() final  int stars;
 @override@JsonKey() final  int money;
 @override final  int? level;
+@override final  Others? others;
 
 /// Create a copy of Reveal
 /// with the given fields replaced by the non-null parameter values.
@@ -1674,16 +1688,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Reveal&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.score, score) || other.score == score)&&(identical(other.bonus, bonus) || other.bonus == bonus)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.benchmark, benchmark) || other.benchmark == benchmark)&&(identical(other.decisionDate, decisionDate) || other.decisionDate == decisionDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&const DeepCollectionEquality().equals(other._cards, _cards)&&(identical(other.ideal, ideal) || other.ideal == ideal)&&const DeepCollectionEquality().equals(other._targets, _targets)&&(identical(other.stars, stars) || other.stars == stars)&&(identical(other.money, money) || other.money == money)&&(identical(other.level, level) || other.level == level));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Reveal&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.score, score) || other.score == score)&&(identical(other.bonus, bonus) || other.bonus == bonus)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.benchmark, benchmark) || other.benchmark == benchmark)&&(identical(other.decisionDate, decisionDate) || other.decisionDate == decisionDate)&&(identical(other.horizonYears, horizonYears) || other.horizonYears == horizonYears)&&const DeepCollectionEquality().equals(other._cards, _cards)&&(identical(other.ideal, ideal) || other.ideal == ideal)&&const DeepCollectionEquality().equals(other._targets, _targets)&&(identical(other.stars, stars) || other.stars == stars)&&(identical(other.money, money) || other.money == money)&&(identical(other.level, level) || other.level == level)&&(identical(other.others, others) || other.others == others));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sessionId,score,bonus,hitRate,benchmark,decisionDate,horizonYears,const DeepCollectionEquality().hash(_cards),ideal,const DeepCollectionEquality().hash(_targets),stars,money,level);
+int get hashCode => Object.hash(runtimeType,sessionId,score,bonus,hitRate,benchmark,decisionDate,horizonYears,const DeepCollectionEquality().hash(_cards),ideal,const DeepCollectionEquality().hash(_targets),stars,money,level,others);
 
 @override
 String toString() {
-  return 'Reveal(sessionId: $sessionId, score: $score, bonus: $bonus, hitRate: $hitRate, benchmark: $benchmark, decisionDate: $decisionDate, horizonYears: $horizonYears, cards: $cards, ideal: $ideal, targets: $targets, stars: $stars, money: $money, level: $level)';
+  return 'Reveal(sessionId: $sessionId, score: $score, bonus: $bonus, hitRate: $hitRate, benchmark: $benchmark, decisionDate: $decisionDate, horizonYears: $horizonYears, cards: $cards, ideal: $ideal, targets: $targets, stars: $stars, money: $money, level: $level, others: $others)';
 }
 
 
@@ -1694,11 +1708,11 @@ abstract mixin class _$RevealCopyWith<$Res> implements $RevealCopyWith<$Res> {
   factory _$RevealCopyWith(_Reveal value, $Res Function(_Reveal) _then) = __$RevealCopyWithImpl;
 @override @useResult
 $Res call({
- int sessionId, double score, double bonus, double? hitRate, Benchmark benchmark, String decisionDate, int horizonYears, List<RevealCard> cards, Ideal ideal, List<RevealTarget> targets, int stars, int money, int? level
+ int sessionId, double score, double bonus, double? hitRate, Benchmark benchmark, String decisionDate, int horizonYears, List<RevealCard> cards, Ideal ideal, List<RevealTarget> targets, int stars, int money, int? level, Others? others
 });
 
 
-@override $BenchmarkCopyWith<$Res> get benchmark;@override $IdealCopyWith<$Res> get ideal;
+@override $BenchmarkCopyWith<$Res> get benchmark;@override $IdealCopyWith<$Res> get ideal;@override $OthersCopyWith<$Res>? get others;
 
 }
 /// @nodoc
@@ -1711,7 +1725,7 @@ class __$RevealCopyWithImpl<$Res>
 
 /// Create a copy of Reveal
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = null,Object? score = null,Object? bonus = null,Object? hitRate = freezed,Object? benchmark = null,Object? decisionDate = null,Object? horizonYears = null,Object? cards = null,Object? ideal = null,Object? targets = null,Object? stars = null,Object? money = null,Object? level = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = null,Object? score = null,Object? bonus = null,Object? hitRate = freezed,Object? benchmark = null,Object? decisionDate = null,Object? horizonYears = null,Object? cards = null,Object? ideal = null,Object? targets = null,Object? stars = null,Object? money = null,Object? level = freezed,Object? others = freezed,}) {
   return _then(_Reveal(
 sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
 as int,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
@@ -1726,7 +1740,8 @@ as Ideal,targets: null == targets ? _self._targets : targets // ignore: cast_nul
 as List<RevealTarget>,stars: null == stars ? _self.stars : stars // ignore: cast_nullable_to_non_nullable
 as int,money: null == money ? _self.money : money // ignore: cast_nullable_to_non_nullable
 as int,level: freezed == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,others: freezed == others ? _self.others : others // ignore: cast_nullable_to_non_nullable
+as Others?,
   ));
 }
 
@@ -1748,7 +1763,285 @@ $IdealCopyWith<$Res> get ideal {
   return $IdealCopyWith<$Res>(_self.ideal, (value) {
     return _then(_self.copyWith(ideal: value));
   });
+}/// Create a copy of Reveal
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OthersCopyWith<$Res>? get others {
+    if (_self.others == null) {
+    return null;
+  }
+
+  return $OthersCopyWith<$Res>(_self.others!, (value) {
+    return _then(_self.copyWith(others: value));
+  });
 }
+}
+
+
+/// @nodoc
+mixin _$Others {
+
+ int get players; double get beaten;
+/// Create a copy of Others
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OthersCopyWith<Others> get copyWith => _$OthersCopyWithImpl<Others>(this as Others, _$identity);
+
+  /// Serializes this Others to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Others&&(identical(other.players, players) || other.players == players)&&(identical(other.beaten, beaten) || other.beaten == beaten));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,players,beaten);
+
+@override
+String toString() {
+  return 'Others(players: $players, beaten: $beaten)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OthersCopyWith<$Res>  {
+  factory $OthersCopyWith(Others value, $Res Function(Others) _then) = _$OthersCopyWithImpl;
+@useResult
+$Res call({
+ int players, double beaten
+});
+
+
+
+
+}
+/// @nodoc
+class _$OthersCopyWithImpl<$Res>
+    implements $OthersCopyWith<$Res> {
+  _$OthersCopyWithImpl(this._self, this._then);
+
+  final Others _self;
+  final $Res Function(Others) _then;
+
+/// Create a copy of Others
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? players = null,Object? beaten = null,}) {
+  return _then(_self.copyWith(
+players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
+as int,beaten: null == beaten ? _self.beaten : beaten // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [Others].
+extension OthersPatterns on Others {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _Others value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _Others() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _Others value)  $default,){
+final _that = this;
+switch (_that) {
+case _Others():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _Others value)?  $default,){
+final _that = this;
+switch (_that) {
+case _Others() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int players,  double beaten)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _Others() when $default != null:
+return $default(_that.players,_that.beaten);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int players,  double beaten)  $default,) {final _that = this;
+switch (_that) {
+case _Others():
+return $default(_that.players,_that.beaten);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int players,  double beaten)?  $default,) {final _that = this;
+switch (_that) {
+case _Others() when $default != null:
+return $default(_that.players,_that.beaten);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _Others implements Others {
+  const _Others({required this.players, required this.beaten});
+  factory _Others.fromJson(Map<String, dynamic> json) => _$OthersFromJson(json);
+
+@override final  int players;
+@override final  double beaten;
+
+/// Create a copy of Others
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OthersCopyWith<_Others> get copyWith => __$OthersCopyWithImpl<_Others>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OthersToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Others&&(identical(other.players, players) || other.players == players)&&(identical(other.beaten, beaten) || other.beaten == beaten));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,players,beaten);
+
+@override
+String toString() {
+  return 'Others(players: $players, beaten: $beaten)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OthersCopyWith<$Res> implements $OthersCopyWith<$Res> {
+  factory _$OthersCopyWith(_Others value, $Res Function(_Others) _then) = __$OthersCopyWithImpl;
+@override @useResult
+$Res call({
+ int players, double beaten
+});
+
+
+
+
+}
+/// @nodoc
+class __$OthersCopyWithImpl<$Res>
+    implements _$OthersCopyWith<$Res> {
+  __$OthersCopyWithImpl(this._self, this._then);
+
+  final _Others _self;
+  final $Res Function(_Others) _then;
+
+/// Create a copy of Others
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? players = null,Object? beaten = null,}) {
+  return _then(_Others(
+players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
+as int,beaten: null == beaten ? _self.beaten : beaten // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
 }
 
 // dart format on

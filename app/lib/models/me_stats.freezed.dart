@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SessionSummary {
 
- int get sessionId; String? get dailyDate; String? get submittedAt; double? get score; double? get hitRate; int? get level;
+ int get sessionId; int? get batchId; String? get dailyDate; String? get submittedAt; double? get score; double? get hitRate; int? get level;
 /// Create a copy of SessionSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $SessionSummaryCopyWith<SessionSummary> get copyWith => _$SessionSummaryCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionSummary&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.score, score) || other.score == score)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.level, level) || other.level == level));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionSummary&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.batchId, batchId) || other.batchId == batchId)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.score, score) || other.score == score)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.level, level) || other.level == level));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sessionId,dailyDate,submittedAt,score,hitRate,level);
+int get hashCode => Object.hash(runtimeType,sessionId,batchId,dailyDate,submittedAt,score,hitRate,level);
 
 @override
 String toString() {
-  return 'SessionSummary(sessionId: $sessionId, dailyDate: $dailyDate, submittedAt: $submittedAt, score: $score, hitRate: $hitRate, level: $level)';
+  return 'SessionSummary(sessionId: $sessionId, batchId: $batchId, dailyDate: $dailyDate, submittedAt: $submittedAt, score: $score, hitRate: $hitRate, level: $level)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $SessionSummaryCopyWith<$Res>  {
   factory $SessionSummaryCopyWith(SessionSummary value, $Res Function(SessionSummary) _then) = _$SessionSummaryCopyWithImpl;
 @useResult
 $Res call({
- int sessionId, String? dailyDate, String? submittedAt, double? score, double? hitRate, int? level
+ int sessionId, int? batchId, String? dailyDate, String? submittedAt, double? score, double? hitRate, int? level
 });
 
 
@@ -65,10 +65,11 @@ class _$SessionSummaryCopyWithImpl<$Res>
 
 /// Create a copy of SessionSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = null,Object? dailyDate = freezed,Object? submittedAt = freezed,Object? score = freezed,Object? hitRate = freezed,Object? level = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sessionId = null,Object? batchId = freezed,Object? dailyDate = freezed,Object? submittedAt = freezed,Object? score = freezed,Object? hitRate = freezed,Object? level = freezed,}) {
   return _then(_self.copyWith(
 sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
-as int,dailyDate: freezed == dailyDate ? _self.dailyDate : dailyDate // ignore: cast_nullable_to_non_nullable
+as int,batchId: freezed == batchId ? _self.batchId : batchId // ignore: cast_nullable_to_non_nullable
+as int?,dailyDate: freezed == dailyDate ? _self.dailyDate : dailyDate // ignore: cast_nullable_to_non_nullable
 as String?,submittedAt: freezed == submittedAt ? _self.submittedAt : submittedAt // ignore: cast_nullable_to_non_nullable
 as String?,score: freezed == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as double?,hitRate: freezed == hitRate ? _self.hitRate : hitRate // ignore: cast_nullable_to_non_nullable
@@ -158,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int sessionId,  String? dailyDate,  String? submittedAt,  double? score,  double? hitRate,  int? level)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int sessionId,  int? batchId,  String? dailyDate,  String? submittedAt,  double? score,  double? hitRate,  int? level)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SessionSummary() when $default != null:
-return $default(_that.sessionId,_that.dailyDate,_that.submittedAt,_that.score,_that.hitRate,_that.level);case _:
+return $default(_that.sessionId,_that.batchId,_that.dailyDate,_that.submittedAt,_that.score,_that.hitRate,_that.level);case _:
   return orElse();
 
 }
@@ -179,10 +180,10 @@ return $default(_that.sessionId,_that.dailyDate,_that.submittedAt,_that.score,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int sessionId,  String? dailyDate,  String? submittedAt,  double? score,  double? hitRate,  int? level)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int sessionId,  int? batchId,  String? dailyDate,  String? submittedAt,  double? score,  double? hitRate,  int? level)  $default,) {final _that = this;
 switch (_that) {
 case _SessionSummary():
-return $default(_that.sessionId,_that.dailyDate,_that.submittedAt,_that.score,_that.hitRate,_that.level);case _:
+return $default(_that.sessionId,_that.batchId,_that.dailyDate,_that.submittedAt,_that.score,_that.hitRate,_that.level);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +200,10 @@ return $default(_that.sessionId,_that.dailyDate,_that.submittedAt,_that.score,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int sessionId,  String? dailyDate,  String? submittedAt,  double? score,  double? hitRate,  int? level)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int sessionId,  int? batchId,  String? dailyDate,  String? submittedAt,  double? score,  double? hitRate,  int? level)?  $default,) {final _that = this;
 switch (_that) {
 case _SessionSummary() when $default != null:
-return $default(_that.sessionId,_that.dailyDate,_that.submittedAt,_that.score,_that.hitRate,_that.level);case _:
+return $default(_that.sessionId,_that.batchId,_that.dailyDate,_that.submittedAt,_that.score,_that.hitRate,_that.level);case _:
   return null;
 
 }
@@ -214,10 +215,11 @@ return $default(_that.sessionId,_that.dailyDate,_that.submittedAt,_that.score,_t
 @JsonSerializable()
 
 class _SessionSummary implements SessionSummary {
-  const _SessionSummary({required this.sessionId, this.dailyDate, this.submittedAt, this.score, this.hitRate, this.level});
+  const _SessionSummary({required this.sessionId, this.batchId, this.dailyDate, this.submittedAt, this.score, this.hitRate, this.level});
   factory _SessionSummary.fromJson(Map<String, dynamic> json) => _$SessionSummaryFromJson(json);
 
 @override final  int sessionId;
+@override final  int? batchId;
 @override final  String? dailyDate;
 @override final  String? submittedAt;
 @override final  double? score;
@@ -237,16 +239,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SessionSummary&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.score, score) || other.score == score)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.level, level) || other.level == level));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SessionSummary&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.batchId, batchId) || other.batchId == batchId)&&(identical(other.dailyDate, dailyDate) || other.dailyDate == dailyDate)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.score, score) || other.score == score)&&(identical(other.hitRate, hitRate) || other.hitRate == hitRate)&&(identical(other.level, level) || other.level == level));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,sessionId,dailyDate,submittedAt,score,hitRate,level);
+int get hashCode => Object.hash(runtimeType,sessionId,batchId,dailyDate,submittedAt,score,hitRate,level);
 
 @override
 String toString() {
-  return 'SessionSummary(sessionId: $sessionId, dailyDate: $dailyDate, submittedAt: $submittedAt, score: $score, hitRate: $hitRate, level: $level)';
+  return 'SessionSummary(sessionId: $sessionId, batchId: $batchId, dailyDate: $dailyDate, submittedAt: $submittedAt, score: $score, hitRate: $hitRate, level: $level)';
 }
 
 
@@ -257,7 +259,7 @@ abstract mixin class _$SessionSummaryCopyWith<$Res> implements $SessionSummaryCo
   factory _$SessionSummaryCopyWith(_SessionSummary value, $Res Function(_SessionSummary) _then) = __$SessionSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- int sessionId, String? dailyDate, String? submittedAt, double? score, double? hitRate, int? level
+ int sessionId, int? batchId, String? dailyDate, String? submittedAt, double? score, double? hitRate, int? level
 });
 
 
@@ -274,10 +276,11 @@ class __$SessionSummaryCopyWithImpl<$Res>
 
 /// Create a copy of SessionSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = null,Object? dailyDate = freezed,Object? submittedAt = freezed,Object? score = freezed,Object? hitRate = freezed,Object? level = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sessionId = null,Object? batchId = freezed,Object? dailyDate = freezed,Object? submittedAt = freezed,Object? score = freezed,Object? hitRate = freezed,Object? level = freezed,}) {
   return _then(_SessionSummary(
 sessionId: null == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
-as int,dailyDate: freezed == dailyDate ? _self.dailyDate : dailyDate // ignore: cast_nullable_to_non_nullable
+as int,batchId: freezed == batchId ? _self.batchId : batchId // ignore: cast_nullable_to_non_nullable
+as int?,dailyDate: freezed == dailyDate ? _self.dailyDate : dailyDate // ignore: cast_nullable_to_non_nullable
 as String?,submittedAt: freezed == submittedAt ? _self.submittedAt : submittedAt // ignore: cast_nullable_to_non_nullable
 as String?,score: freezed == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as double?,hitRate: freezed == hitRate ? _self.hitRate : hitRate // ignore: cast_nullable_to_non_nullable

@@ -32,6 +32,7 @@ from backend.repo import (
 from backend.schemas import (
     Benchmark,
     BuyRequest,
+    Calls,
     Card,
     CardPayload,
     CardTools,
@@ -43,6 +44,7 @@ from backend.schemas import (
     Intro,
     LevelState,
     MeStats,
+    Others,
     Reveal,
     RevealCard,
     RevealTarget,
@@ -60,6 +62,9 @@ from backend.scoring import (
     score_junior,
     stars_earned,
 )
+
+# Fewer than this and "you beat 100% of 1 player" says nothing.
+MIN_OTHERS = 5
 
 app = FastAPI(title="M.O.A.T. API", version="0.1.0")
 
@@ -143,7 +148,10 @@ def daily(
         reveal=(
             None
             if played is None
-            else _reveal_for_session(meta, repo.get_batch_truth(meta.batch_id), played, lang)
+            else _with_others(
+                repo, user_id, meta,
+                _reveal_for_session(meta, repo.get_batch_truth(meta.batch_id), played, lang),
+            )
         ),
     )
 
@@ -179,6 +187,7 @@ def me_stats(
         recent=[
             SessionSummary(
                 session_id=s.session_id,
+                batch_id=s.batch_id,
                 daily_date=None if s.daily_date is None else str(s.daily_date),
                 submitted_at=(
                     None if s.submitted_at is None else s.submitted_at.isoformat()
@@ -267,7 +276,42 @@ def submit(
         if played is None:  # pragma: no cover — kan ikke skje etter en kollisjon
             raise HTTPException(status_code=409, detail="Dagens runde er alt spilt")
         raise _already_played(meta, truth, played, lang)
-    return _build_reveal(session_id, meta, truth, result, ideal, ideal_result, lang)
+    return _with_others(
+        repo, user_id, meta, _build_reveal(session_id, meta, truth, result, ideal, ideal_result, lang)
+    )
+
+
+def _with_others(repo: Repo, user_id: str, meta: BatchMeta, reveal: Reveal) -> Reveal:
+    if not meta.is_daily:
+        return reveal
+    players, below = repo.others(user_id, meta.batch_id, reveal.score)
+    if players < MIN_OTHERS:
+        return reveal
+    return reveal.model_copy(update={"others": Others(players=players, beaten=below / players)})
+
+
+@app.get("/v1/batches/{batch_id}/result", response_model=DailyBatch)
+def result(
+    batch_id: int,
+    lang: str = "en",
+    user_id: str = Depends(current_user),
+    repo: Repo = Depends(get_repo),
+) -> DailyBatch:
+    """A round the player has finished, with files and answers, for the logbook."""
+    lang = normalize_lang(lang)
+    meta = repo.get_batch_meta(batch_id)
+    played = meta and repo.get_user_session_for_batch(user_id, batch_id)
+    if not played:
+        raise ApiError(404, "NOT_PLAYED", "Du har ikke spilt denne runden")
+    reveal = _reveal_for_session(meta, repo.get_batch_truth(batch_id), played, lang)
+    return DailyBatch(
+        batch_id=batch_id, mode=meta.mode, is_daily=meta.is_daily, level=meta.level,
+        daily_date=None if meta.daily_date is None else str(meta.daily_date),
+        horizon_years=meta.horizon_years,
+        intro=Intro(**localize_intro(meta.intro, meta.intro_en, lang)),
+        cards=_localize_cards(repo.get_cards(batch_id), lang),
+        already_played=True, reveal=_with_others(repo, user_id, meta, reveal),
+    )
 
 
 def _already_played(
@@ -410,6 +454,7 @@ def career(user_id: str = Depends(current_user), repo: Repo = Depends(get_repo))
             for i in SHOP
         ],
         certificates=[Certificate(name=n, ret=r) for n, r in repo.best_buys(user_id)],
+        calls=[Calls(choice=c, right=a, total=b) for c, (a, b) in sorted(repo.call_record(user_id).items())],  # type: ignore[arg-type]
     )
 
 

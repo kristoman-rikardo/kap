@@ -8,6 +8,7 @@ part 'me_stats.g.dart';
 abstract class SessionSummary with _$SessionSummary {
   const factory SessionSummary({
     required int sessionId,
+    int? batchId,
     String? dailyDate,
     String? submittedAt,
     double? score,

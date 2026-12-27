@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'choice.dart';
+
 part 'career.freezed.dart';
 part 'career.g.dart';
 
@@ -15,6 +17,7 @@ abstract class Career with _$Career {
     required List<LevelState> levels,
     required List<ShopItem> shop,
     @Default(<Certificate>[]) List<Certificate> certificates,
+    @Default(<Calls>[]) List<Calls> calls,
   }) = _Career;
 
   factory Career.fromJson(Map<String, dynamic> json) => _$CareerFromJson(json);
@@ -52,6 +55,14 @@ abstract class ShopItem with _$ShopItem {
   }) = _ShopItem;
 
   factory ShopItem.fromJson(Map<String, dynamic> json) => _$ShopItemFromJson(json);
+}
+
+/// How often one kind of call was right.
+@freezed
+abstract class Calls with _$Calls {
+  const factory Calls({required Choice choice, required int right, required int total}) = _Calls;
+
+  factory Calls.fromJson(Map<String, dynamic> json) => _$CallsFromJson(json);
 }
 
 /// A framed share certificate from one of the player's best buys.

@@ -1385,7 +1385,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleCash.
   ///
   /// In en, this message translates to:
-  /// **'Stay out and collect interest. Good when the whole market falls.'**
+  /// **'Take interest instead. Pays when the whole market falls, costs when it rises.'**
   String get ruleCash;
 
   /// No description provided for @pointsNote.
@@ -1453,6 +1453,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You beat the Oracle without knowing a single name.'**
   String get moatMeaning;
+
+  /// No description provided for @othersLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You beat {pct} of {players} other players.'**
+  String othersLine(String pct, int players);
+
+  /// No description provided for @dailyNoTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone gets the same five files today, so your tools stay in the drawer.'**
+  String get dailyNoTools;
+
+  /// No description provided for @recordBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Right on {right} of {total} buys.'**
+  String recordBuy(int right, int total);
+
+  /// No description provided for @recordSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Right on {right} of {total} sells.'**
+  String recordSell(int right, int total);
 }
 
 class _AppLocalizationsDelegate
