@@ -89,14 +89,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get dailyCheckAgainButton => 'Sjekk igjen';
 
   @override
-  String revealLegendYouTotal(String pct) {
-    return 'Valgene dine $pct';
-  }
-
-  @override
-  String revealLegendIndexTotal(String pct) {
-    return 'Indeksen $pct';
-  }
+  String get revealLegendYouTotal => 'Valgene dine';
 
   @override
   String revealPerfectRoundBonus(String bonus) {
@@ -161,7 +154,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get metricNetMargin => 'Nettomargin';
 
   @override
-  String get metricRoic => 'Avkastning på kapital';
+  String get metricRoic => 'Kapitalavkastning';
 
   @override
   String get metricRevenueGrowth => 'Salgsvekst';
@@ -353,11 +346,11 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get meaningDebt =>
-      'Gjeld per krone eierne har i selskapet. Over 2 er mye, og svir når renta stiger. Under null betyr mer gjeld enn verdier.';
+      'Gjeld per krone eierne har i selskapet. Over 2 er mye og svir når renta stiger. Banker har alltid mye. Under null betyr at selskapet skylder mer enn det eier.';
 
   @override
   String get meaningGross =>
-      'Det som er igjen av hvert salg når varen er laget. Høyt tall betyr ofte at kundene har få alternativer.';
+      'Det som er igjen av hvert salg når varen er laget. Et høyt tall kan bety at selskapet kan ta seg godt betalt.';
 
   @override
   String get meaningOperating =>
@@ -369,7 +362,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get meaningRoic =>
-      'Årlig overskudd på pengene som er satt inn i driften. Over 15 % er det Buffett ser etter. Under 7 % lønner det seg knapt.';
+      'Årlig overskudd på pengene som er satt inn i driften. Over 15 % år etter år er det Buffett ser etter. Under 7 % er svakt. Banker ligger alltid lavt her.';
 
   @override
   String get meaningRevenue =>
@@ -693,7 +686,8 @@ class AppLocalizationsNb extends AppLocalizations {
   String get pageProfit => 'Overskudd';
 
   @override
-  String get pageProfitNote => 'Samme skala som salget. Hule søyler er tap.';
+  String get pageProfitNote =>
+      'Per 100 i salg det første året. Hule søyler er tap.';
 
   @override
   String get pageMargin => 'Driftsmargin';
@@ -705,7 +699,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get pageDebt => 'Gjeld / egenkapital';
 
   @override
-  String get pageDebtNote => 'Over 2 er mye.';
+  String get pageDebtNote => 'Over 2 er mye, unntatt for banker.';
 
   @override
   String get pageReturn => 'Kapitalavkastning';
@@ -741,16 +735,14 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
-  String get metricRoicShort => 'Avkastning';
-
-  @override
-  String chartTitle(int years) {
-    return 'De fem valgene dine over $years år';
-  }
+  String get chartTitle => 'Der runden din snudde';
 
   @override
   String get seeFileAgain => 'Se mappa igjen';
 
   @override
   String get homeOldCase => 'En sak';
+
+  @override
+  String get showChart => 'Vis som graf';
 }

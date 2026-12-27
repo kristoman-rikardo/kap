@@ -88,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     if (!FirstTime.letterRead) {
       return Desk(
+        ring: true,
         child: WelcomeLetter(
           onDone: () {
             Sfx.room();

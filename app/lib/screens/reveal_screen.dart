@@ -231,7 +231,11 @@ class _RevealFileState extends State<RevealFile> with SingleTickerProviderStateM
                                 progress: ink,
                                 child: Text(
                                   card.name,
-                                  style: Moat.serif(31, weight: 650, height: 1.08),
+                                  style: Moat.serif(
+                                    MediaQuery.sizeOf(context).width < 350 ? 24 : 31,
+                                    weight: 650,
+                                    height: 1.08,
+                                  ),
                                 ),
                               ),
                             ),
@@ -398,11 +402,13 @@ class VerdictView extends StatefulWidget {
 class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1700),
+    duration: const Duration(milliseconds: 2200),
     value: widget.fresh ? 0 : 1,
   );
   Timer? _cue;
+  final List<Timer> _starCues = [];
   bool _copied = false;
+  bool _chart = false;
 
   @override
   void initState() {
@@ -416,8 +422,11 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
       }
       _c.forward();
       Sfx.play('printer', volume: 0.5);
+      for (var i = 0; i < widget.reveal.stars; i++) {
+        _starCues.add(Timer(_c.duration! * (0.60 + i * 0.05), () => Sfx.play('key')));
+      }
       if (widget.reveal.stars >= 2) {
-        _cue = Timer(_c.duration! * 0.72, () {
+        _cue = Timer(_c.duration! * 0.84, () {
           Sfx.play('moat');
           Sfx.thump();
         });
@@ -425,8 +434,14 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
     });
   }
 
+  /// After the count: first star at 0.60, then one more for each 0.05.
+  int _starsInked(double t) => ((t - 0.60) / 0.05 + 1).floor().clamp(0, 3);
+
   @override
   void dispose() {
+    for (final c in _starCues) {
+      c.cancel();
+    }
     _cue?.cancel();
     _c.dispose();
     super.dispose();
@@ -446,8 +461,8 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
-              final count = Curves.easeOutCubic.transform((_c.value / 0.6).clamp(0, 1));
-              final land = Curves.easeIn.transform(((_c.value - 0.68) / 0.06).clamp(0, 1));
+              final count = Curves.easeOutCubic.transform((_c.value / 0.55).clamp(0, 1));
+              final land = Curves.easeIn.transform(((_c.value - 0.80) / 0.05).clamp(0, 1));
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -463,7 +478,7 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
                       style: Moat.serif(16, italic: true, color: Moat.inkSoft),
                     ),
                   const SizedBox(height: 14),
-                  Standings(reveal: r),
+                  Standings(reveal: r, inked: _starsInked(_c.value)),
                   if (r.money > 0) ...[
                     const SizedBox(height: 8),
                     _Ledger(l.verdictPay, '+${moneyText((r.money * count).round())}', bold: true),
@@ -508,19 +523,30 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
             ),
           ),
         const SizedBox(height: 8),
-        PaperSheet(
-          seed: r.sessionId + 7,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l.chartTitle(r.horizonYears), style: Moat.serif(18, weight: 600)),
-              const SizedBox(height: 10),
-              SizedBox(height: 120, child: CustomPaint(painter: _InkChart(r, 1))),
-              const SizedBox(height: 6),
-              _ChartKey(reveal: r),
-            ],
+        if (_chart)
+          PaperSheet(
+            seed: r.sessionId + 7,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.chartTitle, style: Moat.serif(18, weight: 600)),
+                const SizedBox(height: 10),
+                SizedBox(height: 120, child: CustomPaint(painter: _InkChart(r, 1))),
+                const SizedBox(height: 6),
+                const _ChartKey(),
+              ],
+            ),
+          )
+        else
+          Center(
+            child: QuietLink(
+              label: l.showChart,
+              onTap: () {
+                Sfx.play('paper', volume: 0.4);
+                setState(() => _chart = true);
+              },
+            ),
           ),
-        ),
         const SizedBox(height: 20),
         if (widget.dailyDate != null) ...[
           Center(
@@ -554,7 +580,10 @@ class _VerdictViewState extends State<VerdictView> with SingleTickerProviderStat
 
 /// Who you beat: the three levels and you, best first.
 class Standings extends StatelessWidget {
-  const Standings({super.key, required this.reveal});
+  const Standings({super.key, required this.reveal, this.inked = 3});
+
+  /// How many of the won levels have their stars yet; they are inked one by one.
+  final int inked;
 
   final Reveal reveal;
 
@@ -583,7 +612,7 @@ class Standings extends StatelessWidget {
                   width: 50,
                   child: stars == null
                       ? null
-                      : Stars(count: stars, lit: reveal.score > score, size: 14),
+                      : Stars(count: stars, lit: reveal.score > score && stars <= inked, size: 14),
                 ),
                 Expanded(
                   child: Text(
@@ -626,27 +655,18 @@ class Stars extends StatelessWidget {
 }
 
 class _ChartKey extends StatelessWidget {
-  const _ChartKey({required this.reveal});
+  const _ChartKey();
 
-  final Reveal reveal;
-
+  /// No totals: the line goes through the choices one after another to show
+  /// where the round turned, which is not what a real portfolio would earn.
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final f = AppNumberFormat(Localizations.localeOf(context).toString());
-    final rm = reveal.benchmark.rm;
-    final you = youEndValue(segmentGrowthRates(reveal.cards, rm), reveal.horizonYears) / 100 - 1;
     return Wrap(
       spacing: 16,
       children: [
-        Text(
-          l.revealLegendYouTotal(f.signedPercent(you, decimals: 0)),
-          style: Moat.mono(13, bold: true),
-        ),
-        Text(
-          l.revealLegendIndexTotal(f.signedPercent(reveal.benchmark.rmCum, decimals: 0)),
-          style: Moat.mono(13, color: Moat.inkSoft),
-        ),
+        Text(l.revealLegendYouTotal, style: Moat.mono(13, bold: true)),
+        Text(l.revealIndexRow, style: Moat.mono(13, color: Moat.inkSoft)),
       ],
     );
   }
@@ -703,7 +723,7 @@ class _InkChart extends CustomPainter {
     }
 
     line(index, Moat.inkSoft.withValues(alpha: 0.6), 1.6);
-    line(you, Moat.outcome(you.last.y - index.last.y), 2.8);
+    line(you, Moat.ink, 2.6);
   }
 
   @override

@@ -245,14 +245,8 @@ abstract class AppLocalizations {
   /// No description provided for @revealLegendYouTotal.
   ///
   /// In en, this message translates to:
-  /// **'Your choices {pct}'**
-  String revealLegendYouTotal(String pct);
-
-  /// No description provided for @revealLegendIndexTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Index {pct}'**
-  String revealLegendIndexTotal(String pct);
+  /// **'Your choices'**
+  String get revealLegendYouTotal;
 
   /// No description provided for @revealPerfectRoundBonus.
   ///
@@ -731,13 +725,13 @@ abstract class AppLocalizations {
   /// No description provided for @meaningDebt.
   ///
   /// In en, this message translates to:
-  /// **'Debt for every dollar the owners have in the company. Above 2 is heavy, and hurts when rates rise. Below zero means more debt than assets.'**
+  /// **'Debt for every dollar the owners have in the company. Above 2 is heavy and hurts when rates rise. Banks always have much. Below zero means the company owes more than it owns.'**
   String get meaningDebt;
 
   /// No description provided for @meaningGross.
   ///
   /// In en, this message translates to:
-  /// **'What is left of each sale after making the product. High usually means customers have few alternatives.'**
+  /// **'What is left of each sale after making the product. A high number can mean the company can charge what it wants.'**
   String get meaningGross;
 
   /// No description provided for @meaningOperating.
@@ -755,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @meaningRoic.
   ///
   /// In en, this message translates to:
-  /// **'Yearly profit on the money put into the business. Above 15% is what Buffett looks for. Below 7% barely pays for itself.'**
+  /// **'Yearly profit on the money put into the business. Above 15% year after year is what Buffett looks for. Below 7% is weak. Banks are always low here.'**
   String get meaningRoic;
 
   /// No description provided for @meaningRevenue.
@@ -1325,7 +1319,7 @@ abstract class AppLocalizations {
   /// No description provided for @pageProfitNote.
   ///
   /// In en, this message translates to:
-  /// **'Same scale as sales. Hollow bars are losses.'**
+  /// **'For every 100 of first-year sales. Hollow bars are losses.'**
   String get pageProfitNote;
 
   /// No description provided for @pageMargin.
@@ -1349,7 +1343,7 @@ abstract class AppLocalizations {
   /// No description provided for @pageDebtNote.
   ///
   /// In en, this message translates to:
-  /// **'Above 2 is heavy.'**
+  /// **'Above 2 is heavy, except for banks.'**
   String get pageDebtNote;
 
   /// No description provided for @pageReturn.
@@ -1406,17 +1400,11 @@ abstract class AppLocalizations {
   /// **'Mood in the sector: {mood}.'**
   String moodLine(String mood);
 
-  /// No description provided for @metricRoicShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Return'**
-  String get metricRoicShort;
-
   /// No description provided for @chartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your five choices over {years} years'**
-  String chartTitle(int years);
+  /// **'Where your round turned'**
+  String get chartTitle;
 
   /// No description provided for @seeFileAgain.
   ///
@@ -1429,6 +1417,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A case'**
   String get homeOldCase;
+
+  /// No description provided for @showChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it as a chart'**
+  String get showChart;
 }
 
 class _AppLocalizationsDelegate

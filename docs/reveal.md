@@ -91,3 +91,9 @@ The choices are three stamps: Buy, Sell, Cash ("Kjøp", "Selg", "Kontant"). The 
 unchanged: Sell pays when the stock does worse than the index. The memo before the first file
 says so, and the reveal says it again when it matters ("It rose, but less than the index.
 Right to sell."). API and database keep the code `short`.
+
+## 7. The chart is optional and has no totals (2026-12-27)
+
+The line still compounds the five choices one after another (§3), which shows where the round
+turned. The totals are gone: a play tester could not reproduce "+213%" from the picks, because
+no real portfolio invests that way. The chart is folded away under the company list.

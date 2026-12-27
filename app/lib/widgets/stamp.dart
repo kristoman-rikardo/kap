@@ -160,13 +160,28 @@ class _StampToolState extends State<StampTool> {
 
 /// The same stamp without label or touch, for the moment it hits the paper.
 class StampInHand extends StatelessWidget {
-  const StampInHand({super.key, required this.choice});
+  const StampInHand({super.key, required this.choice, required this.label});
 
   final Choice choice;
+  final String label;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: const Size(150, 92), painter: _ToolPainter(choiceInk(choice), true));
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      width: 150,
+      height: 92,
+      child: CustomPaint(
+        painter: _ToolPainter(choiceInk(choice), true),
+        child: Align(
+          alignment: const Alignment(0, 0.46),
+          child: Text(
+            label.toUpperCase(),
+            style: Moat.mono(15, bold: true, color: Moat.card, spacing: 1),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _ToolPainter extends CustomPainter {

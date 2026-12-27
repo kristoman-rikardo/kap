@@ -55,10 +55,18 @@ String metricValue(AppLocalizations l, AppNumberFormat f, CardPayload p, Metric 
 /// One anonymous company as a typed file. Everything fits one phone screen in
 /// most cases; if it does not, the paper scrolls.
 class CaseFile extends StatelessWidget {
-  const CaseFile({super.key, required this.card, required this.total, this.hint, this.marks});
+  const CaseFile({
+    super.key,
+    required this.card,
+    required this.total,
+    this.hint,
+    this.marks,
+    this.scroll,
+  });
 
   final GameCard card;
   final int total;
+  final ScrollController? scroll;
 
   /// A pencil note at the bottom, only on the very first file.
   final String? hint;
@@ -80,6 +88,7 @@ class CaseFile extends StatelessWidget {
           final story = Text(p.narrative, style: Moat.serif(17, height: 1.34));
           final numbers = _Numbers(payload: p, marks: marks ?? const {});
           return SingleChildScrollView(
+            controller: scroll,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,11 +216,7 @@ class _Number extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                metric == Metric.roic ? l.metricRoicShort : label,
-                maxLines: 1,
-                style: Moat.serif(14, color: Moat.inkSoft),
-              ),
+              child: Text(label, maxLines: 1, style: Moat.serif(14, color: Moat.inkSoft)),
             ),
             CustomPaint(
               foregroundPainter: mark == null ? null : const _PencilRing(),

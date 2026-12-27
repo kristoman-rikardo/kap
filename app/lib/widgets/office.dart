@@ -85,7 +85,9 @@ class _OfficeViewState extends State<OfficeView> with SingleTickerProviderStateM
 
 /// One item by itself, for the catalogue.
 class ItemPicture extends StatelessWidget {
-  const ItemPicture({super.key, required this.item, this.faded = false});
+  const ItemPicture({super.key, required this.item, this.faded = false, this.size = 64});
+
+  final double size;
 
   final String item;
   final bool faded;
@@ -93,7 +95,44 @@ class ItemPicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Opacity(
     opacity: faded ? 0.45 : 1,
-    child: CustomPaint(size: const Size(64, 64), painter: _ItemPainter(item)),
+    child: CustomPaint(size: Size.square(size), painter: _ItemPainter(item)),
+  );
+}
+
+/// One of the player's own tools, standing within reach beside the file.
+class ToolButton extends StatelessWidget {
+  const ToolButton({super.key, required this.item, required this.label, required this.onPressed});
+
+  final String item;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onPressed,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(4, 2, 12, 2),
+        decoration: const BoxDecoration(
+          color: Moat.folder,
+          boxShadow: [BoxShadow(color: Moat.shadow, offset: Offset(2, 4))],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ItemPicture(item: item, size: 42),
+            const SizedBox(width: 6),
+            Text(label, style: Moat.mono(13, bold: true)),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -637,13 +676,9 @@ class _ItemPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     final (x, y, z, unit) = _view[item] ?? (3.0, 3.0, 0.0, 10.0);
-    final centre = Offset((x - y) * unit, (x + y) * unit * 0.5 - z * unit);
-    _drawItem(
-      _Iso(canvas, size.center(Offset.zero) - centre, unit * size.width / 64),
-      item,
-      _rooms[1].desk,
-      2,
-    );
+    final k = unit * size.width / 64;
+    final centre = Offset((x - y) * k, (x + y) * k * 0.5 - z * k);
+    _drawItem(_Iso(canvas, size.center(Offset.zero) - centre, k), item, _rooms[1].desk, 2);
   }
 
   @override

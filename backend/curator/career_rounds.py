@@ -1,5 +1,6 @@
 """Build the career from sealed practice rounds.
 
+  uv run python -m backend.curator.career_rounds --draw 16    # more rounds, free
   uv run python -m backend.curator.career_rounds --build      # levels + tool data (idempotent)
   uv run python -m backend.curator.career_rounds --publish    # sealed -> live, after your approval
   uv run python -m backend.curator.career_rounds --status
@@ -19,8 +20,9 @@ from psycopg.types.json import Jsonb
 
 from backend.career import LEVELS
 from backend.config.targets import target_for
+from backend.curator.draw import batch_seed
 from backend.curator.readability import (
-    MAX_MISLEADING, MISLEADING_PENALTY, TRAP, candidate_metrics, metrics, misleading, readability,
+    MAX_MISLEADING, MISLEADING_PENALTY, TRAP, candidate_metrics, fair, metrics, misleading, readability,
 )
 from backend.scoring import annualize
 
@@ -81,7 +83,11 @@ def marks(card: dict, sector: dict[str, float]) -> list[dict]:
         if v is None:
             continue
         if k in _FACTOR:
-            if k == "debt" and v < 0:
+            if k == "pe" and v >= 40:  # dear whatever the sector thinks of itself
+                found.append((max(2.5, v / m / _FACTOR[k]), {"metric": k, "level": "high"}))
+            elif k == "debt" and v >= 0 and max(v, m) < 1:
+                pass  # little debt either way tells nothing
+            elif k == "debt" and v < 0:
                 found.append((3.0, {"metric": k, "level": "high"}))
             elif m > 0 and v > 0:
                 ratio = max(v / m, m / v)
@@ -146,12 +152,6 @@ def build(conn) -> dict[int, int]:
     from backend.db import pool
 
     rounds = _load(conn)
-    levels = assign_levels(rounds)
-    with conn.cursor() as cur:
-        cur.executemany(
-            "update game_batches set readability=%s, level=%s, level_order=%s where id=%s",
-            [(round(r["readability"], 1), *levels.get(r["id"], (None, None)), r["id"]) for r in rounds],
-        )
     dates = sorted({r["date"] for r in rounds})
 
     def load(date):  # one connection each; the pool allows four in all
@@ -160,6 +160,15 @@ def build(conn) -> dict[int, int]:
 
     with ThreadPoolExecutor(3) as ex:
         universe = dict(zip(dates, ex.map(load, dates), strict=True))
+    known = {d: {c.company_id for c in cs} for d, cs in universe.items()}
+    # A round with a card that failed a later data check is not playable any more.
+    sound = [r for r in rounds if all(c["cid"] in known[r["date"]] for c in r["cards"])]
+    levels = assign_levels(sound)
+    with conn.cursor() as cur:
+        cur.executemany(
+            "update game_batches set readability=%s, level=%s, level_order=%s where id=%s",
+            [(round(r["readability"], 1), *levels.get(r["id"], (None, None)), r["id"]) for r in rounds],
+        )
     rows = []
     for date in dates:
         cands = universe[date]
@@ -173,9 +182,7 @@ def build(conn) -> dict[int, int]:
             coarse.setdefault(c.sector, []).append(nums[c.company_id])
         for r in (x for x in rounds if x["date"] == date and x["id"] in levels):
             for card in r["cards"]:
-                c = by_id.get(card["cid"])
-                if c is None:
-                    raise SystemExit(f"card {r['id']}/{card['no']} is no longer in the universe")
+                c = by_id[card["cid"]]
                 peers = fine[c.sector_coarse]
                 if len(peers) < MIN_PEERS:
                     peers = coarse[c.sector]
@@ -192,6 +199,32 @@ def build(conn) -> dict[int, int]:
         )
     conn.commit()
     return {lv: sum(1 for x in levels.values() if x[0] == lv) for lv in LEVELS}
+
+
+def draw(conn, per_date: int) -> int:
+    """New rounds under the fairness limits, from approved cards only. Costs nothing: the texts
+    exist. Seeds continue after the ones already used on each date."""
+    from backend.config.targets import TARGETS
+    from backend.curator.seal import draft_batches, playable, seal_batch
+    from backend.curator.universe import qualified
+
+    made = 0
+    for t in TARGETS:
+        cands = playable(conn, t, qualified(conn, t)[0])
+        used, cash = conn.execute(
+            """select coalesce(max(seed) - %s, -1),
+                      (select alpha_cash::float from period_benchmark where decision_date=%s and horizon_years=%s)
+               from game_batches where decision_date=%s and not is_daily and seed between %s and %s""",
+            (batch_seed(t.decision_date, 0), t.decision_date, t.horizon_years, t.decision_date,
+             batch_seed(t.decision_date, 0), batch_seed(t.decision_date, 99)),
+        ).fetchone()
+        ids = draft_batches(conn, t, per_date, cands, first=int(used) + 1, accept=fair(cash, TRAP, MAX_MISLEADING))
+        by_id = {c.company_id: c for c in cands}
+        for bid in ids:
+            seal_batch(conn, bid, cands_by_id=by_id)
+        conn.commit()
+        made += len(ids)
+    return made
 
 
 def publish(conn) -> int:
@@ -213,11 +246,14 @@ def main() -> None:
     from backend.db import pool
 
     ap = argparse.ArgumentParser()
+    ap.add_argument("--draw", type=int, metavar="N", help="N new rounds per date, sealed")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--status", action="store_true")
     a = ap.parse_args()
     with pool().connection() as conn:
+        if a.draw:
+            print("drawn:", draw(conn, a.draw))
         if a.build:
             print("rounds per level:", build(conn))
         if a.publish:

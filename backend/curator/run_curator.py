@@ -29,7 +29,7 @@ from backend.curator.daily import (
     publish_daily,
     reseal_daily,
 )
-from backend.curator.seal import backfill_en, draft_batches, redraw_date, seal_all, unseal_all
+from backend.curator.seal import backfill_en, draft_batches, redraw_date, refresh_valuation, seal_all, unseal_all
 from backend.curator.universe import qualified
 from backend.db import pool
 
@@ -45,6 +45,7 @@ def main() -> None:
     ap.add_argument("--unseal-all", action="store_true", help="sealed (not live) -> draft with original cards")
     ap.add_argument("--backfill-en", action="store_true",
                      help="copy narrative_en/clue_en/result_explanation_en/intro_en into sealed+live batches (text only; idempotent)")
+    ap.add_argument("--refresh-valuation", action="store_true", help="recompute P/E, P/S and size on sealed cards")
     ap.add_argument("--allow-missing-narratives", action="store_true")
     ap.add_argument("--n", type=int, default=20)
     ap.add_argument("--date", default=None, help="decision_date for --stats/--draft/--seal; daily_date for --publish")
@@ -64,6 +65,8 @@ def main() -> None:
         if args.backfill_en:
             print("backfill-en:", backfill_en(conn), flush=True)
             conn.commit()
+        if args.refresh_valuation:
+            print("refresh-valuation: updated %d, no longer in the universe %d" % refresh_valuation(conn), flush=True)
         if args.plan_daily:
             res = plan_daily(conn, start, args.days)
             for day, dd, bid in res["created"]:

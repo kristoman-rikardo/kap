@@ -18,6 +18,7 @@ import '../services/sfx.dart';
 import '../theme/moat.dart';
 import '../widgets/case_file.dart';
 import '../widgets/desk.dart';
+import '../widgets/office.dart';
 import '../widgets/stamp.dart';
 import '../widgets/terminal.dart';
 import 'reveal_screen.dart';
@@ -112,6 +113,7 @@ class _RoundScreenState extends State<RoundScreen> {
   @override
   Widget build(BuildContext context) {
     return Desk(
+      ring: !_memoRead,
       child: FutureBuilder<DailyBatch>(
         future: _future,
         builder: (context, snapshot) {
@@ -236,7 +238,7 @@ class _Memo extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: 104,
+                width: 88,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
@@ -352,6 +354,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
   )..value = 0;
 
   final Stopwatch _clock = Stopwatch()..start();
+  final ScrollController _fileScroll = ScrollController();
   int _index = 0;
   Choice? _stamped;
   double _drag = 0;
@@ -365,6 +368,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
   @override
   void dispose() {
     _out.dispose();
+    _fileScroll.dispose();
     _in.dispose();
     super.dispose();
   }
@@ -382,6 +386,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
     final card = widget.batch.cards[_index];
     widget.onChoice(card, choice, _clock.elapsedMilliseconds);
     Sfx.room();
+    if (_fileScroll.hasClients) _fileScroll.jumpTo(0); // the stamp needs its clear spot
     setState(() => _stamped = choice);
     Timer(const Duration(milliseconds: 150), () {
       Sfx.play('stamp');
@@ -440,8 +445,12 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
               onHorizontalDragUpdate: _busy ? null : (d) => setState(() => _drag += d.delta.dx),
               onHorizontalDragEnd: _busy
                   ? null
-                  : (_) {
-                      if (_drag.abs() > _dragToStamp) {
+                  : (d) {
+                      // A quick flick needs less distance than a slow drag, as long as
+                      // it is still going the way the paper went.
+                      final v = d.primaryVelocity ?? 0;
+                      final flick = v.abs() > 500 && v.sign == _drag.sign && _drag.abs() > 40;
+                      if (_drag.abs() > _dragToStamp || flick) {
                         // Read the paper's position now. A fast flick ends before the
                         // next build, so anything captured there is out of date.
                         _stamp(_drag < 0 ? Choice.short : Choice.long);
@@ -466,6 +475,7 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
                     child: SizedBox.expand(
                       child: CaseFile(
                         key: ValueKey(_index),
+                        scroll: _fileScroll,
                         card: cards[_index],
                         total: cards.length,
                         marks: {for (final m in _tools?.marks ?? const <Mark>[]) m.metric: m.level},
@@ -484,17 +494,15 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
             spacing: 12,
             children: [
               if (_tools?.sector != null)
-                CardButton(
+                ToolButton(
+                  item: 'fax',
                   label: l.toolFax,
-                  compact: true,
-                  primary: false,
                   onPressed: () => showFax(context, cards[_index].payload, _tools!.sector!),
                 ),
               if (_tools?.history != null)
-                CardButton(
+                ToolButton(
+                  item: 'terminal',
                   label: l.toolTerminal,
-                  compact: true,
-                  primary: false,
                   onPressed: () => showTerminal(context, _tools!.history!),
                 ),
             ],
@@ -544,6 +552,8 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
         ? ((_drag.abs() - 24) / _dragToStamp).clamp(0.0, 0.6)
         : (t >= 0.18 ? 1.0 : 0.0);
     final l = AppLocalizations.of(context);
+    // Tall paper has a blank foot. On a short one the title row is the clear spot.
+    final tall = size.height >= 760;
     return Transform.translate(
       offset: offset,
       child: Transform.rotate(
@@ -555,14 +565,13 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
             if (showing != null)
               IgnorePointer(
                 child: Align(
-                  // Beside the title, the one place a file never has numbers.
-                  alignment: const Alignment(0.82, -0.76),
+                  alignment: tall ? const Alignment(0.35, 0.84) : const Alignment(0.82, -0.76),
                   child: Opacity(
                     opacity: ghost.toDouble(),
                     child: StampMark(
                       text: choiceLabel(l, showing),
                       color: choiceInk(showing),
-                      size: 38,
+                      size: tall ? 46 : 34,
                       seed: _index + 3,
                     ),
                   ),
@@ -571,14 +580,17 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
             if (_stamped != null && lift < 1 && t > 0)
               IgnorePointer(
                 child: Align(
-                  alignment: const Alignment(0.86, -0.86),
+                  alignment: tall ? const Alignment(0.35, 0.86) : const Alignment(0.86, -0.86),
                   child: Transform.translate(
-                    offset: Offset(40 * lift, (1 - down) * 320 - 150 * lift),
+                    offset: Offset(
+                      40 * lift,
+                      tall ? (1 - down) * 150 - 110 * lift : (1 - down) * 320 - 150 * lift,
+                    ),
                     child: Transform.scale(
                       scale: 1.5 - 0.45 * down + 0.4 * lift,
                       child: Opacity(
                         opacity: 1 - lift,
-                        child: StampInHand(choice: _stamped!),
+                        child: StampInHand(choice: _stamped!, label: choiceLabel(l, _stamped!)),
                       ),
                     ),
                   ),

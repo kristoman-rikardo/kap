@@ -25,7 +25,7 @@ from psycopg.types.json import Jsonb
 
 from backend.config.targets import TARGETS, Target
 from backend.curator.draw import DrawError, draw_batch
-from backend.curator.readability import fair_daily
+from backend.curator.readability import fair
 from backend.curator.seal import CURATOR_VERSION, SealError, playable, seal_batch, unseal
 from backend.curator.universe import THETA, Candidate, qualified
 
@@ -141,7 +141,7 @@ def draft_daily(conn, target: Target, daily_date: dt.date, cands: list[Candidate
     ).fetchone()
     if not alpha_cash:
         raise DrawError(f"period_benchmark mangler for {target.decision_date}")
-    cards = draw_batch(cands, seed, accept=fair_daily(float(alpha_cash[0])))
+    cards = draw_batch(cands, seed, accept=fair(float(alpha_cash[0])))
     params = {
         "seed": seed, "theta": THETA, "n_qualified": len(cands),
         "daily_date": daily_date.isoformat(), "rotation_attempt": attempt,

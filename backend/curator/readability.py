@@ -100,12 +100,12 @@ def candidate_metrics(c) -> dict:
     })
 
 
-def fair_daily(alpha_cash: float):
-    """The `accept` rule for draw_batch when drawing a daily case."""
+def fair(alpha_cash: float, floor: float = DAILY_MIN, most_misleading: int = DAILY_MAX_MISLEADING):
+    """An `accept` rule for draw_batch. The defaults are for a daily case."""
     def accept(cards) -> bool:
         nums, alphas = [candidate_metrics(c) for c in cards], [c.alpha_ann for c in cards]
-        if misleading(nums, alphas) > DAILY_MAX_MISLEADING:
+        if misleading(nums, alphas) > most_misleading:
             return False
         s = rule_scores(nums, alphas, alpha_cash)
-        return sum(s) / len(s) >= DAILY_MIN
+        return sum(s) / len(s) >= floor
     return accept

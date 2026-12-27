@@ -26,8 +26,14 @@ _BANNED = re.compile(
 )
 
 
+# Words for a whole trade. They are part of some company names, but the card already prints the
+# sector, so "an energy business" gives nothing away.
+_TRADE = {"bank", "brands", "energy", "financial", "health", "materials", "property", "properties",
+          "services", "software", "stores", "power", "medical", "technology", "resources", "foods"}
+
+
 def problems(text: str, name: str, ticker: str, aliases: list[str]) -> list[str]:
-    out = regex_hits(text, name, ticker, aliases)
+    out = [h for h in regex_hits(text, name, ticker, aliases) if h.removeprefix("navn:") not in _TRADE]
     n = len(text.split())
     if not WORDS[0] <= n <= WORDS[1]:
         out.append(f"words:{n}")
@@ -70,16 +76,39 @@ def run(conn, stories: dict[str, dict], apply: bool) -> tuple[int, dict[str, lis
     return len(rows), rejected
 
 
+def update_reveals(conn, stories: dict[str, dict]) -> int:
+    """Replace the after-round story (names allowed there) on the narrative and on its cards."""
+    rows = [(s["nb"], s["en"], *k.split("_")) for k, s in stories.items()]
+    with conn.cursor() as cur:
+        cur.executemany(
+            """update narratives set result_explanation=%s, result_explanation_en=%s
+               where company_id=%s::bigint and decision_date=%s::date""", rows)
+        cur.execute(
+            """update batch_cards bc set result_explanation=n.result_explanation,
+                      result_explanation_en=n.result_explanation_en
+               from game_batches b, narratives n
+               where b.id=bc.batch_id and n.company_id=bc.company_id and n.decision_date=b.decision_date
+                 and n.horizon_years=b.horizon_years and n.result_explanation_en is not null""")
+    conn.commit()
+    return len(rows)
+
+
 def main() -> None:
     from backend.db import pool
 
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--reveals", action="store_true", help="the files are after-round stories; write them")
     a = ap.parse_args()
     stories: dict[str, dict] = {}
     for f in a.files:
         stories |= json.loads(pathlib.Path(f).read_text())
+    if a.reveals:
+        with pool().connection() as conn:
+            print("reveal stories written:", update_reveals(conn, stories))
+        pool().close()
+        return
     with pool().connection() as conn:
         ok, rejected = run(conn, stories, a.apply)
     for k, why in rejected.items():

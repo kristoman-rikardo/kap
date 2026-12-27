@@ -175,3 +175,19 @@ og gjenoppretting av avbrutte batcher (`pending_batches.json`).
 - Importert: 280 reveal-tekster, 7 introkort, 4 makrosetninger, 1 aliasliste
   (`backend/llm/handoff_import.py`, tørrkjøring som standard).
 - Avseglet og forseglet på nytt: 160 batcher.
+
+
+## 2026-12-27: verdsettelsen på kortene var feil (funnet av testspiller)
+
+- **Feilen:** P/E, P/S og størrelse brukte den utbyttejusterte kursen, som er trukket ned for alt utbytte
+  fram til i dag. Kortene viste derfor median 53 % av riktig pris i 1999 og 94 % i 2022. Avkastningen
+  (alpha) var aldri berørt.
+- **Rettet:** `universe.market_value_at`: rapportert markedsverdi ved regnskapsårets slutt ganger
+  selskapets egen kursbevegelse fram til beslutningsdatoen (indeksen hvis egen serie mangler og det er
+  under 120 dager). `run_curator --refresh-valuation` oppdaterte alle forseglede kort. Live-runder er urørt.
+- **Nye porter:** manglende regnskapsår, salg som tredobles på et år (to selskaper under én ticker),
+  EPS som ikke passer resultatet, og kursserier som står stille (CSC 2012–2017: 10,04 hver måned).
+- **Tekster:** 33 avsløringstekster som omtalte prisen feil er rettet. Alle spillbare kort har korttekst.
+- **Uløst:** FMP-planen gir ikke lenger kurser eller regnskap (402). Nye datoer krever oppgradering.
+- **Kjent svakhet:** ledd som "Writer A" skrev om verdsettelse i de lange narrativene bygger på de
+  gamle tallene. De lange tekstene vises ikke lenger når korttekst finnes.

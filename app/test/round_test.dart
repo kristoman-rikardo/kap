@@ -87,7 +87,11 @@ void main() {
     final api = FakeApi();
     await tester.pumpWidget(localizedApp(RoundScreen(apiClient: api)));
     await openFiles(tester);
-    await tester.drag(find.byType(CaseFile), const Offset(60, 0));
+    await tester.timedDrag(
+      find.byType(CaseFile),
+      const Offset(60, 0),
+      const Duration(milliseconds: 600),
+    );
     await tester.pumpAndSettle();
     expect(find.text('File 1 of 2'), findsOneWidget);
     await tester.drag(find.byType(CaseFile), const Offset(220, 0));
@@ -109,6 +113,18 @@ void main() {
       await g.up(); // no pump in between
       await tester.pumpAndSettle();
     }
+    expect(api.submitted!.map((d) => d.choice).toList(), [Choice.short, Choice.long]);
+  });
+
+  testWidgets('a short quick flick is enough', (tester) async {
+    phone(tester);
+    final api = FakeApi();
+    await tester.pumpWidget(localizedApp(RoundScreen(apiClient: api)));
+    await openFiles(tester);
+    await tester.fling(find.byType(CaseFile), const Offset(-80, 0), 1200);
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(CaseFile), const Offset(80, 0), 1200);
+    await tester.pumpAndSettle();
     expect(api.submitted!.map((d) => d.choice).toList(), [Choice.short, Choice.long]);
   });
 

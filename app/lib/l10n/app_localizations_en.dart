@@ -88,14 +88,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyCheckAgainButton => 'Check again';
 
   @override
-  String revealLegendYouTotal(String pct) {
-    return 'Your choices $pct';
-  }
-
-  @override
-  String revealLegendIndexTotal(String pct) {
-    return 'Index $pct';
-  }
+  String get revealLegendYouTotal => 'Your choices';
 
   @override
   String revealPerfectRoundBonus(String bonus) {
@@ -352,11 +345,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get meaningDebt =>
-      'Debt for every dollar the owners have in the company. Above 2 is heavy, and hurts when rates rise. Below zero means more debt than assets.';
+      'Debt for every dollar the owners have in the company. Above 2 is heavy and hurts when rates rise. Banks always have much. Below zero means the company owes more than it owns.';
 
   @override
   String get meaningGross =>
-      'What is left of each sale after making the product. High usually means customers have few alternatives.';
+      'What is left of each sale after making the product. A high number can mean the company can charge what it wants.';
 
   @override
   String get meaningOperating =>
@@ -368,7 +361,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get meaningRoic =>
-      'Yearly profit on the money put into the business. Above 15% is what Buffett looks for. Below 7% barely pays for itself.';
+      'Yearly profit on the money put into the business. Above 15% year after year is what Buffett looks for. Below 7% is weak. Banks are always low here.';
 
   @override
   String get meaningRevenue =>
@@ -690,7 +683,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageProfit => 'Net profit';
 
   @override
-  String get pageProfitNote => 'Same scale as sales. Hollow bars are losses.';
+  String get pageProfitNote =>
+      'For every 100 of first-year sales. Hollow bars are losses.';
 
   @override
   String get pageMargin => 'Operating margin';
@@ -702,7 +696,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageDebt => 'Debt / equity';
 
   @override
-  String get pageDebtNote => 'Above 2 is heavy.';
+  String get pageDebtNote => 'Above 2 is heavy, except for banks.';
 
   @override
   String get pageReturn => 'Return on capital';
@@ -739,16 +733,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get metricRoicShort => 'Return';
-
-  @override
-  String chartTitle(int years) {
-    return 'Your five choices over $years years';
-  }
+  String get chartTitle => 'Where your round turned';
 
   @override
   String get seeFileAgain => 'See the file again';
 
   @override
   String get homeOldCase => 'A case';
+
+  @override
+  String get showChart => 'Show it as a chart';
 }

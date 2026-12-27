@@ -61,18 +61,19 @@ def playable(conn, target: Target, cands: list[Candidate]) -> list[Candidate]:
 
 
 def draft_batches(conn, target: Target, n: int = 20,
-                  cands: list[Candidate] | None = None) -> list[int]:
+                  cands: list[Candidate] | None = None, first: int = 0, accept=None) -> list[int]:
+    """Draw rounds with seed numbers first..first+n-1. `accept` as in draw_batch."""
     if cands is None:
         cands, _ = qualified(conn, target)
         cands = playable(conn, target, cands)
     have = existing_seeds(conn, target.decision_date)
     ids: list[int] = []
-    for k in range(n):
+    for k in range(first, first + n):
         seed = batch_seed(target.decision_date, k)
         if seed in have:
             continue
         try:
-            cards = draw_batch(cands, seed)
+            cards = draw_batch(cands, seed, accept=accept)
         except DrawError as e:
             logger.warning("draft %s seed %s: %s", target.decision_date, seed, e)
             continue
@@ -430,3 +431,33 @@ def unseal_all(conn) -> int:
     for bid in ids:
         unseal(conn, bid)
     return len(ids)
+
+
+def refresh_valuation(conn) -> tuple[int, int]:
+    """Recompute P/E, P/S and size on every sealed card that is still in the universe, after a
+    change in how the price is found. Live rounds are left as they were played. Returns
+    (updated, no longer in the universe)."""
+    rows = conn.execute(
+        """select b.decision_date, bc.batch_id, bc.card_no, bc.company_id
+           from batch_cards bc join game_batches b on b.id = bc.batch_id
+           where b.status = 'sealed' and b.curator_version is not null"""
+    ).fetchall()
+    updates, gone = [], 0
+    for date in sorted({r[0] for r in rows}):
+        by_id = {c.company_id: c for c in qualified(conn, target_for(date))[0]}
+        for _, bid, no, cid in (r for r in rows if r[0] == date):
+            c = by_id.get(cid)
+            if c is None:
+                gone += 1
+                continue
+            f = fundamentals_for(c.fy, c.price_t0)
+            updates.append((Jsonb({"pe": f.pe, "ps": f.ps}), Jsonb(c.cap_band), f.pe, c.cap_band, bid, no))
+    with conn.cursor() as cur:
+        cur.executemany(
+            """update batch_cards set public_payload = jsonb_set(jsonb_set(public_payload, '{fundamentals}',
+                 public_payload->'fundamentals' || %s), '{cap}', %s), f_pe = %s, f_cap = %s
+               where batch_id = %s and card_no = %s""",
+            updates,
+        )
+    conn.commit()
+    return len(updates), gone

@@ -224,7 +224,14 @@ class _Readout extends StatelessWidget {
     final f = AppNumberFormat(Localizations.localeOf(context).toString());
     final (title, note) = _pageText(l, page);
     final values = [for (final y in history) pageValue(y, page)];
-    final top = values.nonNulls.fold<double>(0, (m, v) => math.max(m, v.abs()));
+    // A floor on the scale, so a debt of 0.1 or a margin of 1% stays a short bar.
+    final floor = switch (page) {
+      TerminalPage.debt => 2.0,
+      TerminalPage.margin || TerminalPage.returns => 0.2,
+      TerminalPage.profit => 5.0,
+      TerminalPage.sales => 0.0,
+    };
+    final top = values.nonNulls.fold<double>(floor, (m, v) => math.max(m, v.abs()));
     String show(double v) => switch (page) {
       TerminalPage.margin || TerminalPage.returns => f.percent(v),
       TerminalPage.debt => f.decimal(v),
@@ -279,7 +286,8 @@ class _Readout extends StatelessWidget {
   }
 }
 
-/// A bar of phosphor cells. A loss is hollow cells, so it never reads as gain.
+/// A bar of phosphor cells. A loss is hollow and grows from the other side, so
+/// it never reads as gain.
 class _BarPainter extends CustomPainter {
   const _BarPainter(this.fraction);
 
@@ -295,10 +303,9 @@ class _BarPainter extends CustomPainter {
       ..strokeWidth = 1.4;
     for (var x = 0.0; x < length; x += cell) {
       // The last cell is cut, so 101 and 108 do not look the same.
-      canvas.drawRect(
-        Rect.fromLTWH(x + 1, 3, math.min(cell - 3, math.max(1, length - x)), s.height - 6),
-        paint,
-      );
+      final w = math.min(cell - 3, math.max(1.0, length - x));
+      final left = fraction < 0 ? s.width - x - 1 - w : x + 1;
+      canvas.drawRect(Rect.fromLTWH(left, 3, w, s.height - 6), paint);
     }
   }
 

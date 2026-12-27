@@ -139,6 +139,22 @@ def test_marks_point_at_what_stands_out_and_stop_at_three():
     assert len(m) == 3
     assert {"metric": "gross", "level": "high"} not in m
     assert {"metric": "pe", "level": "loss"} in m
+    assert marks({"debt": 0.3}, {"debt": 0.02}) == []  # harmless debt in a debt-free sector
+    assert marks({"pe": 61.0}, {"pe": 45.0}) == [{"metric": "pe", "level": "high"}]
+
+
+def test_valuation_uses_what_a_share_cost_and_broken_accounts_are_out():
+    from backend.curator.universe import accounts_broken, market_value_at
+
+    assert market_value_at(10e9, 0.8) == 8e9
+
+    def y(year, sales=100.0, **kw):
+        return {"period_date": dt.date(year, 12, 31), "revenue": sales, "eps": 2.0,
+                "shares_out_dil": 10.0, "net_income": 20.0} | kw
+    assert accounts_broken(y(2011), [y(2010), y(2009), y(2008)]) is None
+    assert accounts_broken(y(2011), [y(2009), y(2008), y(2007)]) == "year_missing"
+    assert accounts_broken(y(2011, 922.0), [y(2010, 182.0), y(2009), y(2008)]) == "sales_jump"
+    assert accounts_broken(y(2011, net_income=60.0), [y(2010), y(2009), y(2008)]) == "per_share_mismatch"
 
 
 def test_medians_need_enough_peers():
@@ -248,7 +264,7 @@ def test_a_daily_case_is_drawn_fair():
     import random
 
     from backend.curator.draw import DrawError, draw_batch
-    from backend.curator.readability import fair_daily, rule_scores, candidate_metrics
+    from backend.curator.readability import fair, rule_scores, candidate_metrics
     from backend.curator.universe import Candidate
 
     rng = random.Random(1)
@@ -263,9 +279,9 @@ def test_a_daily_case_is_drawn_fair():
         for i in range(80)
     ]
     for seed in range(12):
-        cards = draw_batch(cands, seed, accept=fair_daily(-0.05))
+        cards = draw_batch(cands, seed, accept=fair(-0.05))
         s = rule_scores([candidate_metrics(c) for c in cards], [c.alpha_ann for c in cards], -0.05)
         assert sum(s) / len(s) >= 0
-        assert cards == draw_batch(cands, seed, accept=fair_daily(-0.05))
+        assert cards == draw_batch(cands, seed, accept=fair(-0.05))
     with pytest.raises(DrawError):
         draw_batch(cands, 1, accept=lambda _: False)

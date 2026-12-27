@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -123,7 +124,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                     child: _CatalogueRow(
                       item: item,
                       career: _career,
-                      busy: _buying != null,
+                      busy: _buying == item.key,
                       onBuy: () => _buy(item),
                     ),
                   ),
@@ -233,7 +234,7 @@ class _MovedUpScreenState extends State<MovedUpScreen> with SingleTickerProvider
         return;
       }
       _c.forward();
-      _thud = Timer(_c.duration! * 0.42, () {
+      _thud = Timer(_c.duration! * 0.36, () {
         Sfx.play('moat');
         Sfx.thump();
       });
@@ -251,7 +252,9 @@ class _MovedUpScreenState extends State<MovedUpScreen> with SingleTickerProvider
     animation: _c,
     builder: (context, child) {
       final t = Curves.easeInCubic.transform(((_c.value - from) / (to - from)).clamp(0, 1));
-      return Transform.translate(offset: start * (1 - t), child: child);
+      // A short shake when the room lands.
+      final shake = _c.value > 0.36 && _c.value < 0.46 ? math.sin(_c.value * 260) * 2 : 0.0;
+      return Transform.translate(offset: start * (1 - t) + Offset(0, shake), child: child);
     },
     child: child,
   );
@@ -268,8 +271,8 @@ class _MovedUpScreenState extends State<MovedUpScreen> with SingleTickerProvider
           mainAxisSize: MainAxisSize.min,
           children: [
             _moved(
-              0.12,
-              0.42,
+              0.05,
+              0.36,
               const Offset(0, -640),
               AspectRatio(
                 aspectRatio: 1.17,

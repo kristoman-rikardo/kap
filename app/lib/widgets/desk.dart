@@ -7,24 +7,34 @@ import '../theme/moat.dart';
 /// The wooden desk every screen lies on. The content keeps phone width on
 /// wide windows, so a paper never becomes a poster.
 class Desk extends StatelessWidget {
-  const Desk({super.key, required this.child});
+  const Desk({super.key, required this.child, this.ring = false});
 
   final Widget child;
+
+  /// A coffee ring in the corner, for screens with little else on them.
+  final bool ring;
 
   static const double maxWidth = 460;
 
   @override
   Widget build(BuildContext context) {
+    final window = MediaQuery.sizeOf(context);
+    final large = window.width >= 900 && window.height >= 860;
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const RepaintBoundary(child: CustomPaint(painter: _WoodPainter())),
+          RepaintBoundary(
+            child: CustomPaint(painter: _WoodPainter(ring: ring)),
+          ),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: maxWidth),
-                child: _SlideIn(child: child),
+                constraints: BoxConstraints(maxWidth: large ? maxWidth * 1.15 : maxWidth),
+                child: MediaQuery.withClampedTextScaling(
+                  minScaleFactor: large ? 1.15 : 0,
+                  child: _SlideIn(child: child),
+                ),
               ),
             ),
           ),
@@ -58,7 +68,9 @@ class _SlideIn extends StatelessWidget {
 }
 
 class _WoodPainter extends CustomPainter {
-  const _WoodPainter();
+  const _WoodPainter({required this.ring});
+
+  final bool ring;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -95,12 +107,26 @@ class _WoodPainter extends CustomPainter {
   /// Traces of whoever sat here before. The larger things only where there is
   /// room beside the papers.
   void _props(Canvas canvas, Size size) {
-    final ring = Paint()
+    final stain = Paint()
       ..style = PaintingStyle.stroke
       ..color = Moat.deskDark.withValues(alpha: 0.55);
     final at = Offset(size.width * 0.86, size.height * 0.9);
-    canvas.drawArc(Rect.fromCircle(center: at, radius: 38), 0.4, 5.1, false, ring..strokeWidth = 4);
-    canvas.drawArc(Rect.fromCircle(center: at, radius: 34), 2.2, 2.4, false, ring..strokeWidth = 2);
+    if (ring) {
+      canvas.drawArc(
+        Rect.fromCircle(center: at, radius: 38),
+        0.4,
+        5.1,
+        false,
+        stain..strokeWidth = 4,
+      );
+      canvas.drawArc(
+        Rect.fromCircle(center: at, radius: 34),
+        2.2,
+        2.4,
+        false,
+        stain..strokeWidth = 2,
+      );
+    }
     final side = (size.width - Desk.maxWidth) / 2;
     if (side < 190) return;
     final shadow = Paint()..color = Moat.shadow;
@@ -113,11 +139,11 @@ class _WoodPainter extends CustomPainter {
         const Radius.circular(12),
       ),
       Paint()
-        ..color = Moat.card
+        ..color = const Color(0xFFBDB297)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 11,
     );
-    canvas.drawCircle(mug, 56, Paint()..color = Moat.card);
+    canvas.drawCircle(mug, 56, Paint()..color = const Color(0xFFBDB297));
     canvas.drawCircle(mug, 47, Paint()..color = const Color(0xFF2A1810));
     canvas.drawArc(
       Rect.fromCircle(center: mug, radius: 38),
@@ -159,7 +185,7 @@ class _WoodPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WoodPainter oldDelegate) => false;
+  bool shouldRepaint(_WoodPainter old) => old.ring != ring;
 }
 
 /// A sheet lying on the desk: hard offset shadow, faint fibres, slightly
@@ -317,7 +343,7 @@ class _CardButtonState extends State<CardButton> {
   }
 }
 
-/// Small plain link in ink or on the wood, for the quiet way out.
+/// The quiet way out: a scrap of paper on the wood, or an underlined note on a sheet.
 class QuietLink extends StatelessWidget {
   const QuietLink({super.key, required this.label, required this.onTap, this.onDesk = true});
 
@@ -336,14 +362,25 @@ class QuietLink extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: Text(
-          label,
-          style: Moat.mono(13, color: onDesk ? Moat.paper : Moat.inkSoft).copyWith(
-            decoration: TextDecoration.underline,
-            decorationColor: (onDesk ? Moat.paper : Moat.inkSoft).withValues(alpha: 0.5),
-          ),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        child: onDesk
+            ? DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Moat.paperEdge,
+                  boxShadow: [BoxShadow(color: Moat.shadow, offset: Offset(1, 2))],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  child: Text(label, style: Moat.mono(12)),
+                ),
+              )
+            : Text(
+                label,
+                style: Moat.mono(13, color: Moat.inkSoft).copyWith(
+                  decoration: TextDecoration.underline,
+                  decorationColor: Moat.inkSoft.withValues(alpha: 0.5),
+                ),
+              ),
       ),
     ),
   );
