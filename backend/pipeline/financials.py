@@ -135,8 +135,8 @@ def pick_fy_asof(rows: list[dict], decision_date) -> dict | None:
     """FY-anchored point-in-time pick (04 §2.1 / 02 §6.2).
 
     Among rows with filing_date <= D: the newest annual row is `fy` (newest
-    filing wins when a period was restated), the next three older annual
-    rows are `prior_fy` (for 3-year CAGR), and `is_fy_latest` is False when
+    filing wins when a period was restated), the next four older annual
+    rows are `prior_fy` (3-year CAGR, five years on the terminal), and `is_fy_latest` is False when
     a quarterly row with period_date > fy.period_date was already filed by D
     (an interim exists -> the FY numbers are stale -> not eligible in MVP).
     """
@@ -155,7 +155,7 @@ def pick_fy_asof(rows: list[dict], decision_date) -> dict | None:
             continue
         seen.add(r["period_date"])
         uniq.append(r)
-    fy, prior = uniq[0], uniq[1:4]
+    fy, prior = uniq[0], uniq[1:5]
     interim = any(
         r["period_type"] == "quarter" and r["period_date"] > fy["period_date"]
         for r in visible

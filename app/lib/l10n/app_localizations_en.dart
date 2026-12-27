@@ -670,4 +670,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faxTypical => 'Typical';
+
+  @override
+  String get toolFax => 'Fax';
+
+  @override
+  String get toolTerminal => 'Terminal';
+
+  @override
+  String get terminalOff => 'Off';
+
+  @override
+  String get keySales => 'Sales';
+
+  @override
+  String get keyProfit => 'Profit';
+
+  @override
+  String get keyMargin => 'Margin';
+
+  @override
+  String get keyDebt => 'Debt';
+
+  @override
+  String get keyReturn => 'Return';
+
+  @override
+  String get pageSales => 'Sales';
+
+  @override
+  String get pageSalesNote => 'The first year is set to 100.';
+
+  @override
+  String get pageProfit => 'Net profit';
+
+  @override
+  String get pageProfitNote => 'Same scale as sales. Hollow bars are losses.';
+
+  @override
+  String get pageMargin => 'Operating margin';
+
+  @override
+  String get pageMarginNote => 'Kept from each sale after running costs.';
+
+  @override
+  String get pageDebt => 'Debt / equity';
+
+  @override
+  String get pageDebtNote => 'Above 2 is heavy.';
+
+  @override
+  String get pageReturn => 'Return on capital';
+
+  @override
+  String get pageReturnNote => 'Steady above 15% is rare.';
+
+  @override
+  String get yearNow => 'now';
+
+  @override
+  String yearAgo(int n) {
+    return '$n yr ago';
+  }
 }

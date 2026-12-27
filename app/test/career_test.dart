@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kap/models/career.dart';
 import 'package:kap/models/me_stats.dart';
+import 'package:kap/l10n/app_localizations.dart';
 import 'package:kap/screens/career_screen.dart';
 import 'package:kap/screens/home_screen.dart';
 import 'package:kap/screens/round_screen.dart';
 import 'package:kap/widgets/desk.dart';
 import 'package:kap/widgets/office.dart';
+import 'package:kap/widgets/terminal.dart';
 
 import 'support.dart';
 
@@ -104,7 +106,12 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           Desk(
-            child: OfficeView(level: level, owned: OfficePainter.order.toSet(), certificates: 3, arriving: 'lamp'),
+            child: OfficeView(
+              level: level,
+              owned: OfficePainter.order.toSet(),
+              certificates: 3,
+              arriving: 'lamp',
+            ),
           ),
         ),
       );
@@ -119,7 +126,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open the files'));
     await tester.pumpAndSettle();
-    expect(find.text('Fax machine'), findsNothing);
+    expect(find.text('Fax'), findsNothing);
   });
 
   testWidgets('textbook rings a number and the fax shows the sector', (tester) async {
@@ -143,8 +150,68 @@ void main() {
     expect(find.text('Lower than most in the sector.'), findsOneWidget);
     await tester.tapAt(const Offset(195, 40));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Fax machine'));
+    await tester.tap(find.text('Fax'));
     await tester.pumpAndSettle();
     expect(find.text('31.5'), findsOneWidget);
+  });
+
+  group('terminal', () {
+    const history = [
+      AccountYear(year: -2, sales: 100, operating: 10, net: -4, debt: 1.5, roic: 0.05),
+      AccountYear(year: -1, sales: 130, operating: 26, net: 9, debt: 1.1, roic: 0.12),
+      AccountYear(year: 0, sales: 180, operating: 54, net: 30, debt: null, roic: 0.21),
+    ];
+
+    test('each key shows its own number; margin is per sale', () {
+      expect(
+        [for (final p in TerminalPage.values) pageValue(history.last, p)],
+        [180, 30, 0.3, null, 0.21],
+      );
+    });
+
+    for (final locale in const [Locale('en'), Locale('nb')]) {
+      testWidgets('all keys work and fit a small phone (${locale.languageCode})', (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final l = lookupAppLocalizations(locale);
+        await tester.pumpWidget(
+          localizedApp(const TerminalScreen(history: history), locale: locale),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('180'), findsOneWidget);
+        for (final (key, title) in [
+          (l.keyProfit, l.pageProfit),
+          (l.keyMargin, l.pageMargin),
+          (l.keyDebt, l.pageDebt),
+          (l.keyReturn, l.pageReturn),
+          (l.keySales, l.pageSales),
+        ]) {
+          await tester.tap(find.text(key));
+          await tester.pumpAndSettle();
+          expect(find.text(title.toUpperCase()), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('opens from a file and switches off again', (tester) async {
+      phone(tester);
+      final api = FakeApi();
+      api.daily = (await api.getDaily()).copyWith(
+        tools: const [CardTools(cardNo: 1, history: history)],
+      );
+      await tester.pumpWidget(localizedApp(RoundScreen(apiClient: api)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open the files'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fax'), findsNothing);
+      await tester.tap(find.text('Terminal'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TerminalScreen), findsOneWidget);
+      await tester.tap(find.text('Off'));
+      await tester.pumpAndSettle();
+      expect(find.text('File 1 of 2'), findsOneWidget);
+    });
   });
 }

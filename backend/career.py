@@ -27,18 +27,18 @@ class Item:
 
 
 SHOP: tuple[Item, ...] = (
-    Item("lamp", 200),
-    Item("plant", 350),
-    Item("textbook", 600, tool=True),
-    Item("rug", 700),
-    Item("clock", 800, 2),
-    Item("fax", 1200, 2, tool=True),
-    Item("bookshelf", 1400, 2),
-    Item("armchair", 1800, 3),
-    Item("terminal", 2400, 3, tool=True),
-    Item("painting", 2800, 4),
-    Item("globe", 3400, 4),
-    Item("train", 5000, 5),
+    Item("lamp", 150),
+    Item("plant", 250),
+    Item("textbook", 400, tool=True),
+    Item("rug", 450),
+    Item("clock", 500, 2),
+    Item("fax", 800, 2, tool=True),
+    Item("bookshelf", 900, 2),
+    Item("armchair", 1200, 3),
+    Item("terminal", 1500, 3, tool=True),
+    Item("painting", 1800, 4),
+    Item("globe", 2200, 4),
+    Item("train", 3500, 5),
 )
 ITEMS = {i.key: i for i in SHOP}
 

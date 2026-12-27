@@ -21,7 +21,7 @@ abstract final class Moat {
   static const brass = Color(0xFFC79A3B);
 
   static const amber = Color(0xFFF2B04A);
-  static const amberDim = Color(0xFF9A6C26);
+  static const amberDim = Color(0xFFBC8733);
   static const crt = Color(0xFF17110A);
   static const plastic = Color(0xFFCBBFA5);
   static const plasticDark = Color(0xFF9C9079);

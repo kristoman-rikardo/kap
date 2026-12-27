@@ -337,5 +337,32 @@
     }
   },
   "faxThis": "This one",
-  "faxTypical": "Typical"
+  "faxTypical": "Typical",
+  "toolFax": "Fax",
+  "toolTerminal": "Terminal",
+  "terminalOff": "Off",
+  "keySales": "Sales",
+  "keyProfit": "Profit",
+  "keyMargin": "Margin",
+  "keyDebt": "Debt",
+  "keyReturn": "Return",
+  "pageSales": "Sales",
+  "pageSalesNote": "The first year is set to 100.",
+  "pageProfit": "Net profit",
+  "pageProfitNote": "Same scale as sales. Hollow bars are losses.",
+  "pageMargin": "Operating margin",
+  "pageMarginNote": "Kept from each sale after running costs.",
+  "pageDebt": "Debt / equity",
+  "pageDebtNote": "Above 2 is heavy.",
+  "pageReturn": "Return on capital",
+  "pageReturnNote": "Steady above 15% is rare.",
+  "yearNow": "now",
+  "yearAgo": "{n} yr ago",
+  "@yearAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

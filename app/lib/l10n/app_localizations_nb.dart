@@ -672,4 +672,66 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get faxTypical => 'Vanlig';
+
+  @override
+  String get toolFax => 'Faks';
+
+  @override
+  String get toolTerminal => 'Terminal';
+
+  @override
+  String get terminalOff => 'Av';
+
+  @override
+  String get keySales => 'Salg';
+
+  @override
+  String get keyProfit => 'Resultat';
+
+  @override
+  String get keyMargin => 'Margin';
+
+  @override
+  String get keyDebt => 'Gjeld';
+
+  @override
+  String get keyReturn => 'Avkast.';
+
+  @override
+  String get pageSales => 'Salg';
+
+  @override
+  String get pageSalesNote => 'Første år er satt til 100.';
+
+  @override
+  String get pageProfit => 'Overskudd';
+
+  @override
+  String get pageProfitNote => 'Samme skala som salget. Hule søyler er tap.';
+
+  @override
+  String get pageMargin => 'Driftsmargin';
+
+  @override
+  String get pageMarginNote => 'Det som blir igjen av salget etter drift.';
+
+  @override
+  String get pageDebt => 'Gjeld / egenkapital';
+
+  @override
+  String get pageDebtNote => 'Over 2 er mye.';
+
+  @override
+  String get pageReturn => 'Kapitalavkastning';
+
+  @override
+  String get pageReturnNote => 'Stabilt over 15 % er sjeldent.';
+
+  @override
+  String get yearNow => 'nå';
+
+  @override
+  String yearAgo(int n) {
+    return '$n år før';
+  }
 }

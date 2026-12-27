@@ -1273,6 +1273,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Typical'**
   String get faxTypical;
+
+  /// No description provided for @toolFax.
+  ///
+  /// In en, this message translates to:
+  /// **'Fax'**
+  String get toolFax;
+
+  /// No description provided for @toolTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get toolTerminal;
+
+  /// No description provided for @terminalOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get terminalOff;
+
+  /// No description provided for @keySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get keySales;
+
+  /// No description provided for @keyProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get keyProfit;
+
+  /// No description provided for @keyMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get keyMargin;
+
+  /// No description provided for @keyDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt'**
+  String get keyDebt;
+
+  /// No description provided for @keyReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get keyReturn;
+
+  /// No description provided for @pageSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get pageSales;
+
+  /// No description provided for @pageSalesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The first year is set to 100.'**
+  String get pageSalesNote;
+
+  /// No description provided for @pageProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Net profit'**
+  String get pageProfit;
+
+  /// No description provided for @pageProfitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Same scale as sales. Hollow bars are losses.'**
+  String get pageProfitNote;
+
+  /// No description provided for @pageMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating margin'**
+  String get pageMargin;
+
+  /// No description provided for @pageMarginNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept from each sale after running costs.'**
+  String get pageMarginNote;
+
+  /// No description provided for @pageDebt.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt / equity'**
+  String get pageDebt;
+
+  /// No description provided for @pageDebtNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Above 2 is heavy.'**
+  String get pageDebtNote;
+
+  /// No description provided for @pageReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return on capital'**
+  String get pageReturn;
+
+  /// No description provided for @pageReturnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady above 15% is rare.'**
+  String get pageReturnNote;
+
+  /// No description provided for @yearNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get yearNow;
+
+  /// No description provided for @yearAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} yr ago'**
+  String yearAgo(int n);
 }
 
 class _AppLocalizationsDelegate

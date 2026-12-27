@@ -19,6 +19,7 @@ import '../theme/moat.dart';
 import '../widgets/case_file.dart';
 import '../widgets/desk.dart';
 import '../widgets/stamp.dart';
+import '../widgets/terminal.dart';
 import 'reveal_screen.dart';
 
 /// One round at the desk: memo → five files → reveal → verdict.
@@ -430,16 +431,25 @@ class _CaseDeskState extends State<CaseDesk> with TickerProviderStateMixin {
             ),
           ),
         ),
-        if (_tools?.sector != null)
+        if (_tools?.sector != null || _tools?.history != null)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 12,
             children: [
-              CardButton(
-                label: l.itemFax,
-                compact: true,
-                primary: false,
-                onPressed: () => showFax(context, cards[_index].payload, _tools!.sector!),
-              ),
+              if (_tools?.sector != null)
+                CardButton(
+                  label: l.toolFax,
+                  compact: true,
+                  primary: false,
+                  onPressed: () => showFax(context, cards[_index].payload, _tools!.sector!),
+                ),
+              if (_tools?.history != null)
+                CardButton(
+                  label: l.toolTerminal,
+                  compact: true,
+                  primary: false,
+                  onPressed: () => showTerminal(context, _tools!.history!),
+                ),
             ],
           ),
         Padding(

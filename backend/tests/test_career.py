@@ -84,7 +84,7 @@ def test_shop_codes():
     assert why_not_buy(None, p, []) == "UNKNOWN_ITEM"
     assert why_not_buy(ITEMS["lamp"], p, ["lamp"]) == "ALREADY_OWNED"
     assert why_not_buy(ITEMS["terminal"], p, []) == "LEVEL_TOO_LOW"
-    assert why_not_buy(ITEMS["textbook"], progress([(1, 0, 599)], []), []) == "NOT_ENOUGH_MONEY"
+    assert why_not_buy(ITEMS["textbook"], progress([(1, 0, ITEMS["textbook"].price - 1)], []), []) == "NOT_ENOUGH_MONEY"
     assert why_not_buy(ITEMS["textbook"], p, []) is None
 
 

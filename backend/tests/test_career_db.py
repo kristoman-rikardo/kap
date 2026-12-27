@@ -77,9 +77,9 @@ def test_career_round_shop_and_certificates(user, round_id):
     assert repo.get_user_sessions(user)[0].money == 250
     assert all(r >= 1 for _, r in repo.best_buys(user))
 
-    # 250 pays for one lamp. Four taps at the same moment must buy exactly one.
+    # 250 pays for one lamp and not for a plant after it. Four taps at the same moment must buy exactly one.
     with ThreadPoolExecutor(3) as ex:
         results = list(ex.map(lambda _: repo.buy_item(user, ITEMS["lamp"]), range(4)))
     assert results.count(None) == 1 and results.count("ALREADY_OWNED") == 3
-    assert repo.get_items(user) == {"lamp": 200}
+    assert repo.get_items(user) == {"lamp": ITEMS["lamp"].price}
     assert repo.buy_item(user, ITEMS["plant"]) == "NOT_ENOUGH_MONEY"

@@ -118,7 +118,7 @@ def test_pick_fy_asof_uses_only_filed_rows_and_flags_interims():
     ]
     out = pick_fy_asof(rows, dt.date(2009, 4, 1))
     assert out["fy"]["period_date"] == dt.date(2008, 12, 31)
-    assert [r["period_date"].year for r in out["prior_fy"]] == [2007, 2006, 2005]
+    assert [r["period_date"].year for r in out["prior_fy"]] == [2007, 2006, 2005, 2004]
     assert out["is_fy_latest"] is True
     # A Q1 filed before D makes the FY stale -> not eligible (04 §2.1)
     rows.append(_row("quarter", "2009-03-31", "2009-03-30"))
